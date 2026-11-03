@@ -1,4 +1,5 @@
 from django.db import transaction
+from django.db.models import Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from django.utils.cache import patch_cache_control
@@ -15,8 +16,8 @@ from apps.growth.permissions import IsMentee, IsMentor
 
 from .models import AvailabilitySlot, MentorProfile, MentorshipRequest
 from .serializers import (
-    AdminProfileSerializer, AvailabilitySlotSerializer, DirectoryProfileSerializer, MentorshipRequestSerializer, OwnProfileSerializer,
-    ProfileInputSerializer, RequestCreateSerializer, VerificationSerializer,
+    AvailabilitySlotSerializer, DirectoryProfileSerializer, MentorshipRequestSerializer, OwnProfileSerializer,
+    ProfileInputSerializer, RequestCreateSerializer, VerificationSerializer, admin_mentor_row,
 )
 from .services import (
     accept_request, active_assignment_for, create_request, decline_request, directory_profiles, expire_stale_requests, set_verification,
@@ -154,26 +155,39 @@ class MenteeRequestWithdrawView(NoStoreResponseMixin, APIView):
         return Response(MentorshipRequestSerializer(item).data)
 
 
+def approved_mentors():
+    return User.objects.filter(role=User.Role.MENTOR, account_status=User.AccountStatus.APPROVED, is_active=True)
+
+
 class AdminMentorProfileListView(NoStoreResponseMixin, generics.ListAPIView):
+    """Every approved mentor account, so mentors who have not written a profile can still be verified."""
+
     permission_classes = [IsPlatformAdministrator]
-    serializer_class = AdminProfileSerializer
     pagination_class = MentorshipPagination
 
     def get_queryset(self):
-        queryset = MentorProfile.objects.filter(mentor__role=User.Role.MENTOR).select_related("mentor").prefetch_related("availability").order_by("is_verified", "-updated_at")
+        queryset = approved_mentors().select_related("mentor_profile").prefetch_related("mentor_profile__availability").order_by("display_name", "id")
         verified = self.request.query_params.get("verified")
-        if verified in {"true", "false"}:
-            queryset = queryset.filter(is_verified=verified == "true")
+        if verified == "true":
+            queryset = queryset.filter(mentor_profile__is_verified=True)
+        elif verified == "false":
+            queryset = queryset.filter(Q(mentor_profile__isnull=True) | Q(mentor_profile__is_verified=False))
         return queryset
+
+    def list(self, request, *args, **kwargs):
+        page = self.paginate_queryset(self.get_queryset())
+        return self.get_paginated_response([admin_mentor_row(mentor) for mentor in page])
 
 
 class AdminMentorProfileVerifyView(NoStoreResponseMixin, APIView):
     permission_classes = [IsPlatformAdministrator]
 
     @transaction.atomic
-    def post(self, request, profile_id):
-        profile = get_object_or_404(MentorProfile.objects.select_for_update().select_related("mentor"), pk=profile_id, mentor__role=User.Role.MENTOR)
+    def post(self, request, mentor_id):
+        mentor = get_object_or_404(approved_mentors(), pk=mentor_id)
         serializer = VerificationSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        profile, _ = MentorProfile.objects.select_for_update().get_or_create(mentor=mentor)
         set_verification(profile, actor=request.user, verified=serializer.validated_data["verified"])
-        return Response(AdminProfileSerializer(profile).data)
+        mentor.mentor_profile = MentorProfile.objects.prefetch_related("availability").get(pk=profile.pk)
+        return Response(admin_mentor_row(mentor))

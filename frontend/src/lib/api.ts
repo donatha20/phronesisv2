@@ -117,7 +117,7 @@ export type MentorDirectoryProfile = {
   years_in_ministry: number | null; availability: AvailabilitySlot[]
 }
 export type OwnMentorProfile = MentorDirectoryProfile & { id: string | null; accepting_requests: boolean; is_verified: boolean; verified_at: string | null }
-export type AdminMentorProfile = MentorDirectoryProfile & { email: string; accepting_requests: boolean; is_verified: boolean; verified_at: string | null; created_at: string }
+export type AdminMentorProfile = Omit<MentorDirectoryProfile, 'id'> & { id: string | null; email: string; has_profile: boolean; accepting_requests: boolean; is_verified: boolean; verified_at: string | null }
 export type MentorshipRequest = {
   id: string; mentee_id: string; mentee_name: string; mentor_id: string; mentor_name: string; message: string
   status: 'pending' | 'accepted' | 'declined' | 'withdrawn' | 'expired'; created_at: string; expires_at: string; decided_at: string | null

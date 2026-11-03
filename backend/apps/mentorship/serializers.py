@@ -38,11 +38,18 @@ class OwnProfileSerializer(DirectoryProfileSerializer):
         fields = DirectoryProfileSerializer.Meta.fields + ("accepting_requests", "is_verified", "verified_at")
 
 
-class AdminProfileSerializer(DirectoryProfileSerializer):
-    email = serializers.EmailField(source="mentor.email", read_only=True)
-
-    class Meta(DirectoryProfileSerializer.Meta):
-        fields = DirectoryProfileSerializer.Meta.fields + ("email", "accepting_requests", "is_verified", "verified_at", "created_at")
+def admin_mentor_row(mentor):
+    """One approved mentor account for the verification queue, with or without a directory profile."""
+    profile = getattr(mentor, "mentor_profile", None)
+    row = {
+        "mentor_id": str(mentor.pk), "display_name": mentor.display_name, "email": mentor.email, "has_profile": profile is not None,
+        "id": None, "bio": "", "focus_spheres": [], "focus_sphere_labels": [], "years_in_ministry": None, "availability": [],
+        "accepting_requests": True, "is_verified": False, "verified_at": None,
+    }
+    if profile is not None:
+        row.update(OwnProfileSerializer(profile).data)
+        row["id"] = str(profile.pk)
+    return row
 
 
 class ProfileInputSerializer(serializers.Serializer):

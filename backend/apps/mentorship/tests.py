@@ -189,15 +189,28 @@ class MentorshipApiTests(TestCase):
 
     def test_administrator_verifies_profiles_with_audit(self):
         profile = self.profile(is_verified=False)
-        self.assertEqual(self.mentor_client.post(f"/api/v1/admin/mentor-profiles/{profile.pk}/verify/", {"verified": True}, format="json").status_code, 403)
+        url = f"/api/v1/admin/mentor-profiles/{self.mentor.pk}/verify/"
+        self.assertEqual(self.mentor_client.post(url, {"verified": True}, format="json").status_code, 403)
         queue = self.admin_client.get("/api/v1/admin/mentor-profiles/?verified=false").json()["results"]
-        self.assertEqual([item["email"] for item in queue], ["mentor@example.org"])
-        verified = self.admin_client.post(f"/api/v1/admin/mentor-profiles/{profile.pk}/verify/", {"verified": True}, format="json")
+        self.assertEqual([(item["email"], item["has_profile"]) for item in queue], [("mentor@example.org", True), ("other-mentor@example.org", False)])
+        verified = self.admin_client.post(url, {"verified": True}, format="json")
         self.assertTrue(verified.json()["is_verified"])
         self.assertTrue(GovernanceAuditEvent.objects.filter(action="mentor_profile_verified", target_id=profile.pk).exists())
         self.assertEqual(self.mentee_client.get("/api/v1/mentors/").json()["count"], 1)
-        self.admin_client.post(f"/api/v1/admin/mentor-profiles/{profile.pk}/verify/", {"verified": False}, format="json")
+        self.admin_client.post(url, {"verified": False}, format="json")
         self.assertEqual(self.mentee_client.get("/api/v1/mentors/").json()["count"], 0)
+
+    def test_approved_mentor_without_profile_can_be_verified_into_directory(self):
+        url = f"/api/v1/admin/mentor-profiles/{self.other_mentor.pk}/verify/"
+        verified = self.admin_client.post(url, {"verified": True}, format="json")
+        self.assertEqual(verified.status_code, 200)
+        self.assertTrue(verified.json()["has_profile"])
+        listed = self.mentee_client.get("/api/v1/mentors/").json()["results"]
+        self.assertEqual([item["mentor_id"] for item in listed], [str(self.other_mentor.pk)])
+        self.assertEqual(self.admin_client.get("/api/v1/admin/mentor-profiles/?verified=true").json()["count"], 1)
+        pending = self.make_user("pending-mentor@example.org", User.Role.MENTOR, User.AccountStatus.PENDING)
+        self.assertEqual(self.admin_client.post(f"/api/v1/admin/mentor-profiles/{pending.pk}/verify/", {"verified": True}, format="json").status_code, 404)
+        self.assertEqual(self.admin_client.post(f"/api/v1/admin/mentor-profiles/{self.mentee.pk}/verify/", {"verified": True}, format="json").status_code, 404)
 
     def test_mentee_sees_assigned_mentor_availability_even_when_not_accepting(self):
         self.assertIsNone(self.mentee_client.get("/api/v1/mentee/mentor-availability/").json())

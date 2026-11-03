@@ -30,7 +30,7 @@ function SphereTags({ labels }: { labels: string[] }) {
   return <ul className="flex flex-wrap gap-1.5">{labels.map((label) => <li key={label} className="rounded-full bg-brand-soft px-2.5 py-1 text-xs font-medium text-brand">{label}</li>)}</ul>
 }
 
-function MentorCard({ profile, children }: { profile: MentorDirectoryProfile; children?: ReactNode }) {
+function MentorCard({ profile, children }: { profile: Omit<MentorDirectoryProfile, 'id'>; children?: ReactNode }) {
   return <Card className="flex h-full flex-col p-5">
     <div className="flex items-start gap-3">
       <span className="grid size-12 shrink-0 place-items-center rounded-full bg-accent-soft font-semibold text-accent-ink" aria-hidden="true">{initialsOf(profile.display_name)}</span>
@@ -204,7 +204,7 @@ export function AdminMentorVerification({ csrfToken }: { csrfToken: string }) {
 
   async function verify(profile: AdminMentorProfile, verified: boolean) {
     setBusy(true); setError(''); setNotice('')
-    try { await apiRequest(`/admin/mentor-profiles/${profile.id}/verify/`, { method: 'POST', ...json({ verified }) }, csrfToken); setNotice(verified ? `${profile.display_name} is verified and visible in the directory.` : `${profile.display_name} is no longer listed in the directory.`); await load() }
+    try { await apiRequest(`/admin/mentor-profiles/${profile.mentor_id}/verify/`, { method: 'POST', ...json({ verified }) }, csrfToken); setNotice(verified ? `${profile.display_name} is verified and visible in the directory.` : `${profile.display_name} is no longer listed in the directory.`); await load() }
     catch (cause) { setError(errorText(cause, 'We could not update this profile. Please try again.')) } finally { setBusy(false) }
   }
 
@@ -213,10 +213,11 @@ export function AdminMentorVerification({ csrfToken }: { csrfToken: string }) {
     <Feedback error={error} notice={notice} />
     <div role="group" aria-label="Filter mentor profiles" className="flex flex-wrap gap-2">{([['false', 'Awaiting verification'], ['true', 'Verified'], ['', 'All']] as const).map(([value, label]) => <button key={value} aria-pressed={filter === value} className={`min-h-9 rounded-full border px-3.5 text-sm font-medium ${filter === value ? 'border-brand bg-brand text-white' : 'border-ink/15 bg-white hover:bg-brand-soft'}`} onClick={() => setFilter(value)}>{label}</button>)}</div>
     {loading ? <Card className="p-6" aria-live="polite">Loading mentor profiles…</Card>
-      : profiles.length ? <ul className="grid gap-4 md:grid-cols-2">{profiles.map((profile) => <li key={profile.id}><MentorCard profile={profile}>
+      : profiles.length ? <ul className="grid gap-4 md:grid-cols-2">{profiles.map((profile) => <li key={profile.mentor_id}><MentorCard profile={profile}>
+        {!profile.has_profile && <p className="mb-2 rounded-lg bg-accent-soft px-3 py-2 text-xs text-accent-ink">No directory profile yet. Verifying lists this mentor by name; they can add a bio and available times from their Mentorship page.</p>}
         <p className="mb-3 text-xs text-muted">{profile.email}{profile.accepting_requests ? '' : ' · not accepting new mentees'}</p>
         {profile.is_verified ? <Button variant="secondary" disabled={busy} onClick={() => void verify(profile, false)}>Remove verification</Button> : <Button disabled={busy} onClick={() => void verify(profile, true)}>Verify mentor</Button>}
       </MentorCard></li>)}</ul>
-        : <EmptyState icon="shield" title={filter === 'false' ? 'No profiles awaiting verification' : 'No mentor profiles'} message="Mentors create a profile from their Mentorship page." />}
+        : <EmptyState icon="shield" title={filter === 'false' ? 'No profiles awaiting verification' : 'No mentor profiles'} message="Approved mentor accounts appear here. Give an account the mentor role under Users & Roles." />}
   </section>
 }

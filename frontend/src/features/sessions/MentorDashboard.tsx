@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { apiRequest, type MentorshipSession, type Page } from '../../lib/api'
+import { apiRequest, type MentorshipSession, type OwnMentorProfile, type Page } from '../../lib/api'
+import { Button } from '../../components/Button'
 import { initialsOf } from '../../components/AccountMenu'
 import { Card } from '../../components/Card'
 import { EmptyState } from '../../components/EmptyState'
@@ -14,9 +15,10 @@ function sessionTime(value: string) {
   return new Intl.DateTimeFormat(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Dar_es_Salaam' }).format(new Date(value))
 }
 
-export function MentorDashboard({ onNavigate, onOpenSession }: { onNavigate: (tab: 'growth' | 'sessions' | 'prayers') => void; onOpenSession: (id: string) => void }) {
+export function MentorDashboard({ onNavigate, onOpenSession }: { onNavigate: (tab: 'growth' | 'sessions' | 'prayers' | 'mentorship') => void; onOpenSession: (id: string) => void }) {
   const [summary, setSummary] = useState<Summary | null>(null)
   const [sessions, setSessions] = useState<MentorshipSession[]>([])
+  const [profile, setProfile] = useState<OwnMentorProfile | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
 
@@ -33,6 +35,7 @@ export function MentorDashboard({ onNavigate, onOpenSession }: { onNavigate: (ta
       setSummary({ mentees: mentees.count, upcoming: upcoming.count, pending: pending.count, completed: completed.count })
     }).catch(() => { if (active) setError('Your mentorship overview could not be loaded. Please try again.') })
       .finally(() => { if (active) setLoading(false) })
+    void apiRequest<OwnMentorProfile>('/mentor/profile/').then((own) => { if (active) setProfile(own) }).catch(() => undefined)
     return () => { active = false }
   }, [])
 
@@ -43,6 +46,10 @@ export function MentorDashboard({ onNavigate, onOpenSession }: { onNavigate: (ta
   ]
   return <section className="grid gap-5" aria-label="Mentor dashboard">
     {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">{error}</p>}
+    {profile && (!profile.id || !profile.is_verified) && <Card className="flex flex-wrap items-center justify-between gap-3 border-accent/40 bg-accent-soft p-4">
+      <div className="min-w-0"><p className="font-semibold">{profile.id ? 'Your directory profile is awaiting verification' : 'Help mentees find you'}</p><p className="text-sm text-muted">{profile.id ? 'An administrator will verify it before mentees can request you.' : 'Add a short bio, your focus spheres and the times you are usually available.'}</p></div>
+      <Button className="min-h-10 px-4 py-2 text-sm" onClick={() => onNavigate('mentorship')}>{profile.id ? 'Review profile' : 'Create profile'}</Button>
+    </Card>}
     {loading && !summary ? <Card className="p-6" aria-live="polite">Loading your mentorship overview…</Card> : summary && <>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatTile icon="users" label="Assigned Mentees" value={summary.mentees} />

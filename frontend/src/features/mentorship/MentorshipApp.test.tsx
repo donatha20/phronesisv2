@@ -85,15 +85,17 @@ describe('mentor mentorship', () => {
 
 describe('administrator mentor verification', () => {
   it('lists profiles awaiting verification and verifies one', async () => {
-    const admin = { ...profile, email: 'james@example.org', accepting_requests: true, is_verified: false, verified_at: null, created_at: '' }
+    const admin = { ...profile, email: 'james@example.org', has_profile: false, accepting_requests: true, is_verified: false, verified_at: null }
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => String(input).endsWith('/verify/')
       ? response({ ...admin, is_verified: JSON.parse(String(init?.body)).verified })
       : response(page([admin])))
     vi.stubGlobal('fetch', fetchMock)
     render(<AdminMentorVerification csrfToken="csrf" />)
     expect(await screen.findByText('james@example.org')).toBeTruthy()
+    expect(screen.getByText(/No directory profile yet/)).toBeTruthy()
     expect(String(fetchMock.mock.calls[0][0])).toContain('/admin/mentor-profiles/?verified=false')
     fireEvent.click(screen.getByRole('button', { name: 'Verify mentor' }))
     expect((await screen.findByRole('status')).textContent).toContain('Pastor James is verified')
+    expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/admin/mentor-profiles/mentor-1/verify/'))).toBe(true)
   })
 })

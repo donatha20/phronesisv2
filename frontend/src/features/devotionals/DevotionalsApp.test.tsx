@@ -309,6 +309,16 @@ describe('design shell', () => {
     expect(screen.getByText('No session scheduled yet.')).toBeTruthy()
   })
 
+  it('prompts a mentor without a directory profile to create one', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => String(input).endsWith('/mentor/profile/')
+      ? response({ id: null, mentor_id: 'reader-id', display_name: 'A Reader', bio: '', focus_spheres: [], focus_sphere_labels: [], years_in_ministry: null, availability: [], accepting_requests: true, is_verified: false, verified_at: null })
+      : response(emptyPage)))
+    render(<DevotionalsApp user={{ ...user, role: 'mentor' }} csrfToken="csrf-value" />)
+    expect(await screen.findByText('Help mentees find you')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Create profile' }))
+    expect(await screen.findByRole('heading', { name: 'Directory profile' })).toBeTruthy()
+  })
+
   it('shows measurable administrator figures instead of the fixed role count', async () => {
     vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => String(input).endsWith('/admin/overview/')
       ? response({ members_by_role: { mentee: 3, mentor: 1, curator: 0, administrator: 1 }, accounts_by_status: { pending: 2, approved: 5, rejected: 0, disabled: 0 }, pending_approvals: 2, content_awaiting_review: 0, active_mentor_assignments: 1, recent_actions: [] })

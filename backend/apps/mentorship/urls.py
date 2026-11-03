@@ -14,5 +14,5 @@ urlpatterns = [
     path("mentorship-requests/<uuid:request_id>/decline/", MentorRequestDecisionView.as_view(decision="decline"), name="mentorship-request-decline"),
     path("mentorship-requests/<uuid:request_id>/withdraw/", MenteeRequestWithdrawView.as_view(), name="mentorship-request-withdraw"),
     path("admin/mentor-profiles/", AdminMentorProfileListView.as_view(), name="admin-mentor-profile-list"),
-    path("admin/mentor-profiles/<uuid:profile_id>/verify/", AdminMentorProfileVerifyView.as_view(), name="admin-mentor-profile-verify"),
+    path("admin/mentor-profiles/<uuid:mentor_id>/verify/", AdminMentorProfileVerifyView.as_view(), name="admin-mentor-profile-verify"),
 ]
