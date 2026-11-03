@@ -101,14 +101,33 @@ export type InAppNotification = {
   kind: string
   title: string
   message: string
-  target_type: 'session' | 'prayer' | 'growth_goal' | 'devotional' | 'assignment'
+  target_type: 'session' | 'prayer' | 'growth_goal' | 'devotional' | 'assignment' | 'mentor_request'
   target_id: string | null
   created_at: string
   read_at: string | null
   is_read: boolean
 }
 export type MentorshipSession = {
-  id: string; start_at: string; duration_minutes: number; format: 'in_person' | 'online' | 'phone'; location: string; meeting_link: string; status: 'scheduled' | 'reschedule_pending' | 'cancelled' | 'completed'; other_participant_id: string; other_participant_name: string; mentor_id?: string; mentor_name?: string; mentee_id?: string; mentee_name?: string; agenda?: string; shared_notes?: SessionSharedNote[]; my_private_note?: string; proposed_start_at?: string | null; proposed_duration_minutes?: number | null; proposed_format?: 'in_person' | 'online' | 'phone' | ''; proposed_location?: string; proposed_meeting_link?: string; proposed_by_id?: string | null; completed_at?: string | null
+  id: string; start_at: string; duration_minutes: number; format: 'in_person' | 'online' | 'phone'; location: string; meeting_link: string; scripture_focus?: string; status: 'scheduled' | 'reschedule_pending' | 'cancelled' | 'completed'; other_participant_id: string; other_participant_name: string; mentor_id?: string; mentor_name?: string; mentee_id?: string; mentee_name?: string; agenda?: string; shared_notes?: SessionSharedNote[]; my_private_note?: string; proposed_start_at?: string | null; proposed_duration_minutes?: number | null; proposed_format?: 'in_person' | 'online' | 'phone' | ''; proposed_location?: string; proposed_meeting_link?: string; proposed_by_id?: string | null; completed_at?: string | null
+}
+
+export type AvailabilitySlot = { weekday: number; start_time: string; end_time: string }
+export type MentorDirectoryProfile = {
+  id: string; mentor_id: string; display_name: string; bio: string; focus_spheres: string[]; focus_sphere_labels: string[]
+  years_in_ministry: number | null; availability: AvailabilitySlot[]
+}
+export type OwnMentorProfile = MentorDirectoryProfile & { id: string | null; accepting_requests: boolean; is_verified: boolean; verified_at: string | null }
+export type AdminMentorProfile = MentorDirectoryProfile & { email: string; accepting_requests: boolean; is_verified: boolean; verified_at: string | null; created_at: string }
+export type MentorshipRequest = {
+  id: string; mentee_id: string; mentee_name: string; mentor_id: string; mentor_name: string; message: string
+  status: 'pending' | 'accepted' | 'declined' | 'withdrawn' | 'expired'; created_at: string; expires_at: string; decided_at: string | null
+}
+export type MentorAvailability = { mentor_id: string; display_name: string; availability: AvailabilitySlot[] }
+
+const weekdayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+/** "Tue 16:00–18:00" from a weekly slot (weekday 0 is Monday). */
+export function formatSlot(slot: AvailabilitySlot) {
+  return `${weekdayNames[slot.weekday]} ${slot.start_time.slice(0, 5)}–${slot.end_time.slice(0, 5)}`
 }
 
 export type ManagedDevotional = Omit<Devotional, 'is_completed'> & {

@@ -99,7 +99,7 @@ class SessionListCreateView(NoStoreResponseMixin, generics.ListCreateAPIView):
         data = serializer.validated_data
         if has_session_conflict(assignment, data["start_at"], data["duration_minutes"]):
             return has_conflict_response()
-        session = MentorshipSession.objects.create(assignment=assignment, **{key: data[key] for key in ("start_at", "duration_minutes", "format", "location", "meeting_link")})
+        session = MentorshipSession.objects.create(assignment=assignment, **{key: data[key] for key in ("start_at", "duration_minutes", "format", "location", "meeting_link", "scripture_focus")})
         event = record(session, request.user, SessionAuditEvent.Action.SCHEDULED)
         notify_other_session_participant(
             session=session, actor=request.user, kind=Notification.Kind.SESSION_INVITATION,

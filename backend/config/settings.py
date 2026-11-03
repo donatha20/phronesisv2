@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     "apps.prayers",
     "apps.sessions",
     "apps.notifications",
+    "apps.mentorship",
 ]
 
 MIDDLEWARE = [
@@ -163,6 +164,16 @@ if not 1 <= SESSION_REMINDER_WINDOW_HOURS <= 168:
     from django.core.exceptions import ImproperlyConfigured
 
     raise ImproperlyConfigured("SESSION_REMINDER_WINDOW_HOURS must be an integer from 1 to 168.")
+try:
+    MENTORSHIP_REQUEST_EXPIRY_DAYS = int(os.environ.get("MENTORSHIP_REQUEST_EXPIRY_DAYS", "7"))
+except ValueError as exc:
+    from django.core.exceptions import ImproperlyConfigured
+
+    raise ImproperlyConfigured("MENTORSHIP_REQUEST_EXPIRY_DAYS must be an integer from 1 to 30.") from exc
+if not 1 <= MENTORSHIP_REQUEST_EXPIRY_DAYS <= 30:
+    from django.core.exceptions import ImproperlyConfigured
+
+    raise ImproperlyConfigured("MENTORSHIP_REQUEST_EXPIRY_DAYS must be an integer from 1 to 30.")
 
 EMAIL_BACKEND = os.environ.get(
     "EMAIL_BACKEND",

@@ -91,6 +91,15 @@ class MentorshipSessionTests(APITestCase):
         conflict = self.client.post("/api/v1/sessions/", self.schedule_payload(), format="json")
         self.assertEqual(conflict.status_code, 409)
 
+    def test_mentee_books_session_with_scripture_focus(self):
+        self.use(self.mentee)
+        created = self.client.post("/api/v1/sessions/", self.schedule_payload(scripture_focus="  Colossians 3:23 "), format="json")
+        self.assertEqual(created.status_code, 201)
+        self.assertEqual(created.json()["scripture_focus"], "Colossians 3:23")
+        listed = self.client.get("/api/v1/sessions/").json()["results"]
+        self.assertEqual(listed[0]["scripture_focus"], "Colossians 3:23")
+        self.assertEqual(self.client.post("/api/v1/sessions/", self.schedule_payload(days=3, scripture_focus="x" * 256), format="json").status_code, 400)
+
     def test_local_naive_datetime_is_interpreted_in_project_timezone(self):
         self.use(self.mentee)
         payload = self.schedule_payload(start_at="2027-01-20T12:00:00")

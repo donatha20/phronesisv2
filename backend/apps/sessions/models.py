@@ -27,6 +27,7 @@ class MentorshipSession(models.Model):
     format = models.CharField(max_length=12, choices=Format.choices)
     location = models.CharField(max_length=500, blank=True)
     meeting_link = models.URLField(max_length=2000, blank=True)
+    scripture_focus = models.CharField(max_length=255, blank=True)
     agenda = models.TextField(max_length=10000, blank=True)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.SCHEDULED)
     proposed_start_at = models.DateTimeField(null=True, blank=True)

@@ -40,7 +40,7 @@ describe('mentorship sessions', () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => String(input).endsWith('/sessions/participants/') ? response({ results: [] }) : response(page([])))
     vi.stubGlobal('fetch', fetchMock)
     render(<SessionApp user={mentee} csrfToken="csrf" />)
-    expect(await screen.findByText('Session scheduling becomes available after an approved mentor assignment is active.')).toBeTruthy()
+    expect(await screen.findByText('Session scheduling becomes available once you are connected with a mentor. Mentees can find one under Mentorship.')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Schedule session' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'History' }))
     expect(await screen.findByText('Completed or cancelled sessions will appear here.')).toBeTruthy()
@@ -76,5 +76,29 @@ describe('mentorship sessions', () => {
     }))
     render(<SessionApp user={mentee} csrfToken="csrf" initialSessionId="session-1" onInitialSessionOpened={() => undefined} />)
     expect(await screen.findByText('This session is no longer available to your account.')).toBeTruthy()
+  })
+})
+
+describe('booking with mentor availability', () => {
+  it('fills the time from a mentor slot and sends the scripture focus', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      if (url.endsWith('/sessions/participants/')) return response({ results: [participant] })
+      if (url.endsWith('/mentee/mentor-availability/')) return response({ mentor_id: participant.id, display_name: participant.display_name, availability: [{ weekday: 2, start_time: '16:00:00', end_time: '18:00:00' }] })
+      if (url.endsWith('/sessions/') && init?.method === 'POST') return response({ ...session, scripture_focus: 'Colossians 3:23' }, 201)
+      if (url.includes('/sessions/')) return response(url.includes('range=') ? page([]) : session)
+      return response(page([]))
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    render(<SessionApp user={mentee} csrfToken="csrf" />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Wed 16:00–18:00' }))
+    const start = (screen.getByLabelText('Date and time (East Africa Time)') as HTMLInputElement).value
+    expect(start).toMatch(/T16:00$/)
+    expect(new Date(`${start}:00+03:00`).getUTCDay()).toBe(3)
+    fireEvent.change(screen.getByRole('textbox', { name: 'Scripture focus (optional)' }), { target: { value: 'Colossians 3:23' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Schedule session' }))
+    await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(true))
+    const post = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')
+    expect(JSON.parse(String(post?.[1]?.body))).toMatchObject({ start_at: start, scripture_focus: 'Colossians 3:23', other_participant_id: participant.id })
   })
 })

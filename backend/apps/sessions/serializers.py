@@ -22,6 +22,7 @@ class SessionScheduleSerializer(serializers.Serializer):
 
 class SessionCreateSerializer(SessionScheduleSerializer):
     other_participant_id = serializers.UUIDField(write_only=True, required=True)
+    scripture_focus = serializers.CharField(max_length=255, allow_blank=True, required=False, default="", trim_whitespace=True)
 
 
 class SessionListSerializer(serializers.ModelSerializer):
@@ -32,7 +33,7 @@ class SessionListSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = MentorshipSession
-        fields = ("id", "start_at", "duration_minutes", "format", "location", "meeting_link", "status", "other_participant_id", "other_participant_name", "mentor_id", "mentee_id", "created_at", "updated_at")
+        fields = ("id", "start_at", "duration_minutes", "format", "location", "meeting_link", "scripture_focus", "status", "other_participant_id", "other_participant_name", "mentor_id", "mentee_id", "created_at", "updated_at")
 
     def get_other_participant_name(self, obj):
         user = self.context["request"].user

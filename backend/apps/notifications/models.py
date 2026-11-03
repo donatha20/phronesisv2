@@ -20,6 +20,9 @@ class Notification(models.Model):
         CONTENT_RETURNED = "content_returned", "Content returned"
         CONTENT_PUBLISHED = "content_published", "Content published"
         MENTORSHIP_ASSIGNED = "mentorship_assigned", "Mentorship assigned"
+        MENTORSHIP_REQUEST_RECEIVED = "mentorship_request_received", "Mentorship request received"
+        MENTORSHIP_REQUEST_ACCEPTED = "mentorship_request_accepted", "Mentorship request accepted"
+        MENTORSHIP_REQUEST_DECLINED = "mentorship_request_declined", "Mentorship request declined"
 
     class TargetType(models.TextChoices):
         SESSION = "session", "Mentorship session"
@@ -27,6 +30,7 @@ class Notification(models.Model):
         GROWTH_GOAL = "growth_goal", "Growth goal"
         DEVOTIONAL = "devotional", "Devotional"
         ASSIGNMENT = "assignment", "Mentor assignment"
+        MENTOR_REQUEST = "mentor_request", "Mentorship request"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     recipient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="in_app_notifications")

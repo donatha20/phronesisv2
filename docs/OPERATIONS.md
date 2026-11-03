@@ -92,6 +92,14 @@ backend\.venv\Scripts\python.exe backend\manage.py create_session_reminders
 
 The command uses PostgreSQL runtime settings and `SESSION_REMINDER_WINDOW_HOURS`; confirm job identity, environment, overlap policy, logs, and alerting in the selected hosting platform. It creates in-app reminders only; no email, push, or SMS delivery is configured. A dry run counts eligible sessions and recipients without creating notifications; it is not proof a scheduler is active.
 
+## Mentorship request expiry
+
+`expire_mentorship_requests` marks pending mentorship requests past `MENTORSHIP_REQUEST_EXPIRY_DAYS` as expired and withdraws the mentor's request notification. It is idempotent. Expired requests already cannot be accepted and read as expired without it, so the job only keeps stored status tidy; schedule it daily with the same overlap and logging rules as reminders:
+
+```powershell
+backend\.venv\Scripts\python.exe backend\manage.py expire_mentorship_requests
+```
+
 ## Monitoring, logging, and recovery operations
 
 - Configure infrastructure monitoring for application process health, `/api/v1/health/` liveness, restricted `/api/v1/ready/` database readiness, PostgreSQL availability/capacity, disk space, and scheduled-job exit status. No monitoring provider or alert route is configured.

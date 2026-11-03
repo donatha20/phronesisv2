@@ -29,6 +29,9 @@ COPY = {
         "Mentorship connection created",
         "An administrator connected you with a mentorship partner. Open Growth or Sessions to get started.",
     ),
+    Notification.Kind.MENTORSHIP_REQUEST_RECEIVED: ("New mentorship request", "A mentee asked you to be their mentor. Open Mentorship to respond."),
+    Notification.Kind.MENTORSHIP_REQUEST_ACCEPTED: ("Mentorship request accepted", "Your mentor accepted your request. Open Sessions to book your first meeting."),
+    Notification.Kind.MENTORSHIP_REQUEST_DECLINED: ("Mentorship request update", "A mentor is unable to take your request. You can choose another mentor."),
 }
 
 TARGET_FOR_KIND = {
@@ -46,6 +49,9 @@ TARGET_FOR_KIND = {
     Notification.Kind.CONTENT_RETURNED: Notification.TargetType.DEVOTIONAL,
     Notification.Kind.CONTENT_PUBLISHED: Notification.TargetType.DEVOTIONAL,
     Notification.Kind.MENTORSHIP_ASSIGNED: Notification.TargetType.ASSIGNMENT,
+    Notification.Kind.MENTORSHIP_REQUEST_RECEIVED: Notification.TargetType.MENTOR_REQUEST,
+    Notification.Kind.MENTORSHIP_REQUEST_ACCEPTED: Notification.TargetType.MENTOR_REQUEST,
+    Notification.Kind.MENTORSHIP_REQUEST_DECLINED: Notification.TargetType.MENTOR_REQUEST,
 }
 
 

@@ -22,6 +22,7 @@ import { AdminContentReview } from '../administration/AdminContentReview'
 import { AdminDashboard } from '../administration/AdminDashboard'
 import { CuratorDashboard } from './CuratorDashboard'
 import { MentorDashboard } from '../sessions/MentorDashboard'
+import { AdminMentorVerification, MenteeMentorship, MentorMentorship } from '../mentorship/MentorshipApp'
 
 type User = { id: string; display_name: string; role: Role }
 type Props = { user: User; csrfToken: string; onSignOut?: () => void }
@@ -295,6 +296,8 @@ export function DevotionalsApp({ user, csrfToken, onSignOut }: Props) {
       setTab('growth')
     } else if (notification.target_type === 'assignment') {
       setTab('growth')
+    } else if (notification.target_type === 'mentor_request') {
+      setTab('mentorship')
     } else if (notification.target_type === 'devotional' && notification.target_id) {
       setLinkedDevotionalId(notification.target_id); setTab('manage')
     }
@@ -357,6 +360,9 @@ export function DevotionalsApp({ user, csrfToken, onSignOut }: Props) {
     {tab === 'sessions' && (user.role === 'mentee' || user.role === 'mentor') && <SessionApp user={{ id: user.id, role: user.role as 'mentee' | 'mentor' }} csrfToken={csrfToken} initialSessionId={linkedSessionId} onInitialSessionOpened={() => setLinkedSessionId(null)} />}
     {tab === 'notifications' && <NotificationInbox onOpen={openNotification} onUnreadCount={setUnreadCount} />}
     {tab === 'administration' && user.role === 'administrator' && <AdminGovernance csrfToken={csrfToken} />}
+    {tab === 'mentorship' && user.role === 'mentee' && <MenteeMentorship csrfToken={csrfToken} onNavigate={selectTab} />}
+    {tab === 'mentorship' && user.role === 'mentor' && <MentorMentorship csrfToken={csrfToken} />}
+    {tab === 'mentorship' && user.role === 'administrator' && <AdminMentorVerification csrfToken={csrfToken} />}
     </PageContainer>
     </MobileDashboardLayout>
   </div>

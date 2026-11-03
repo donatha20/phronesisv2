@@ -7,5 +7,6 @@ urlpatterns = [
     path("api/v1/", include("apps.prayers.urls")),
     path("api/v1/", include("apps.sessions.urls")),
     path("api/v1/", include("apps.notifications.urls")),
+    path("api/v1/", include("apps.mentorship.urls")),
     path("api/v1/", include("apps.core.urls")),
 ]

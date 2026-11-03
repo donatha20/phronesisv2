@@ -19,8 +19,8 @@ Status keys: ⬜ not started · 🟨 in progress · ✅ done
 |---|---|---|
 | D1 | Sign-in stays server-side (Django sessions, Google OIDC) instead of Firebase with client-side tokens (FR-1.1). Update the SRS. | Agreed in principle |
 | D2 | No free persona switching (FR-1.3). Admins get a read-only "view as role" tool later; testers use demo accounts. | Proposed |
-| D3 | The mentor accepts or declines mentorship requests; admins can still assign or revoke directly. | Proposed, confirm |
-| D4 | Pending mentorship requests expire after 7 days. | Proposed, confirm |
+| D3 | The mentor accepts or declines mentorship requests; admins can still assign or revoke directly. | Implemented in 13 (default; owner can still change) |
+| D4 | Pending mentorship requests expire after 7 days (`MENTORSHIP_REQUEST_EXPIRY_DAYS`, 1–30). | Implemented in 13 (default; owner can still change) |
 | D5 | Google Drive uses the `drive.file` scope plus the Google Picker, not full-Drive browsing (avoids Google's restricted-scope security assessment). | Proposed |
 | D6 | Video calls use Google Meet; the in-app "session room" is a companion panel, not our own video calling. | Proposed |
 | D7 | Media is hosted elsewhere and referenced by URL; Phronesis does not store audio or video files. | Proposed |
@@ -75,7 +75,7 @@ Done 2026-11-03 on `stage-13a-design-shell`; see `IMPLEMENTATION_PLAN.md`.
 
 ## Phase B — Core discipleship journey
 
-### ⬜ Stage 13 — Mentor directory and matching
+### ✅ Stage 13 — Mentor directory and matching
 SRS: FR-8.1, FR-8.2, FR-4.1 (scripture focus), UC-ME04
 - `MentorProfile` (bio, focus spheres, years in ministry, verified flag, accepting requests) and `AvailabilitySlot`.
 - `MentorshipRequest`: the mentee requests, the mentor accepts or declines (D3), requests expire (D4). Accepting creates the existing `MentorAssignment` in the same transaction.
@@ -84,6 +84,8 @@ SRS: FR-8.1, FR-8.2, FR-4.1 (scripture focus), UC-ME04
 - Screens: Find a Mentor, the Mentorship page's "no mentor yet" and "request pending" states, mentor profile editor, mentor requests list, admin verification queue.
 
 **Done when:** a new mentee can find a verified mentor, request them, be accepted, and book a session without any admin action.
+
+Done 2026-11-03 on `stage-13-mentor-matching`; see `IMPLEMENTATION_PLAN.md`.
 
 ### ⬜ Stage 14 — Complete the mentee experience
 SRS: FR-2.1–2.3, FR-3.2–3.3, FR-5.1–5.3, UC-ME01–03, UC-MR01, UC-MR04
