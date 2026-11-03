@@ -25,7 +25,7 @@ Status keys: ⬜ not started · 🟨 in progress · ✅ done
 | D6 | Video calls use Google Meet; the in-app "session room" is a companion panel, not our own video calling. | Proposed |
 | D7 | Media is hosted elsewhere and referenced by URL; Phronesis does not store audio or video files. | Proposed |
 | D8 | The community social feed (posts, likes, groups) and direct chat ("Message") are out of scope for v1 and moved to the backlog. | Proposed, confirm |
-| D9 | Sphere progress % = completed milestones ÷ total milestones for that sphere's active goals. | Proposed |
+| D9 | Sphere progress % = completed milestones ÷ total milestones across that sphere's non-archived goals (completed goals ÷ goals when none have milestones). | Implemented in 13a |
 | D10 | Scripture text is only published within publisher permission or from public-domain translations (e.g. KJV, WEB). | Proposed |
 | D11 | Mentor "Success Rate", curator "Views" and admin "Uptime" tiles are replaced by measurable figures until analytics or monitoring exists. | Proposed |
 
@@ -63,11 +63,13 @@ Progress 2026-11-03: baseline committed on `main`; development PostgreSQL migrat
 
 **Done when:** a clean commit exists, the migration state has been verified, and the verification request has been submitted.
 
-### ⬜ Stage 13a — Design shell
+### ✅ Stage 13a — Design shell
 Build the shared look from the mentee designs once, so every later stage reuses it:
 - App shell: sidebar, top bar with notifications and profile menu, page header.
-- Cards, tabs, filter chips, progress ring, stat tile, list rows, empty states, and the mobile layout.
+- Icons, progress ring, stat tile, section card and empty state. Tabs and filter chips move to Stage 14, where the pages that use them are built.
 - Restyle the existing dashboard and navigation for all four roles using real data that already exists.
+
+Done 2026-11-03 on `stage-13a-design-shell`; see `IMPLEMENTATION_PLAN.md`.
 
 **Done when:** every existing page renders inside the new shell on desktop and phone widths and existing tests pass.
 
@@ -85,6 +87,7 @@ SRS: FR-8.1, FR-8.2, FR-4.1 (scripture focus), UC-ME04
 
 ### ⬜ Stage 14 — Complete the mentee experience
 SRS: FR-2.1–2.3, FR-3.2–3.3, FR-5.1–5.3, UC-ME01–03, UC-MR01, UC-MR04
+- Shared tabs and filter chips components.
 - Devotion: mark complete, streak on the devotion page, memory verse, Saved devotions, an elder commentary field; mentors may author devotions through the existing review flow.
 - Life Spheres: progress % (D9), goal detail and editor with milestones, scripture anchor and target date.
 - Prayer Vault: a new-prayer form with a clear privacy choice, privacy shown on every card, mark answered with testimony, and confidential mentor encouragement comments.

@@ -1,9 +1,14 @@
-import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from 'react'
-import { ApiError, apiRequest, formatPublicationDate, type Completion, type Devotional, type InAppNotification, type Page, type ReadingProgress, type Reflection } from '../../lib/api'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { ApiError, apiRequest, formatPublicationDate, type Completion, type Devotional, type InAppNotification, type MentorshipSession, type Page, type ReadingProgress, type Reflection } from '../../lib/api'
+import { navigationFor, roleLabels, type Role, type Tab } from '../../lib/navigation'
+import { AccountMenu } from '../../components/AccountMenu'
 import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
+import { Icon } from '../../components/Icon'
 import { PageContainer } from '../../components/PageContainer'
 import { PageHeader } from '../../components/PageHeader'
+import { ProgressRing } from '../../components/ProgressRing'
+import { SectionCard, TextAction } from '../../components/SectionCard'
 import { MobileDashboardLayout } from '../../components/MobileDashboardLayout'
 import { DashboardSidebar, type DashboardSidebarItem } from '../../components/DashboardSidebar'
 import { TextAreaField } from '../../components/FormFields'
@@ -18,25 +23,29 @@ import { AdminDashboard } from '../administration/AdminDashboard'
 import { CuratorDashboard } from './CuratorDashboard'
 import { MentorDashboard } from '../sessions/MentorDashboard'
 
-type User = { id: string; display_name: string; role: 'mentee' | 'mentor' | 'curator' | 'administrator' }
+type User = { id: string; display_name: string; role: Role }
 type Props = { user: User; csrfToken: string; onSignOut?: () => void }
-type Tab = 'today' | 'previous' | 'progress' | 'manage' | 'growth' | 'prayers' | 'sessions' | 'notifications' | 'administration'
-type MobileIcon = 'today' | 'prayers' | 'sessions' | 'growth' | 'manage' | 'more'
-const canManage = (role: User['role']) => role === 'curator' || role === 'administrator'
+const timeZone = 'Africa/Dar_es_Salaam'
 const lifeSpheres = [
   ['personal_growth', 'Personal Growth & Spiritual Disciplines'], ['calling', 'Academia, Career & Calling'],
   ['relationships', 'Relationships, Marriage & Family'], ['stewardship', 'Finances & Biblical Stewardship'],
   ['wellbeing', 'Physical Wellbeing & Temple Health'],
 ]
 const dashboardSpheres = [
-  { key: 'personal_spiritual', label: 'Spiritual', color: 'text-brand' },
-  { key: 'academia_career', label: 'Career', color: 'text-sky-700' },
-  { key: 'relationships_family', label: 'Family', color: 'text-rose-600' },
-  { key: 'finances_stewardship', label: 'Finance', color: 'text-lime-700' },
-  { key: 'physical_wellbeing', label: 'Health', color: 'text-emerald-700' },
+  { key: 'personal_spiritual', label: 'Spiritual Growth', color: 'text-brand-bright' },
+  { key: 'academia_career', label: 'Academia & Calling', color: 'text-amber-600' },
+  { key: 'relationships_family', label: 'Relationships & Family', color: 'text-rose-600' },
+  { key: 'finances_stewardship', label: 'Finances & Stewardship', color: 'text-lime-700' },
+  { key: 'physical_wellbeing', label: 'Physical Wellbeing', color: 'text-violet-600' },
 ]
 
-function RoleDashboardHeader({ user, onNotifications, onSignOut }: { user: User; onNotifications: () => void; onSignOut?: () => void }) {
+function greeting() {
+  const hour = Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hour12: false, timeZone }).format(new Date()))
+  return hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
+}
+const firstNameOf = (user: User) => user.display_name.trim().split(/\s+/)[0] || 'there'
+
+function RoleDashboardHeader({ user, unreadCount, onNotifications, onSignOut }: { user: User; unreadCount: number; onNotifications: () => void; onSignOut?: () => void }) {
   const [scrolled, setScrolled] = useState(() => typeof window !== 'undefined' && window.scrollY > 8)
   useEffect(() => {
     const updateScrollState = () => setScrolled(window.scrollY > 8)
@@ -44,117 +53,108 @@ function RoleDashboardHeader({ user, onNotifications, onSignOut }: { user: User;
     window.addEventListener('scroll', updateScrollState, { passive: true })
     return () => window.removeEventListener('scroll', updateScrollState)
   }, [])
-  const hour = Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hour12: false, timeZone: 'Africa/Dar_es_Salaam' }).format(new Date()))
-  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Welcome' : 'Good evening'
-  const firstName = user.display_name.trim().split(/\s+/)[0] || 'there'
   const roleHeader = {
-    mentee: { title: `${greeting}, ${firstName}`, subtitle: 'Grow · Learn · Serve', avatar: firstName.slice(0, 1) },
-    mentor: { title: `Welcome, ${user.display_name}`, subtitle: 'Mentor · Guide · Pray', avatar: user.display_name.split(/\s+/).map((part) => part[0]).slice(0, 2).join('') },
-    curator: { title: `Hi, ${firstName}`, subtitle: 'Create · Teach · Inspire', avatar: user.display_name.split(/\s+/).map((part) => part[0]).slice(0, 2).join('') },
-    administrator: { title: 'Admin Panel', subtitle: 'Manage · Secure · Support', avatar: '✝' },
+    mentee: { title: `${greeting()}, ${firstNameOf(user)}`, subtitle: 'Grow · Learn · Serve' },
+    mentor: { title: `Welcome, ${user.display_name}`, subtitle: 'Mentor · Guide · Pray' },
+    curator: { title: `Hi, ${firstNameOf(user)}`, subtitle: 'Create · Teach · Inspire' },
+    administrator: { title: 'Admin Panel', subtitle: 'Manage · Secure · Support' },
   }[user.role]
   return <div className="mobile-dashboard-header-inner" data-scrolled={scrolled}>
     <a className="dashboard-header-brand" href="/" aria-label="Phronesis dashboard home"><span aria-hidden="true">✝</span><strong>Phronesis</strong></a>
     <div className="mobile-dashboard-identity">
-      <span className={`mobile-dashboard-avatar ${user.role === 'administrator' ? 'mobile-dashboard-avatar-admin' : ''}`} aria-hidden="true">{roleHeader.avatar.toUpperCase()}</span>
       <span className="mobile-dashboard-greeting"><strong>{roleHeader.title}</strong><small>{roleHeader.subtitle}</small></span>
-      <button className="mobile-dashboard-notifications" aria-label="Open notifications" onClick={onNotifications}>
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
+      <button className="mobile-dashboard-notifications" aria-label={unreadCount > 0 ? `Open notifications, ${unreadCount} unread` : 'Open notifications'} onClick={onNotifications}>
+        <Icon name="bell" />{unreadCount > 0 && <span className="notification-dot" aria-hidden="true" />}
       </button>
-      {onSignOut && <button className="dashboard-header-signout" aria-label="Sign out" title="Sign out" onClick={onSignOut}>Sign out</button>}
+      <AccountMenu displayName={user.display_name} roleLabel={roleLabels[user.role]} onSignOut={onSignOut} />
     </div>
   </div>
 }
 
 type DashboardGoal = { life_sphere: string; status: string; milestone_count?: number; completed_milestone_count?: number }
-type DashboardSession = { id: string; start_at: string; status: string; other_participant_name: string }
-type DashboardPrayer = { id: string; title: string; created_at: string }
 
-function MenteeDashboard({ daily, onRead, onNavigate }: {
-  daily: Devotional | null; onRead: () => void; onNavigate: (tab: Tab) => void
+/** D9: completed milestones ÷ milestones across a sphere's non-archived goals; completed goals ÷ goals when none have milestones. */
+function spherePercent(goals: DashboardGoal[], sphere: string) {
+  const items = goals.filter((goal) => goal.life_sphere === sphere && goal.status !== 'archived')
+  if (!items.length) return 0
+  const milestoneTotal = items.reduce((sum, goal) => sum + (goal.milestone_count ?? 0), 0)
+  if (milestoneTotal) return Math.round(items.reduce((sum, goal) => sum + (goal.completed_milestone_count ?? 0), 0) * 100 / milestoneTotal)
+  return Math.round(items.filter((goal) => goal.status === 'completed').length * 100 / items.length)
+}
+
+function MenteeDashboard({ user, daily, onRead, onNavigate }: {
+  user: User; daily: Devotional | null; onRead: () => void; onNavigate: (tab: Tab) => void
 }) {
-  const [progress, setProgress] = useState<ReadingProgress | null>(null)
   const [goals, setGoals] = useState<DashboardGoal[]>([])
-  const [sessions, setSessions] = useState<DashboardSession[]>([])
-  const [prayers, setPrayers] = useState<DashboardPrayer[]>([])
+  const [nextSession, setNextSession] = useState<MentorshipSession | null>(null)
+  const [activePrayers, setActivePrayers] = useState<number | null>(null)
   useEffect(() => {
     let active = true
     void Promise.allSettled([
-      apiRequest<ReadingProgress>('/progress/'),
-      apiRequest<Page<DashboardGoal>>('/growth/goals/'),
-      apiRequest<Page<DashboardSession>>('/sessions/'),
-      apiRequest<Page<DashboardPrayer>>('/prayers/'),
-    ]).then((results) => {
+      apiRequest<Page<DashboardGoal>>('/growth/goals/?page_size=50'),
+      apiRequest<Page<MentorshipSession>>('/sessions/?range=upcoming&page_size=1'),
+      apiRequest<Page<unknown>>('/prayers/?status=active&page_size=1'),
+    ]).then(([goalResult, sessionResult, prayerResult]) => {
       if (!active) return
-      if (results[0].status === 'fulfilled') setProgress(results[0].value)
-      if (results[1].status === 'fulfilled') setGoals(results[1].value.results ?? [])
-      if (results[2].status === 'fulfilled') setSessions(results[2].value.results ?? [])
-      if (results[3].status === 'fulfilled') setPrayers(results[3].value.results ?? [])
+      if (goalResult.status === 'fulfilled') setGoals(goalResult.value.results ?? [])
+      if (sessionResult.status === 'fulfilled') setNextSession(sessionResult.value.results?.[0] ?? null)
+      if (prayerResult.status === 'fulfilled') setActivePrayers(prayerResult.value.count)
     })
     return () => { active = false }
   }, [])
 
-  const weekStart = new Date()
-  weekStart.setHours(0, 0, 0, 0)
-  weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7))
-  const readingsThisWeek = progress?.results?.filter((item) => new Date(item.completed_at) >= weekStart).length ?? 0
-  const upcomingSessions = (sessions ?? []).filter((item) => item.status === 'scheduled' && new Date(item.start_at) >= new Date()).sort((a, b) => a.start_at.localeCompare(b.start_at))
-  const activeGoals = goals.filter((goal) => goal.status === 'active')
-  const activity = [
-    ...((progress?.results ?? []).slice(0, 2).map((item) => ({ label: `Completed ${item.devotional.title}`, date: item.completed_at, icon: '✓' }))),
-    ...(prayers.slice(0, 1).map((item) => ({ label: `Prayer added: ${item.title}`, date: item.created_at, icon: '♡' }))),
-  ].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3)
-  const percentFor = (key: string) => {
-    const items = goals.filter((goal) => goal.life_sphere === key)
-    if (!items.length) return 0
-    const milestoneTotal = items.reduce((sum, goal) => sum + (goal.milestone_count ?? 0), 0)
-    if (milestoneTotal) return Math.round(items.reduce((sum, goal) => sum + (goal.completed_milestone_count ?? 0), 0) * 100 / milestoneTotal)
-    return Math.round(items.filter((goal) => goal.status === 'completed').length * 100 / items.length)
+  const today = new Date()
+  const dayTile = {
+    weekday: new Intl.DateTimeFormat(undefined, { weekday: 'short', timeZone }).format(today),
+    date: new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', timeZone }).format(today),
   }
-  const overallProgress = Math.round(dashboardSpheres.reduce((total, sphere) => total + percentFor(sphere.key), 0) / dashboardSpheres.length)
-  return <section className="mentee-dashboard grid gap-5 sm:gap-6" aria-label="Mentee dashboard">
-    <div className="mentee-dashboard-devotion grid">
-      <article className="mentee-devotion-card relative flex min-h-[13rem] flex-col justify-between overflow-hidden rounded-[1.35rem] p-5 text-white sm:min-h-[14rem] sm:p-6">
-        <div className="relative z-10 max-w-lg"><p className="text-xs font-semibold uppercase tracking-[.12em] text-[#f2d985]">Today’s Devotion</p>
-          {daily ? <><h2 className="mt-2 text-xl font-semibold leading-snug sm:text-2xl">{daily.title}</h2><p className="mt-1 text-sm text-white/80">{daily.scripture_reference || 'A moment to reflect on Scripture'}</p>{daily.scripture_text && <p className="mt-2 line-clamp-2 text-sm leading-5 text-white/85">{daily.scripture_text}</p>}</> : <><h2 className="mt-2 text-xl font-semibold">Make room for the Word</h2><p className="mt-1 text-sm text-white/80">Your next devotional will appear here.</p></>}
+  const sessionWhen = nextSession && new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone }).format(new Date(nextSession.start_at))
+  return <section className="mentee-dashboard grid gap-5" aria-label="Mentee dashboard">
+    <div className="mentee-hero">
+      <div className="devotion-art absolute inset-0" aria-hidden="true"><span className="devotion-art-cross">✝</span><span className="devotion-art-hill devotion-art-hill-one" /><span className="devotion-art-hill devotion-art-hill-two" /></div>
+      <div className="sr-only lg:not-sr-only">
+        <h1 className="text-2xl font-semibold tracking-tight text-white">{greeting()}, {firstNameOf(user)}</h1>
+        <p className="mt-1 text-sm text-white/80">Your growth journey continues.</p>
+        {daily?.memory_verse && <p className="scripture mt-1 text-sm italic text-white/85">{daily.memory_verse}{daily.memory_verse_reference ? ` — ${daily.memory_verse_reference}` : ''}</p>}
+      </div>
+      <article className="mentee-today-card">
+        <div className="min-w-0">
+          <p className="eyebrow text-xs font-semibold uppercase">Today’s Devotion</p>
+          {daily
+            ? <><h2 className="mt-1.5 text-xl font-semibold leading-snug">{daily.title}</h2><p className="mt-1 text-sm text-muted">{daily.scripture_reference || 'A moment to reflect on Scripture'}</p></>
+            : <><h2 className="mt-1.5 text-xl font-semibold">Make room for the Word</h2><p className="mt-1 text-sm text-muted">Today’s devotional will appear here once it is published.</p></>}
+          <Button className="mt-4 min-h-10 px-4 py-2 text-sm" onClick={onRead} disabled={!daily}>Read Devotion <Icon name="chevron-right" className="ml-1 size-4" /></Button>
         </div>
-        <button className="relative z-10 mt-4 min-h-10 w-fit rounded-full bg-[#f0d17c] px-5 text-sm font-semibold text-[#173d32] transition hover:bg-[#f7df9b]" onClick={onRead} disabled={!daily}>Read Today</button>
-        <div className="devotion-art absolute inset-0" aria-hidden="true"><span className="devotion-art-cross">✝</span><span className="devotion-art-hill devotion-art-hill-one"/><span className="devotion-art-hill devotion-art-hill-two"/></div>
+        <div className="mentee-date-tile" aria-hidden="true"><span>{dayTile.weekday}</span><strong>{dayTile.date}</strong></div>
       </article>
-
     </div>
 
-    <article className="mentee-desktop-progress rounded-[1.35rem] border border-ink/10 bg-white p-5 shadow-sm" aria-label={`Overall growth progress: ${overallProgress}%`}>
-      <h2 className="text-sm font-semibold text-muted">Your Progress</h2>
-      <div className="mt-4 flex flex-col items-center gap-3"><div className="mentee-progress-ring" style={{ '--progress': `${overallProgress}%` } as CSSProperties}><span>{overallProgress}<small>%</small></span></div><p className="text-xs font-medium text-muted">Overall Growth</p></div>
-    </article>
+    <SectionCard title="Your 5 Life Spheres Progress" headingId="spheres-heading" action={<TextAction onClick={() => onNavigate('growth')}>View goals</TextAction>}>
+      <div className="grid grid-cols-5 gap-1 sm:gap-3">{dashboardSpheres.map(({ key, label, color }) => <button key={key} className="flex min-w-0 flex-col items-center gap-2 rounded-xl py-2 text-center hover:bg-canvas" onClick={() => onNavigate('growth')}>
+        <ProgressRing value={spherePercent(goals, key)} label={label} size={56} className={color} />
+        <span className="text-[.65rem] font-medium leading-tight text-ink sm:text-xs">{label}</span>
+      </button>)}</div>
+    </SectionCard>
 
-    <section className="mentee-spheres rounded-[1.35rem] border border-ink/10 bg-white px-4 py-4 shadow-sm sm:px-5" aria-labelledby="spheres-heading">
-      <div className="flex items-end justify-between gap-3"><div><h2 id="spheres-heading" className="text-base font-semibold">Your Life Spheres</h2><p className="mt-0.5 text-xs text-muted">Small steps across every part of life</p></div><button className="text-xs font-semibold text-brand" onClick={() => onNavigate('growth')}>View goals</button></div>
-      <div className="mt-4 grid grid-cols-5 gap-2">{dashboardSpheres.map(({ key, label, color }) => {
-        const percent = percentFor(key)
-        return <button key={key} className="flex min-w-0 flex-col items-center gap-1.5 rounded-xl py-1 text-center hover:bg-canvas" onClick={() => onNavigate('growth')} aria-label={`${label}, ${percent}% progress`}>
-          <span className={`sphere-ring ${color}`} style={{ '--progress': `${percent}%` } as CSSProperties}><span>{percent}%</span></span><span className="text-[.65rem] font-medium leading-tight text-ink sm:text-xs">{label}</span>
-        </button>
-      })}</div>
-    </section>
-
-    <section className="mentee-quick-actions" aria-labelledby="quick-actions-heading"><div className="mb-3 flex items-center justify-between"><h2 id="quick-actions-heading" className="text-base font-semibold">Quick Actions</h2></div>
-      <div className="grid grid-cols-4 gap-2.5 sm:gap-3">{[
-        { label: 'Devotion', tab: 'today' as const, icon: '▤', tone: 'text-orange-600 bg-orange-50' },
-        { label: 'Prayer Vault', tab: 'prayers' as const, icon: '♧', tone: 'text-teal-700 bg-teal-50' },
-        { label: 'Mentorship', tab: 'growth' as const, icon: '♙', tone: 'text-amber-700 bg-amber-50' },
-        { label: 'Sessions', tab: 'sessions' as const, icon: '▦', tone: 'text-blue-700 bg-blue-50' },
-      ].map((item) => <button key={item.label} className="flex min-h-[5.5rem] flex-col items-center justify-center gap-2 rounded-2xl border border-ink/10 bg-white p-2 text-center shadow-sm transition hover:-translate-y-0.5 hover:shadow-md" onClick={() => item.tab === 'today' ? onRead() : onNavigate(item.tab)}><span className={`grid size-9 place-items-center rounded-xl text-lg ${item.tone}`}>{item.icon}</span><span className="text-[.68rem] font-semibold leading-tight sm:text-xs">{item.label}</span></button>)}</div>
-    </section>
-
-    <div className="mentee-dashboard-summary grid gap-4 sm:grid-cols-2">
-      <article className="mentee-week-card rounded-[1.35rem] border border-ink/10 bg-white p-4 shadow-sm sm:p-5"><div className="flex items-center justify-between"><h2 className="font-semibold">This Week</h2><span className="text-xs text-muted">Your rhythm</span></div><div className="mt-3 grid grid-cols-2 gap-2">{[
-        ['Devotion', readingsThisWeek, 'today'], ['Prayer', prayers.length, 'prayers'], ['Sessions', upcomingSessions.length, 'sessions'], ['Goals', activeGoals.length, 'growth'],
-      ].map(([label, value, tab]) => <div key={label} className="mentee-week-stat"><button className="mentee-week-mobile block w-full rounded-xl bg-[#f7faf8] px-3 py-2.5 text-left hover:bg-brand-soft" onClick={() => onNavigate(tab as Tab)}><span className="block text-xs text-muted">{label}</span><span className="mt-0.5 block text-lg font-semibold text-brand">{value}</span></button><div className="mentee-week-desktop rounded-xl bg-[#f7faf8] px-3 py-2.5"><span className="block text-xs text-muted">{label}</span><span className="mt-0.5 block text-lg font-semibold text-brand">{label === 'Devotion' ? `${value}/7` : value}</span></div></div>)}</div></article>
-      <article className="rounded-[1.35rem] border border-ink/10 bg-white p-4 shadow-sm sm:p-5"><div className="flex items-center justify-between"><h2 className="font-semibold">Recent Activity</h2><span className="text-xs text-muted">Your journey</span></div>{activity.length ? <ul className="mt-3 space-y-2.5">{activity.map((item) => <li key={`${item.icon}-${item.date}`} className="flex items-center gap-2.5"><span className="grid size-7 shrink-0 place-items-center rounded-full bg-emerald-50 text-sm font-bold text-emerald-700">{item.icon}</span><div className="min-w-0"><p className="truncate text-xs font-medium">{item.label}</p><p className="text-[.65rem] text-muted">{new Date(item.date).toLocaleDateString()}</p></div></li>)}</ul> : <p className="mt-4 text-sm text-muted">Your completed devotionals and prayers will appear here.</p>}</article>
+    <div className="grid gap-4 sm:grid-cols-2">
+      <button className="dashboard-link-card" onClick={() => onNavigate('sessions')}>
+        <span className="dashboard-link-card-icon bg-accent-soft text-accent-ink"><Icon name="calendar" /></span>
+        <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">Next Mentor Session</span>
+          {nextSession
+            ? <><span className="mt-0.5 block text-sm text-ink">{sessionWhen}</span><span className="block truncate text-xs text-muted">with {nextSession.other_participant_name}</span></>
+            : <span className="mt-0.5 block text-xs text-muted">No session scheduled yet.</span>}
+        </span>
+        <Icon name="chevron-right" className="size-4 text-muted" />
+      </button>
+      <button className="dashboard-link-card" onClick={() => onNavigate('prayers')}>
+        <span className="dashboard-link-card-icon bg-orange-50 text-orange-600"><Icon name="heart" /></span>
+        <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">Prayer Focus</span>
+          <span className="mt-0.5 block text-sm text-ink">{activePrayers === null ? 'Your prayer requests' : `${activePrayers} active ${activePrayers === 1 ? 'request' : 'requests'}`}</span>
+          <span className="block text-xs text-muted">Continue praying</span>
+        </span>
+        <Icon name="chevron-right" className="size-4 text-muted" />
+      </button>
     </div>
-    {upcomingSessions[0] && <button className="mentee-upcoming-session flex items-center justify-between gap-3 rounded-2xl border border-ink/10 bg-white p-4 text-left shadow-sm" onClick={() => onNavigate('sessions')}><span><span className="block text-xs font-semibold text-brand">Upcoming session</span><span className="mt-1 block text-sm font-medium">With {upcomingSessions[0].other_participant_name}</span><span className="mt-0.5 block text-xs text-muted">{new Date(upcomingSessions[0].start_at).toLocaleString()}</span></span><span className="text-brand">›</span></button>}
   </section>
 }
 
@@ -162,17 +162,6 @@ function messageFor(error: unknown) {
   if (error instanceof ApiError && error.status === 403) return 'Your account cannot make this change.'
   if (error instanceof ApiError && error.status === 404) return 'This devotional is not available.'
   return 'We could not load or save this information. Please try again.'
-}
-
-function MobileNavIcon({ name }: { name: MobileIcon }) {
-  return <svg aria-hidden="true" className="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-    {name === 'today' && <><path d="m3 10 9-7 9 7" /><path d="M5 9.5V21h14V9.5M9 21v-7h6v7" /></>}
-    {name === 'prayers' && <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" />}
-    {name === 'sessions' && <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18" /></>}
-    {name === 'growth' && <><path d="M12 21v-8" /><path d="M12 17c-4 0-7-3-7-7 4 0 7 3 7 7ZM12 14c0-4 3-7 7-7 0 4-3 7-7 7Z" /></>}
-    {name === 'manage' && <><path d="m14 6 4 4M4 20l4-.8L19.4 7.8a2.1 2.1 0 0 0-3-3L5 16.2 4 20Z" /><path d="M13 20h7" /></>}
-    {name === 'more' && <><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></>}
-  </svg>
 }
 
 function DevotionalReader({ devotional, csrfToken, onCompleted, onBack }: { devotional: Devotional; csrfToken: string; onCompleted: () => void; onBack?: () => void }) {
@@ -287,51 +276,12 @@ export function DevotionalsApp({ user, csrfToken, onSignOut }: Props) {
     }
     if (tab === 'progress') void apiRequest<ReadingProgress>('/progress/').then(setProgress).catch((cause) => setError(messageFor(cause)))
   }, [tab, lifeSphereFilter, themeFilter])
-  const tabs: { key: Tab; label: string }[] = [{ key: 'today', label: ['administrator', 'curator', 'mentor'].includes(user.role) ? 'Dashboard' : 'Today' }, { key: 'previous', label: 'Previous devotionals' }, { key: 'progress', label: 'My progress' }, { key: 'prayers', label: 'Prayer' }, ...(['mentee', 'mentor'].includes(user.role) ? [{ key: 'sessions' as const, label: 'Sessions' }] : []), ...(user.role !== 'curator' ? [{ key: 'growth' as const, label: user.role === 'mentor' ? 'Mentor review' : user.role === 'administrator' ? 'Assignments' : 'Personal growth' }] : []), ...(canManage(user.role) ? [{ key: 'manage' as const, label: user.role === 'administrator' ? 'Content Moderation' : 'Curator Studio' }] : []), ...(user.role === 'administrator' ? [{ key: 'administration' as const, label: 'Administration' }] : []), { key: 'notifications', label: 'Notifications' }]
-  const mobilePrimaryKeys: Tab[] = user.role === 'mentee' || user.role === 'mentor'
-    ? ['today', 'prayers', 'sessions', 'growth']
-    : user.role === 'curator'
-      ? ['today', 'prayers', 'manage']
-      : ['today', 'prayers', 'growth', 'manage']
-  const mobilePrimaryTabs = tabs.filter(({ key }) => mobilePrimaryKeys.includes(key))
-  const mobileMoreTabs = tabs.filter(({ key }) => !mobilePrimaryKeys.includes(key))
+  const navigation = navigationFor(user.role)
+  const unreadBadge = unreadCount > 99 ? '99+' : String(unreadCount)
+  const sidebarItems: DashboardSidebarItem[] = navigation.map(({ key, label, icon }) => ({ key, label, icon, ...(key === 'notifications' && unreadCount > 0 ? { badge: unreadBadge } : {}) }))
+  const mobilePrimaryTabs = navigation.filter((item) => item.mobile)
+  const mobileMoreTabs = navigation.filter((item) => !item.mobile)
   const isMoreTabCurrent = mobileMoreTabs.some(({ key }) => key === tab)
-  const menteeNavLabel: Partial<Record<Tab, string>> = { today: 'Home', previous: 'Devotion', progress: 'Progress', growth: 'Life Spheres', prayers: 'Prayer Vault', sessions: 'Sessions', notifications: 'Notifications' }
-  const menteeNavIcon: Partial<Record<Tab, string>> = { today: '⌂', previous: '▤', progress: '◉', growth: '✧', prayers: '♧', sessions: '▦', notifications: '♧' }
-  const sidebarItems: DashboardSidebarItem[] = user.role === 'mentee'
-    ? tabs.map(({ key, label }) => ({ key, label: menteeNavLabel[key] ?? label, icon: menteeNavIcon[key] ?? '•', ...(key === 'notifications' && unreadCount > 0 ? { badge: unreadCount > 99 ? '99+' : String(unreadCount) } : {}) }))
-    : user.role === 'administrator'
-      ? [
-          { key: 'today', label: 'Dashboard', icon: '▦' },
-          { key: 'administration', label: 'Users & Roles', icon: '♟' },
-          { key: 'manage', label: 'Content Moderation', icon: '▣' },
-          { key: 'growth', label: 'Assignments', icon: '◇' },
-          { key: 'progress', label: 'Reading Progress', icon: '◉' },
-          { key: 'previous', label: 'Devotionals', icon: '▤' },
-          { key: 'prayers', label: 'Prayer', icon: '♧' },
-          { key: 'notifications', label: 'Notifications', icon: '♧', ...(unreadCount > 0 ? { badge: unreadCount > 99 ? '99+' : String(unreadCount) } : {}) },
-        ]
-      : user.role === 'curator'
-        ? [
-            { key: 'today', label: 'Dashboard', icon: '▦' },
-            { key: 'manage', label: 'Content Studio', icon: '▣' },
-            { key: 'previous', label: 'Devotionals', icon: '▤' },
-            { key: 'progress', label: 'Reading Progress', icon: '◉' },
-            { key: 'prayers', label: 'Prayer', icon: '♧' },
-            { key: 'notifications', label: 'Notifications', icon: '♧', ...(unreadCount > 0 ? { badge: unreadCount > 99 ? '99+' : String(unreadCount) } : {}) },
-          ]
-        : user.role === 'mentor'
-          ? [
-              { key: 'today', label: 'Dashboard', icon: '▦' },
-              { key: 'growth', label: 'Mentees', icon: '♙' },
-              { key: 'sessions', label: 'Sessions', icon: '▦' },
-              { key: 'previous', label: 'Devotionals', icon: '▤' },
-              { key: 'progress', label: 'Reading Progress', icon: '◉' },
-              { key: 'prayers', label: 'Prayer', icon: '♧' },
-              { key: 'notifications', label: 'Notifications', icon: '♧', ...(unreadCount > 0 ? { badge: unreadCount > 99 ? '99+' : String(unreadCount) } : {}) },
-            ]
-      : []
-  const hasSidebar = ['mentee', 'administrator', 'curator', 'mentor'].includes(user.role)
   function selectTab(key: Tab) {
     setTab(key); setSelected(null); setError(''); setMoreOpen(false); void refreshUnreadCount()
   }
@@ -351,39 +301,32 @@ export function DevotionalsApp({ user, csrfToken, onSignOut }: Props) {
     void refreshUnreadCount()
   }
   const pageHeading = selected ? null : tab === 'today'
-    ? user.role === 'administrator' ? null
-      : user.role === 'mentee' ? { title: 'Your Dashboard', description: 'Grow steadily through Scripture, reflection, and supportive mentorship.' }
-        : user.role === 'mentor' ? { title: 'Mentor Dashboard', description: 'Keep up with your mentees, sessions, and follow-up work.' }
-          : user.role === 'curator' ? { title: 'Curator Dashboard', description: 'Create, review, and keep track of your devotional content.' }
-            : { title: 'Daily Devotion', description: 'Make space for Scripture, reflection, and steady growth.' }
+    ? user.role === 'mentor' ? { title: 'Mentor Dashboard', description: 'Keep up with your mentees, sessions, and follow-up work.' }
+      : user.role === 'curator' ? { title: 'Curator Dashboard', description: 'Create, review, and keep track of your devotional content.' }
+        : null
     : tab === 'previous'
       ? { title: 'Previous Devotionals', description: 'Return to recent readings and continue reflecting on Scripture.' }
       : tab === 'progress'
         ? { title: 'My Progress', description: 'Review your reading rhythm and the steps you have completed.' }
         : null
-  return <div className={`dashboard-app ${hasSidebar ? 'has-sidebar' : ''} ${user.role === 'mentee' ? 'mentee-dashboard-app' : ''} ${user.role === 'administrator' ? 'administrator-dashboard-app' : ''} ${user.role === 'curator' ? 'curator-dashboard-app' : ''} ${user.role === 'mentor' ? 'mentor-dashboard-app' : ''}`}>
-    {hasSidebar && <DashboardSidebar caption={user.role === 'administrator' ? 'PLATFORM' : user.role === 'curator' ? 'CONTENT' : user.role === 'mentor' ? 'MENTOR WORKSPACE' : 'WORKSPACE'} displayName={user.display_name} roleLabel={user.role === 'administrator' ? 'Administrator' : user.role === 'curator' ? 'Curator' : user.role === 'mentor' ? 'Mentor' : 'Mentee'} activeKey={tab} items={sidebarItems} onNavigate={(key) => selectTab(key as Tab)} onSignOut={onSignOut} />}
-    <MobileDashboardLayout header={<RoleDashboardHeader user={user} onNotifications={() => selectTab('notifications')} onSignOut={onSignOut} />}>
-    <PageContainer className={`app-content pb-4 pt-4 sm:pb-7 sm:pt-5 ${hasSidebar ? 'sidebar-dashboard-content' : ''} ${user.role === 'mentee' ? 'mentee-dashboard-content' : ''}`}>
-    {user.role !== 'mentee' && <nav aria-label="Main navigation" className="dashboard-nav mb-5 hidden flex-wrap items-center gap-1 rounded-2xl border border-ink/5 bg-white p-2 shadow-sm sm:mb-6 sm:flex">{tabs.map(({ key, label }) => <button key={key} aria-label={key === 'notifications' && unreadCount > 0 ? `${label}, ${unreadCount} unread` : label} aria-current={tab === key ? 'page' : undefined} className={`relative flex min-h-10 items-center rounded-xl px-3 py-2 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-ink ${tab === key ? 'bg-brand text-white shadow-sm' : 'text-muted hover:bg-brand-soft hover:text-brand'}`} onClick={() => selectTab(key)}>{label}{key === 'notifications' && unreadCount > 0 && <span className={`ml-2 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-semibold ${tab === key ? 'bg-accent-soft text-accent-ink' : 'bg-accent-soft text-accent-ink'}`}>{unreadCount > 99 ? '99+' : unreadCount}</span>}</button>)}</nav>}
-    {pageHeading && <PageHeader level={1} title={pageHeading.title} description={pageHeading.description} className={`mb-5 ${tab === 'today' ? 'dashboard-home-page-heading' : ''}`} />}
-    <nav aria-label="Mobile main navigation" className="dashboard-bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-ink/10 bg-white/95 shadow-[0_-4px_16px_rgba(41,41,41,0.08)] backdrop-blur sm:hidden" onKeyDown={(event) => { if (event.key === 'Escape') setMoreOpen(false) }}>
+  return <div className={`dashboard-app has-sidebar ${user.role}-dashboard-app`}>
+    <DashboardSidebar roleLabel={roleLabels[user.role]} activeKey={tab} items={sidebarItems} onNavigate={(key) => selectTab(key as Tab)} />
+    <MobileDashboardLayout header={<RoleDashboardHeader user={user} unreadCount={unreadCount} onNotifications={() => selectTab('notifications')} onSignOut={onSignOut} />}>
+    <PageContainer className="app-content sidebar-dashboard-content pb-4 pt-4 sm:pb-7 sm:pt-5">
+    {pageHeading && <PageHeader level={1} title={pageHeading.title} description={pageHeading.description} className="mb-5" />}
+    <nav aria-label="Mobile main navigation" className="dashboard-bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-ink/10 bg-white/95 shadow-[0_-4px_16px_rgba(41,41,41,0.08)] backdrop-blur lg:hidden" onKeyDown={(event) => { if (event.key === 'Escape') setMoreOpen(false) }}>
       <div id="mobile-more-menu" className={`${moreOpen ? 'grid' : 'hidden'} absolute bottom-full left-4 right-4 mb-2 max-h-[60vh] grid-cols-2 gap-1 overflow-y-auto rounded-2xl border border-ink/10 bg-white p-2 shadow-xl`}>
-        {moreOpen && mobileMoreTabs.map(({ key, label }) => <button key={key} aria-label={key === 'notifications' && unreadCount > 0 ? `${label}, ${unreadCount} unread` : label} aria-current={tab === key ? 'page' : undefined} className={`flex min-h-11 items-center justify-between rounded-xl px-3 text-left text-sm font-medium focus-visible:outline-2 focus-visible:outline-ink ${tab === key ? 'bg-brand text-white' : 'text-muted hover:bg-brand-soft hover:text-brand'}`} onClick={() => selectTab(key)}>{label}{key === 'notifications' && unreadCount > 0 && <span className="ml-2 rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent-ink">{unreadCount > 99 ? '99+' : unreadCount}</span>}</button>)}
+        {moreOpen && mobileMoreTabs.map(({ key, label, icon }) => <button key={key} aria-label={key === 'notifications' && unreadCount > 0 ? `${label}, ${unreadCount} unread` : label} aria-current={tab === key ? 'page' : undefined} className={`flex min-h-11 items-center gap-2 rounded-xl px-3 text-left text-sm font-medium focus-visible:outline-2 focus-visible:outline-ink ${tab === key ? 'bg-brand text-white' : 'text-muted hover:bg-brand-soft hover:text-brand'}`} onClick={() => selectTab(key)}><Icon name={icon} className="size-4 shrink-0" /><span className="flex-1 truncate">{label}</span>{key === 'notifications' && unreadCount > 0 && <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent-ink">{unreadBadge}</span>}</button>)}
       </div>
-      <div className={`mx-auto grid max-w-7xl items-stretch gap-1 px-2 pb-1 pt-2 ${mobilePrimaryTabs.length === 3 ? 'grid-cols-4' : 'grid-cols-5'}`}>
-        {mobilePrimaryTabs.map(({ key, label }) => {
-          const icon: MobileIcon = key === 'growth' ? 'growth' : key === 'manage' ? 'manage' : key === 'sessions' ? 'sessions' : key === 'prayers' ? 'prayers' : 'today'
-          const shortLabel = user.role === 'mentee' ? menteeNavLabel[key] ?? label : key === 'growth' ? user.role === 'administrator' ? 'Assign' : user.role === 'mentor' ? 'Review' : 'Growth' : key === 'manage' ? 'Studio' : label
-          return <button key={key} aria-label={key === 'manage' ? shortLabel : label} aria-current={tab === key ? 'page' : undefined} className={`flex min-h-[3.75rem] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-1 text-[0.65rem] font-medium leading-tight transition focus-visible:outline-2 focus-visible:outline-ink ${tab === key ? 'border-brand bg-brand text-white shadow-sm' : 'border-transparent text-muted hover:bg-brand-soft hover:text-brand'}`} onClick={() => selectTab(key)}><MobileNavIcon name={icon} /><span className="max-w-full truncate">{shortLabel}</span></button>
-        })}
-        <button aria-label={unreadCount > 0 && mobileMoreTabs.some(({ key }) => key === 'notifications') ? `More, ${unreadCount} unread notifications` : 'More destinations'} aria-current={isMoreTabCurrent ? 'page' : undefined} aria-expanded={moreOpen} aria-controls="mobile-more-menu" className={`flex min-h-[3.75rem] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-1 text-[0.65rem] font-medium leading-tight transition focus-visible:outline-2 focus-visible:outline-ink ${isMoreTabCurrent ? 'border-brand bg-brand text-white' : 'border-transparent text-muted hover:bg-brand-soft hover:text-brand'}`} onClick={() => setMoreOpen((open) => !open)}><MobileNavIcon name="more" /><span>More</span></button>
+      <div className={`mx-auto grid max-w-3xl items-stretch gap-1 px-2 pb-1 pt-2 ${mobilePrimaryTabs.length === 3 ? 'grid-cols-4' : 'grid-cols-5'}`}>
+        {mobilePrimaryTabs.map(({ key, label, shortLabel, icon }) => <button key={key} aria-current={tab === key ? 'page' : undefined} title={label} className={`flex min-h-[3.75rem] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-1 text-[0.65rem] font-medium leading-tight transition focus-visible:outline-2 focus-visible:outline-ink ${tab === key ? 'border-brand bg-brand text-white shadow-sm' : 'border-transparent text-muted hover:bg-brand-soft hover:text-brand'}`} onClick={() => selectTab(key)}><Icon name={icon} /><span className="max-w-full truncate">{shortLabel ?? label}</span></button>)}
+        <button aria-label={unreadCount > 0 && mobileMoreTabs.some(({ key }) => key === 'notifications') ? `More, ${unreadCount} unread notifications` : 'More destinations'} aria-current={isMoreTabCurrent ? 'page' : undefined} aria-expanded={moreOpen} aria-controls="mobile-more-menu" className={`flex min-h-[3.75rem] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-1 text-[0.65rem] font-medium leading-tight transition focus-visible:outline-2 focus-visible:outline-ink ${isMoreTabCurrent ? 'border-brand bg-brand text-white' : 'border-transparent text-muted hover:bg-brand-soft hover:text-brand'}`} onClick={() => setMoreOpen((open) => !open)}><Icon name="more" /><span>More</span></button>
       </div>
     </nav>
     {error && <p role="alert" className="mb-5 rounded-2xl border border-red-200 bg-red-50 p-4 text-red-900">{error}</p>}
     {tab === 'today' && user.role === 'mentee' && (selected
       ? <DevotionalReader devotional={selected} csrfToken={csrfToken} onCompleted={() => { void refresh() }} onBack={() => setSelected(null)} />
-      : <MenteeDashboard daily={daily} onRead={() => { if (daily) setSelected(daily) }} onNavigate={selectTab} />)}
+      : <MenteeDashboard user={user} daily={daily} onRead={() => { if (daily) setSelected(daily) }} onNavigate={selectTab} />)}
     {tab === 'today' && user.role === 'mentor' && <MentorDashboard onNavigate={selectTab} onOpenSession={(id) => { setLinkedSessionId(id); selectTab('sessions') }} />}
     {tab === 'today' && user.role === 'administrator' && <AdminDashboard onNavigate={selectTab} />}
     {tab === 'today' && user.role === 'curator' && <CuratorDashboard onOpenContent={(itemId) => { setLinkedDevotionalId(itemId ?? null); selectTab('manage') }} />}

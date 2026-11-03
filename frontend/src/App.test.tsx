@@ -133,7 +133,7 @@ describe('authentication and onboarding screens', () => {
     fireEvent.change(field, { target: { value: 'A Member' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save profile' }))
 
-    expect(await screen.findByRole('heading', { name: 'Your Life Spheres' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Your 5 Life Spheres Progress' })).toBeTruthy()
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
       'http://localhost:8000/api/v1/profile/',
       expect.objectContaining({ method: 'PATCH' }),

@@ -231,7 +231,7 @@ function App() {
   const showAuthPage = !session?.authenticated && welcomeStage === 'auth' && !verificationToken && !resetUid && !resetToken && !(error && !session)
 
   return (
-    <div className={`${showIntro ? 'min-h-screen bg-[#052f2d]' : 'app-surface min-h-screen text-ink'} ${approvedUser ? 'pb-28 sm:pb-0' : showIntro || showAuthPage ? '' : 'pb-8 sm:pb-0'}`}>
+    <div className={`${showIntro ? 'min-h-screen bg-[#052f2d]' : 'app-surface min-h-screen text-ink'} ${approvedUser ? 'pb-28 lg:pb-0' :showIntro || showAuthPage ? '' : 'pb-8 sm:pb-0'}`}>
       {!showIntro && !showAuthPage && (!approvedUser || !approvedUser.display_name.trim()) && <header className="site-header sticky top-0 z-20 border-b border-ink/10 bg-white/95 backdrop-blur-xl">
         <PageContainer className="flex min-h-[4.5rem] items-center justify-between gap-4 py-2">
           <a className="flex items-center gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink" href="/" aria-label="Phronesis home">

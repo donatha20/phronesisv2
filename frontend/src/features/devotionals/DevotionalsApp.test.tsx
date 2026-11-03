@@ -41,9 +41,9 @@ describe('daily devotionals', () => {
     vi.stubGlobal('fetch', fetchMock)
     render(<DevotionalsApp user={user} csrfToken="csrf-value" />)
     expect(await screen.findByRole('heading', { name: 'A Quiet Beginning' })).toBeTruthy()
-    expect(screen.getByRole('heading', { name: 'Your Life Spheres' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Your 5 Life Spheres Progress' })).toBeTruthy()
     expect(screen.queryByText('Weekly reading')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Read Today' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Read Devotion' }))
     expect(await screen.findByText('Take time to reflect.')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Curator Studio' })).toBeNull()
     expect(screen.getByText(/Only you can view this reflection/)).toBeTruthy()
@@ -60,7 +60,7 @@ describe('daily devotionals', () => {
     })
     vi.stubGlobal('fetch', fetchMock)
     render(<DevotionalsApp user={user} csrfToken="csrf-value" />)
-    fireEvent.click(await screen.findByRole('button', { name: 'Read Today' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Read Devotion' }))
     const reflection = await screen.findByRole('textbox', { name: 'Reflection notes' })
     await waitFor(() => expect((reflection as HTMLTextAreaElement).value).toBe('An earlier note'))
     fireEvent.change(reflection, { target: { value: 'A private note' } })
@@ -261,5 +261,61 @@ describe('daily devotionals', () => {
     const body = JSON.parse(String(createCall?.[1]?.body))
     expect(body.life_sphere).toBe('calling')
     expect(body.status).toBe('draft')
+  })
+})
+
+describe('design shell', () => {
+  const emptyPage = { count: 0, next: null, previous: null, results: [] }
+  function sidebarLabels() {
+    return Array.from(document.querySelectorAll('.dashboard-sidebar nav button')).map((item) => item.textContent)
+  }
+
+  it.each([
+    ['mentee', ['Dashboard', 'Devotion', 'Life Spheres', 'Prayer Vault', 'Sessions', 'Progress', 'Notifications']],
+    ['mentor', ['Dashboard', 'Mentees', 'Sessions', 'Prayer', 'Devotionals', 'Reading Progress', 'Notifications']],
+    ['curator', ['Dashboard', 'Curator Studio', 'Devotionals', 'Prayer', 'Reading Progress', 'Notifications']],
+    ['administrator', ['Dashboard', 'Users & Roles', 'Content Moderation', 'Assignments', 'Devotionals', 'Reading Progress', 'Prayer', 'Notifications']],
+  ] as const)('shows only the %s destinations in the sidebar', (role, expected) => {
+    vi.stubGlobal('fetch', vi.fn(async () => response(emptyPage)))
+    render(<DevotionalsApp user={{ ...user, role }} csrfToken="csrf-value" />)
+    expect(sidebarLabels()).toEqual(expected)
+  })
+
+  it('signs out from the account menu', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => response(emptyPage)))
+    const onSignOut = vi.fn()
+    render(<DevotionalsApp user={user} csrfToken="csrf-value" onSignOut={onSignOut} />)
+    expect(screen.queryByRole('menuitem', { name: 'Sign out' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Account menu for A Reader' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Sign out' }))
+    expect(onSignOut).toHaveBeenCalledOnce()
+  })
+
+  it('builds the mentee dashboard from goals, sessions and prayers', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.endsWith('/devotionals/daily/')) return response(devotional)
+      if (url.includes('/growth/goals/')) return response({ ...emptyPage, results: [
+        { life_sphere: 'personal_spiritual', status: 'active', milestone_count: 4, completed_milestone_count: 1 },
+        { life_sphere: 'personal_spiritual', status: 'archived', milestone_count: 4, completed_milestone_count: 4 },
+      ] })
+      if (url.includes('/prayers/')) return response({ ...emptyPage, count: 2 })
+      return response(emptyPage)
+    }))
+    render(<DevotionalsApp user={user} csrfToken="csrf-value" />)
+    expect(await screen.findByRole('img', { name: 'Spiritual Growth: 25%' })).toBeTruthy()
+    expect(screen.getByRole('img', { name: 'Physical Wellbeing: 0%' })).toBeTruthy()
+    expect(await screen.findByText('2 active requests')).toBeTruthy()
+    expect(screen.getByText('No session scheduled yet.')).toBeTruthy()
+  })
+
+  it('shows measurable administrator figures instead of the fixed role count', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => String(input).endsWith('/admin/overview/')
+      ? response({ members_by_role: { mentee: 3, mentor: 1, curator: 0, administrator: 1 }, accounts_by_status: { pending: 2, approved: 5, rejected: 0, disabled: 0 }, pending_approvals: 2, content_awaiting_review: 0, active_mentor_assignments: 1, recent_actions: [] })
+      : response(emptyPage)))
+    render(<DevotionalsApp user={{ ...user, role: 'administrator' }} csrfToken="csrf-value" />)
+    expect(await screen.findByText('Pending approvals')).toBeTruthy()
+    expect(screen.queryByText('User roles')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Review accounts' })).toBeTruthy()
   })
 })

@@ -1,0 +1,52 @@
+import type { IconName } from '../components/Icon'
+
+export type Role = 'mentee' | 'mentor' | 'curator' | 'administrator'
+export type Tab = 'today' | 'previous' | 'progress' | 'manage' | 'growth' | 'prayers' | 'sessions' | 'notifications' | 'administration'
+
+/** `mobile` marks the destinations shown directly in the phone bottom bar; the rest go under "More". */
+export type NavItem = { key: Tab; label: string; shortLabel?: string; icon: IconName; mobile?: boolean }
+
+const navigation: Record<Role, NavItem[]> = {
+  mentee: [
+    { key: 'today', label: 'Dashboard', shortLabel: 'Home', icon: 'home', mobile: true },
+    { key: 'previous', label: 'Devotion', icon: 'book' },
+    { key: 'growth', label: 'Life Spheres', shortLabel: 'Spheres', icon: 'layers', mobile: true },
+    { key: 'prayers', label: 'Prayer Vault', shortLabel: 'Prayer', icon: 'heart', mobile: true },
+    { key: 'sessions', label: 'Sessions', icon: 'calendar', mobile: true },
+    { key: 'progress', label: 'Progress', icon: 'chart' },
+    { key: 'notifications', label: 'Notifications', icon: 'bell' },
+  ],
+  mentor: [
+    { key: 'today', label: 'Dashboard', shortLabel: 'Home', icon: 'home', mobile: true },
+    { key: 'growth', label: 'Mentees', icon: 'users', mobile: true },
+    { key: 'sessions', label: 'Sessions', icon: 'calendar', mobile: true },
+    { key: 'prayers', label: 'Prayer', icon: 'heart', mobile: true },
+    { key: 'previous', label: 'Devotionals', icon: 'book' },
+    { key: 'progress', label: 'Reading Progress', icon: 'chart' },
+    { key: 'notifications', label: 'Notifications', icon: 'bell' },
+  ],
+  curator: [
+    { key: 'today', label: 'Dashboard', shortLabel: 'Home', icon: 'home', mobile: true },
+    { key: 'manage', label: 'Curator Studio', shortLabel: 'Studio', icon: 'edit', mobile: true },
+    { key: 'previous', label: 'Devotionals', icon: 'book', mobile: true },
+    { key: 'prayers', label: 'Prayer', icon: 'heart', mobile: true },
+    { key: 'progress', label: 'Reading Progress', icon: 'chart' },
+    { key: 'notifications', label: 'Notifications', icon: 'bell' },
+  ],
+  administrator: [
+    { key: 'today', label: 'Dashboard', shortLabel: 'Home', icon: 'home', mobile: true },
+    { key: 'administration', label: 'Users & Roles', shortLabel: 'Users', icon: 'shield', mobile: true },
+    { key: 'manage', label: 'Content Moderation', shortLabel: 'Review', icon: 'check', mobile: true },
+    { key: 'growth', label: 'Assignments', shortLabel: 'Assign', icon: 'link', mobile: true },
+    { key: 'previous', label: 'Devotionals', icon: 'book' },
+    { key: 'progress', label: 'Reading Progress', icon: 'chart' },
+    { key: 'prayers', label: 'Prayer', icon: 'heart' },
+    { key: 'notifications', label: 'Notifications', icon: 'bell' },
+  ],
+}
+
+export const roleLabels: Record<Role, string> = { mentee: 'Mentee', mentor: 'Mentor', curator: 'Curator', administrator: 'Administrator' }
+
+export function navigationFor(role: Role) {
+  return navigation[role]
+}
