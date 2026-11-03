@@ -2,7 +2,7 @@ from datetime import date
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, transaction
-from django.db.models import Exists, OuterRef
+from django.db.models import Exists, OuterRef, Subquery
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -15,8 +15,8 @@ from rest_framework.views import APIView
 
 from apps.accounts.permissions import IsApprovedActiveUser
 
-from .models import Completion, Devotional, DevotionalStatusEvent, Reflection
-from .permissions import IsCuratorOrAdministrator, IsDevotionalAuthorOrAdministrator
+from .models import Completion, Devotional, DevotionalStatusEvent, Reflection, SavedDevotional
+from .permissions import IsContentAuthorRole, IsDevotionalAuthorOrAdministrator
 from .serializers import (
     CompletionSerializer,
     ManageDevotionalSerializer,
@@ -42,10 +42,11 @@ class NoStoreResponseMixin:
 
 def published_devotionals_for(request):
     completed = Completion.objects.filter(user=request.user, devotional_id=OuterRef("pk"))
+    saved = SavedDevotional.objects.filter(user=request.user, devotional_id=OuterRef("pk"))
     queryset = Devotional.objects.filter(
         status=Devotional.Status.PUBLISHED,
         publication_date__lte=application_local_date(),
-    ).annotate(user_completed=Exists(completed)).select_related("author")
+    ).annotate(user_completed=Exists(completed), user_saved=Exists(saved)).select_related("author")
     sphere = request.query_params.get("life_sphere")
     theme = request.query_params.get("theme")
     if sphere:
@@ -107,7 +108,7 @@ def content_queryset_for(user):
 
 
 class DevotionalManageListView(NoStoreResponseMixin, generics.ListCreateAPIView):
-    permission_classes = [IsCuratorOrAdministrator]
+    permission_classes = [IsContentAuthorRole]
     serializer_class = ManageDevotionalSerializer
     pagination_class = DevotionalPagination
 
@@ -123,7 +124,7 @@ class DevotionalManageListView(NoStoreResponseMixin, generics.ListCreateAPIView)
 
 
 class DevotionalManageDetailView(NoStoreResponseMixin, generics.RetrieveUpdateAPIView):
-    permission_classes = [IsCuratorOrAdministrator, IsDevotionalAuthorOrAdministrator]
+    permission_classes = [IsContentAuthorRole, IsDevotionalAuthorOrAdministrator]
     serializer_class = ManageDevotionalSerializer
 
     def get_queryset(self):
@@ -142,7 +143,7 @@ class DevotionalManageDetailView(NoStoreResponseMixin, generics.RetrieveUpdateAP
 
 
 class DevotionalStatusActionView(NoStoreResponseMixin, APIView):
-    permission_classes = [IsCuratorOrAdministrator, IsDevotionalAuthorOrAdministrator]
+    permission_classes = [IsContentAuthorRole, IsDevotionalAuthorOrAdministrator]
 
     def post(self, request, devotional_id, action):
         actions = {"submit": Devotional.Status.SUBMITTED, "approve": Devotional.Status.APPROVED,
@@ -225,6 +226,31 @@ class DevotionalCompletionView(NoStoreResponseMixin, APIView):
             CompletionSerializer(completion).data,
             status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
         )
+
+
+class DevotionalSaveView(NoStoreResponseMixin, APIView):
+    permission_classes = [IsApprovedActiveUser]
+
+    def put(self, request, devotional_id):
+        devotional = get_object_or_404(published_devotionals_for(request), pk=devotional_id)
+        _, created = SavedDevotional.objects.get_or_create(user=request.user, devotional=devotional)
+        return Response({"is_saved": True}, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
+
+    def delete(self, request, devotional_id):
+        SavedDevotional.objects.filter(user=request.user, devotional_id=devotional_id).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class SavedDevotionalListView(NoStoreResponseMixin, generics.ListAPIView):
+    """The reader's saved devotionals that are still published, most recently saved first."""
+
+    permission_classes = [IsApprovedActiveUser]
+    serializer_class = PublicDevotionalSerializer
+    pagination_class = DevotionalPagination
+
+    def get_queryset(self):
+        saved_at = SavedDevotional.objects.filter(user=self.request.user, devotional_id=OuterRef("pk")).values("created_at")[:1]
+        return published_devotionals_for(self.request).filter(user_saved=True).annotate(saved_at=Subquery(saved_at)).order_by("-saved_at")
 
 
 class ReflectionListView(NoStoreResponseMixin, generics.ListAPIView):

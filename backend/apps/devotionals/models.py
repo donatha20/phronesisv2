@@ -34,6 +34,7 @@ class Devotional(models.Model):
     memory_verse_reference = models.CharField(max_length=255, blank=True)
     body = models.TextField(blank=True, max_length=50000)
     practical_application = models.TextField(blank=True, max_length=10000)
+    elder_commentary = models.TextField(blank=True, max_length=10000)
     reflection_questions = models.JSONField(default=list, blank=True)
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="devotionals")
     status = models.CharField(max_length=24, choices=Status.choices, default=Status.DRAFT)
@@ -128,3 +129,16 @@ class Completion(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["user", "devotional"], name="one_completion_per_user_devotional"),
         ]
+
+
+class SavedDevotional(models.Model):
+    """A reader's private bookmark of a published devotional."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="saved_devotionals")
+    devotional = models.ForeignKey(Devotional, on_delete=models.CASCADE, related_name="saves")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [models.UniqueConstraint(fields=["user", "devotional"], name="one_save_per_user_devotional")]

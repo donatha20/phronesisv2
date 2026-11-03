@@ -133,6 +133,10 @@ The lifecycle is `draft` → `submitted_for_review` → `approved` → `publishe
 
 Approval, return, and publication create generic in-app notifications to the creator, linking back to the permission-checked Studio item. No content text is copied to notification copy. The Studio, review, and reader changes use existing authentication, CSRF, approval, and cache-control behavior. Migration `devotionals.0002` adds fields and status history; `notifications.0002` adds review notification kinds. These migrations have only been checked with test-only SQLite; PostgreSQL remains unverified because credentials and `psql` are unavailable in this environment.
 
+## Devotion page, saved readings and elder authoring (Stage 14a)
+
+Approved mentors can author devotionals alongside curators (FR-2.3): `IsContentAuthorRole` admits curators, mentors and administrators to `/devotionals/manage/`. Mentors see only their own items and follow the same draft → submit → administrator review workflow; approval and publication remain administrator-only. Devotionals gain an optional `elder_commentary` (10,000 characters) shown with the reading. `SavedDevotional` is a private per-reader bookmark: `PUT|DELETE /api/v1/devotionals/{uuid}/save/` (only published, released items can be saved) and `GET /api/v1/devotionals/saved/`, which lists saved items that are still published, most recently saved first. Published responses include `is_saved` for the caller. The reader's Devotion page groups Today, This Week (Monday onward, East Africa Time), Saved and My Reflections, with the filtered archive reachable from This Week.
+
 ## Mentor directory and matching (Stage 13)
 
 The `apps.mentorship` app adds a mentor-owned `MentorProfile` (bio, up to five focus spheres from `growth.LifeSphere`, years in ministry, accepting flag, verification state), weekly `AvailabilitySlot` rows (weekday 0 = Monday, East Africa Time), and `MentorshipRequest`. The directory lists only verified profiles that accept requests and belong to an approved, active mentor; it omits email.

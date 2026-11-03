@@ -6,14 +6,15 @@ from .models import Completion, Devotional, Reflection
 class PublicDevotionalSerializer(serializers.ModelSerializer):
     author_name = serializers.CharField(source="author.display_name", read_only=True, allow_blank=True)
     is_completed = serializers.BooleanField(source="user_completed", read_only=True)
+    is_saved = serializers.BooleanField(source="user_saved", read_only=True)
 
     class Meta:
         model = Devotional
         fields = (
             "id", "title", "publication_date", "scripture_reference", "scripture_text",
             "theme", "life_sphere", "estimated_reading_minutes", "memory_verse", "memory_verse_reference",
-            "body", "reflection_questions", "practical_application",
-            "author_name", "is_completed", "created_at", "updated_at",
+            "body", "reflection_questions", "practical_application", "elder_commentary",
+            "author_name", "is_completed", "is_saved", "created_at", "updated_at",
         )
         read_only_fields = fields
 
@@ -30,7 +31,7 @@ class ManageDevotionalSerializer(serializers.ModelSerializer):
         fields = (
             "id", "title", "publication_date", "scripture_reference", "scripture_text", "theme", "life_sphere",
             "estimated_reading_minutes", "memory_verse", "memory_verse_reference", "body", "reflection_questions",
-            "practical_application", "author_name", "status", "submitted_at", "reviewed_at", "reviewed_by",
+            "practical_application", "elder_commentary", "author_name", "status", "submitted_at", "reviewed_at", "reviewed_by",
             "review_note", "published_at", "archived_at", "created_at", "updated_at",
         )
         read_only_fields = ("id", "author_name", "status", "submitted_at", "reviewed_at", "reviewed_by", "published_at", "archived_at", "created_at", "updated_at")

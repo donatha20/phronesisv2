@@ -62,6 +62,8 @@ export type Devotional = {
   reflection_questions: string[]
   author_name: string
   is_completed: boolean
+  is_saved?: boolean
+  elder_commentary?: string
 }
 
 export type Reflection = {
@@ -131,7 +133,7 @@ export function formatSlot(slot: AvailabilitySlot) {
   return `${weekdayNames[slot.weekday]} ${slot.start_time.slice(0, 5)}–${slot.end_time.slice(0, 5)}`
 }
 
-export type ManagedDevotional = Omit<Devotional, 'is_completed'> & {
+export type ManagedDevotional = Omit<Devotional, 'is_completed' | 'is_saved'> & {
   status: 'draft' | 'submitted_for_review' | 'returned_for_revision' | 'approved' | 'published' | 'archived'
   submitted_at: string | null; reviewed_at: string | null; reviewed_by: string | null; review_note: string
   published_at: string | null; archived_at: string | null

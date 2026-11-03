@@ -170,6 +170,10 @@ See [the architecture](docs/ARCHITECTURE.md), [security and privacy decisions](d
 
 Approved active members can read published devotionals, keep one private reflection per devotional, mark readings complete, and see their own history and streaks. Curators can create and manage their own drafts; administrators can manage all devotional content. The API is under `/api/v1/devotionals/`, with `/api/v1/reflections/` and `/api/v1/progress/` for the current member's private records. See the architecture and privacy docs for endpoint and streak details. Supply only devotional and Scripture text the platform has permission to publish.
 
+## Devotion page (Stage 14a)
+
+Readers use the **Devotion** page: Today's reading with the memory verse, elder commentary, reflection questions, practical application, private reflection, completion and current streak; **This Week**; **Saved** readings (private bookmarks); and **My Reflections**. Past devotionals can be filtered by life sphere and theme from This Week. Mentors (elders and pastors) can now write devotionals under **Write Devotions**; like curators, they submit drafts for administrator review before publication.
+
 ## Curator Studio (Stage 9)
 
 Curators create and edit their own drafts, preview content, submit it for review, and archive their own published items. The administrator dashboard links to a dedicated Content Review queue; administrators can review a submission and choose **Approve & publish for mentees** to publish it in one action, or return it with a revision note. Published items become visible to mentees on or after their publication date. The Studio uses the five defined life spheres, theme, reading time, Scripture reference, reading, reflection questions, and practical application. References are not automatically verified and the project supplies no Scripture quotations. Published reader APIs continue to exclude drafts, submitted, returned, approved, and archived entries. Review outcomes send the creator a generic in-app notification.

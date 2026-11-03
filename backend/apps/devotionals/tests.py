@@ -9,7 +9,7 @@ from rest_framework.test import APIClient
 
 from apps.accounts.models import User
 
-from .models import Completion, Devotional, DevotionalStatusEvent, Reflection
+from .models import Completion, Devotional, DevotionalStatusEvent, Reflection, SavedDevotional
 from .services import reading_statistics
 
 
@@ -461,3 +461,49 @@ class PrivateReflectionAndCompletionTests(DevotionalTestMixin, TestCase):
             Devotional.objects.filter(publication_date=other.publication_date, status=Devotional.Status.PUBLISHED).count(),
             1,
         )
+
+
+class SavedDevotionalAndAuthoringTests(DevotionalTestMixin, TestCase):
+    def test_reader_saves_and_unsaves_published_devotional_privately(self):
+        devotional = self.create_devotional()
+        self.assertEqual(self.client.put(f"/api/v1/devotionals/{devotional.pk}/save/").status_code, 201)
+        self.assertEqual(self.client.put(f"/api/v1/devotionals/{devotional.pk}/save/").status_code, 200)
+        self.assertTrue(self.client.get(f"/api/v1/devotionals/{devotional.pk}/").json()["is_saved"])
+        self.assertEqual([item["id"] for item in self.client.get("/api/v1/devotionals/saved/").json()["results"]], [str(devotional.pk)])
+        other = APIClient(); other.force_login(self.create_user("other@example.org"))
+        self.assertEqual(other.get("/api/v1/devotionals/saved/").json()["count"], 0)
+        self.assertFalse(other.get(f"/api/v1/devotionals/{devotional.pk}/").json()["is_saved"])
+        self.assertEqual(self.client.delete(f"/api/v1/devotionals/{devotional.pk}/save/").status_code, 204)
+        self.assertEqual(self.client.get("/api/v1/devotionals/saved/").json()["count"], 0)
+
+    def test_unpublished_devotionals_cannot_be_saved_or_listed(self):
+        draft = self.create_devotional(status=Devotional.Status.DRAFT)
+        self.assertEqual(self.client.put(f"/api/v1/devotionals/{draft.pk}/save/").status_code, 404)
+        published = self.create_devotional(publication_date=timezone.localdate() - timedelta(days=1))
+        self.client.put(f"/api/v1/devotionals/{published.pk}/save/")
+        Devotional.objects.filter(pk=published.pk).update(status=Devotional.Status.ARCHIVED)
+        self.assertEqual(self.client.get("/api/v1/devotionals/saved/").json()["count"], 0)
+        self.assertTrue(SavedDevotional.objects.filter(devotional=published).exists())
+
+    def test_elder_commentary_is_authored_and_published(self):
+        devotional = self.create_devotional()
+        Devotional.objects.filter(pk=devotional.pk).update(elder_commentary="Wisdom grows in quiet obedience.")
+        self.assertEqual(self.client.get("/api/v1/devotionals/daily/").json()["elder_commentary"], "Wisdom grows in quiet obedience.")
+
+    def test_mentor_authors_own_drafts_but_only_administrators_approve(self):
+        mentor = self.create_user("elder@example.org", role=User.Role.MENTOR)
+        mentor_client = APIClient(); mentor_client.force_login(mentor)
+        created = mentor_client.post("/api/v1/devotionals/manage/", {
+            "title": "Walking in Wisdom", "publication_date": (timezone.localdate() + timedelta(days=3)).isoformat(),
+            "scripture_reference": "James 1:5", "body": "An elder's reading.", "theme": "Wisdom", "life_sphere": "personal_growth",
+            "estimated_reading_minutes": 5, "practical_application": "Ask for wisdom today.", "elder_commentary": "From one who has walked this road.",
+        }, format="json")
+        self.assertEqual(created.status_code, 201)
+        item_id = created.json()["id"]
+        self.assertEqual(created.json()["elder_commentary"], "From one who has walked this road.")
+        self.assertEqual(mentor_client.post(f"/api/v1/devotionals/manage/{item_id}/submit/").status_code, 200)
+        self.assertEqual(mentor_client.post(f"/api/v1/devotionals/manage/{item_id}/approve-and-publish/").status_code, 409)
+        self.assertEqual([item["id"] for item in mentor_client.get("/api/v1/devotionals/manage/").json()["results"]], [item_id])
+        self.create_devotional(title="A curator's draft", status=Devotional.Status.DRAFT)
+        self.assertEqual(mentor_client.get("/api/v1/devotionals/manage/").json()["count"], 1)
+        self.assertEqual(self.client.get("/api/v1/devotionals/manage/").status_code, 403)

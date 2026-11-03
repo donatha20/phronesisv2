@@ -24,7 +24,7 @@ Status keys: ⬜ not started · 🟨 in progress · ✅ done
 | D5 | Google Drive uses the `drive.file` scope plus the Google Picker, not full-Drive browsing (avoids Google's restricted-scope security assessment). | Proposed |
 | D6 | Video calls use Google Meet; the in-app "session room" is a companion panel, not our own video calling. | Proposed |
 | D7 | Media is hosted elsewhere and referenced by URL; Phronesis does not store audio or video files. | Proposed |
-| D8 | The community social feed (posts, likes, groups) and direct chat ("Message") are out of scope for v1 and moved to the backlog. | Proposed, confirm |
+| D8 | The community social feed (posts, likes, groups) and direct chat ("Message") are out of scope for v1 and moved to the backlog. | Default adopted (owner can still change) |
 | D9 | Sphere progress % = completed milestones ÷ total milestones across that sphere's non-archived goals (completed goals ÷ goals when none have milestones). | Implemented in 13a |
 | D10 | Scripture text is only published within publisher permission or from public-domain translations (e.g. KJV, WEB). | Proposed |
 | D11 | Mentor "Success Rate", curator "Views" and admin "Uptime" tiles are replaced by measurable figures until analytics or monitoring exists. | Proposed |
@@ -87,7 +87,9 @@ SRS: FR-8.1, FR-8.2, FR-4.1 (scripture focus), UC-ME04
 
 Done 2026-11-03 on `stage-13-mentor-matching`; see `IMPLEMENTATION_PLAN.md`.
 
-### ⬜ Stage 14 — Complete the mentee experience
+### 🟨 Stage 14 — Complete the mentee experience
+Delivered in five parts: ✅ 14a Devotion (2026-11-03) · ⬜ 14b Life Spheres · ⬜ 14c Prayer Vault · ⬜ 14d Profile & Settings · ⬜ 14e restyle Sessions and Notifications.
+
 SRS: FR-2.1–2.3, FR-3.2–3.3, FR-5.1–5.3, UC-ME01–03, UC-MR01, UC-MR04
 - Shared tabs and filter chips components.
 - Devotion: mark complete, streak on the devotion page, memory verse, Saved devotions, an elder commentary field; mentors may author devotions through the existing review flow.

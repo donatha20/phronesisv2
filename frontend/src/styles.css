@@ -115,6 +115,14 @@ textarea { resize: vertical; }
 .mentee-today-card { position: relative; z-index: 1; display: flex; max-width: 34rem; justify-content: space-between; gap: 1rem; border-radius: 1rem; padding: 1.1rem; background: rgb(255 255 255 / 96%); box-shadow: 0 8px 22px rgb(5 47 45 / 18%); }
 .mentee-date-tile { display: grid; min-width: 4.5rem; flex: none; align-self: flex-start; align-content: start; justify-items: center; gap: .1rem; border-radius: .85rem; padding: .6rem .75rem; background: var(--color-accent-soft); color: var(--color-accent-ink); }
 .mentee-date-tile span { font-size: .75rem; font-weight: 600; }
+.tabs { display: flex; gap: .35rem; overflow-x: auto; border: 1px solid var(--line); border-radius: .9rem; padding: .3rem; background: #fff; scrollbar-width: none; }
+.tabs button { min-height: 2.5rem; flex: 1 0 auto; border: 0; border-radius: .65rem; padding: 0 1rem; background: transparent; color: var(--color-muted); font-size: .875rem; font-weight: 600; white-space: nowrap; transition: background 150ms ease, color 150ms ease; }
+.tabs button:hover { background: var(--color-brand-soft); color: var(--color-brand); }
+.tabs button[aria-selected="true"] { background: var(--color-brand); color: #fff; }
+@media (max-width: 639px) { .tabs button { padding: 0 .6rem; font-size: .8rem; } }
+.devotion-hero { position: relative; overflow: hidden; isolation: isolate; border-radius: 1.35rem; padding: 1.5rem 1.5rem 1.75rem; background: linear-gradient(120deg, #073b35 0%, #075747 52%, #132f29 100%); box-shadow: 0 12px 26px rgb(7 59 53 / 14%); }
+.devotion-save { position: absolute; top: 1rem; right: 1rem; display: inline-flex; min-height: 2.25rem; align-items: center; gap: .4rem; border: 1px solid rgb(255 255 255 / 35%); border-radius: 9999px; padding: 0 .9rem; background: rgb(255 255 255 / 12%); color: #fff; font-size: .8rem; font-weight: 600; backdrop-filter: blur(6px); }
+.devotion-save[aria-pressed="true"] { border-color: var(--color-accent); background: var(--color-accent); color: #073b35; }
 .mentee-date-tile strong { color: var(--color-ink); font-size: 1rem; white-space: nowrap; }
 .welcome-screen { font-family: var(--font-sans); }
 .splash-cross { filter: drop-shadow(0 2px 10px rgb(229 206 134 / 28%)); }

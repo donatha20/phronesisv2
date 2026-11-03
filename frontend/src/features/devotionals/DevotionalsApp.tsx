@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { ApiError, apiRequest, formatPublicationDate, type Completion, type Devotional, type InAppNotification, type MentorshipSession, type Page, type ReadingProgress, type Reflection } from '../../lib/api'
+import { useCallback, useEffect, useState } from 'react'
+import { ApiError, apiRequest, formatPublicationDate, type Completion, type Devotional, type InAppNotification, type MentorshipSession, type Page, type ReadingProgress } from '../../lib/api'
 import { navigationFor, roleLabels, type Role, type Tab } from '../../lib/navigation'
 import { AccountMenu } from '../../components/AccountMenu'
 import { Button } from '../../components/Button'
@@ -11,7 +11,6 @@ import { ProgressRing } from '../../components/ProgressRing'
 import { SectionCard, TextAction } from '../../components/SectionCard'
 import { MobileDashboardLayout } from '../../components/MobileDashboardLayout'
 import { DashboardSidebar, type DashboardSidebarItem } from '../../components/DashboardSidebar'
-import { TextAreaField } from '../../components/FormFields'
 import { GrowthApp } from '../growth/GrowthApp'
 import { PrayerApp } from '../prayers/PrayerApp'
 import { SessionApp } from '../sessions/SessionApp'
@@ -22,16 +21,12 @@ import { AdminContentReview } from '../administration/AdminContentReview'
 import { AdminDashboard } from '../administration/AdminDashboard'
 import { CuratorDashboard } from './CuratorDashboard'
 import { MentorDashboard } from '../sessions/MentorDashboard'
+import { DevotionPage, messageFor } from './DevotionPage'
 import { AdminMentorVerification, MenteeMentorship, MentorMentorship } from '../mentorship/MentorshipApp'
 
 type User = { id: string; display_name: string; role: Role }
 type Props = { user: User; csrfToken: string; onSignOut?: () => void }
 const timeZone = 'Africa/Dar_es_Salaam'
-const lifeSpheres = [
-  ['personal_growth', 'Personal Growth & Spiritual Disciplines'], ['calling', 'Academia, Career & Calling'],
-  ['relationships', 'Relationships, Marriage & Family'], ['stewardship', 'Finances & Biblical Stewardship'],
-  ['wellbeing', 'Physical Wellbeing & Temple Health'],
-]
 const dashboardSpheres = [
   { key: 'personal_spiritual', label: 'Spiritual Growth', color: 'text-brand-bright' },
   { key: 'academia_career', label: 'Academia & Calling', color: 'text-amber-600' },
@@ -159,84 +154,6 @@ function MenteeDashboard({ user, daily, onRead, onNavigate }: {
   </section>
 }
 
-function messageFor(error: unknown) {
-  if (error instanceof ApiError && error.status === 403) return 'Your account cannot make this change.'
-  if (error instanceof ApiError && error.status === 404) return 'This devotional is not available.'
-  return 'We could not load or save this information. Please try again.'
-}
-
-function DevotionalReader({ devotional, csrfToken, onCompleted, onBack }: { devotional: Devotional; csrfToken: string; onCompleted: () => void; onBack?: () => void }) {
-  const [reflection, setReflection] = useState<Reflection | null>(null)
-  const [draft, setDraft] = useState('')
-  const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
-  const [done, setDone] = useState(devotional.is_completed)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    let active = true
-    setLoading(true)
-    apiRequest<{ reflection: Reflection | null }>(`/devotionals/${devotional.id}/reflection/`)
-      .then(({ reflection: result }) => { if (active) { setReflection(result); setDraft(result?.text ?? '') } })
-      .catch((cause) => { if (active && !(cause instanceof ApiError && cause.status === 404)) setError(messageFor(cause)) })
-      .finally(() => { if (active) setLoading(false) })
-    return () => { active = false }
-  }, [devotional.id])
-
-  async function saveReflection(event: FormEvent) {
-    event.preventDefault(); setSaving(true); setError('')
-    try {
-      const { reflection: result } = await apiRequest<{ reflection: Reflection }>(`/devotionals/${devotional.id}/reflection/`, {
-        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: draft }),
-      }, csrfToken)
-      setReflection(result)
-    } catch (cause) { setError(messageFor(cause)) } finally { setSaving(false) }
-  }
-
-  async function deleteReflection() {
-    setSaving(true); setError('')
-    try {
-      await apiRequest<void>(`/devotionals/${devotional.id}/reflection/`, { method: 'DELETE' }, csrfToken)
-      setReflection(null); setDraft('')
-    } catch (cause) { setError(messageFor(cause)) } finally { setSaving(false) }
-  }
-
-  async function markComplete() {
-    setSaving(true); setError('')
-    try {
-      await apiRequest(`/devotionals/${devotional.id}/complete/`, { method: 'POST' }, csrfToken)
-      setDone(true); onCompleted()
-    } catch (cause) { setError(messageFor(cause)) } finally { setSaving(false) }
-  }
-
-  return <div className="grid gap-5">
-    {onBack && <Button className="justify-self-start" onClick={onBack}>Back to previous devotionals</Button>}
-    <Card variant="featured" className="p-6 sm:p-9">
-      <p className="text-sm font-medium text-accent-ink">{formatPublicationDate(devotional.publication_date)}</p>
-      <h2 className="mt-2 text-3xl font-semibold tracking-tight">{devotional.title}</h2>
-      {(devotional.life_sphere || devotional.theme || devotional.estimated_reading_minutes) && <p className="mt-3 text-sm text-muted">{lifeSpheres.find(([value]) => value === devotional.life_sphere)?.[1] ?? devotional.life_sphere.replaceAll('_', ' ')}{devotional.theme ? ` · ${devotional.theme}` : ''}{devotional.estimated_reading_minutes ? ` · ${devotional.estimated_reading_minutes} min read` : ''}</p>}
-      {devotional.scripture_reference && <p className="mt-5 font-medium">{devotional.scripture_reference}</p>}
-      {devotional.scripture_text && <blockquote className="scripture mt-2 border-l-2 border-accent pl-4 text-xl leading-relaxed">{devotional.scripture_text}</blockquote>}
-      {devotional.memory_verse && <section className="mt-6 rounded-xl bg-canvas p-4"><h3 className="text-sm font-semibold uppercase tracking-wide">Memory verse{devotional.memory_verse_reference ? ` · ${devotional.memory_verse_reference}` : ''}</h3><p className="scripture mt-2 text-lg leading-relaxed">{devotional.memory_verse}</p></section>}
-      <div className="reading-content mt-7 whitespace-pre-wrap leading-8">{devotional.body}</div>
-      {devotional.reflection_questions.length > 0 && <section className="mt-8"><h3 className="text-lg font-semibold">For reflection</h3><ol className="mt-3 list-decimal space-y-2 pl-6 leading-7">{devotional.reflection_questions.map((question, index) => <li key={`${index}-${question}`}>{question}</li>)}</ol></section>}
-      {devotional.practical_application && <section className="mt-8 rounded-xl bg-canvas p-5"><h3 className="text-lg font-semibold">Practical application</h3><p className="mt-2 whitespace-pre-wrap leading-7">{devotional.practical_application}</p></section>}
-      <div className="mt-8 border-t border-ink/10 pt-5">
-        <Button disabled={saving || done} onClick={markComplete}>{done ? 'Reading completed' : 'Mark as read'}</Button>
-      </div>
-    </Card>
-    <Card className="p-6 sm:p-8">
-      <h2 className="text-xl font-semibold">Your private reflection</h2>
-      <p className="mt-2 text-sm leading-6 text-muted">Only you can view this reflection. It is not shared with mentors or content curators.</p>
-      {loading ? <p className="mt-5 text-muted" aria-live="polite">Loading your reflection…</p> : <form className="mt-5 grid gap-4" onSubmit={saveReflection}>
-        <TextAreaField id={`reflection-${devotional.id}`} label="Reflection notes" hint="Write at your own pace. You can edit or delete this later." value={draft} onChange={(event) => setDraft(event.target.value)} rows={6} maxLength={10000} />
-        {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
-        <div className="flex flex-wrap gap-3"><Button type="submit" disabled={saving || !draft.trim()}>{saving ? 'Saving…' : reflection ? 'Save changes' : 'Save reflection'}</Button>{reflection && <Button variant="destructive" disabled={saving} onClick={deleteReflection}>Delete reflection</Button>}</div>
-      </form>}
-    </Card>
-  </div>
-}
-
 export function DevotionalsApp({ user, csrfToken, onSignOut }: Props) {
   const [tab, setTab] = useState<Tab>('today')
   const [moreOpen, setMoreOpen] = useState(false)
@@ -245,12 +162,7 @@ export function DevotionalsApp({ user, csrfToken, onSignOut }: Props) {
   const [linkedPrayer, setLinkedPrayer] = useState<{ id: string; kind: string } | null>(null)
   const [linkedDevotionalId, setLinkedDevotionalId] = useState<string | null>(null)
   const [daily, setDaily] = useState<Devotional | null>(null)
-  const [previous, setPrevious] = useState<Devotional[]>([])
-  const [lifeSphereFilter, setLifeSphereFilter] = useState('')
-  const [themeFilter, setThemeFilter] = useState('')
   const [progress, setProgress] = useState<ReadingProgress | null>(null)
-  const [selected, setSelected] = useState<Devotional | null>(null)
-  const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const refreshUnreadCount = useCallback(async () => {
     try { const result = await apiRequest<{ unread_count: number }>('/notifications/unread-count/'); setUnreadCount(result.unread_count) }
@@ -258,25 +170,19 @@ export function DevotionalsApp({ user, csrfToken, onSignOut }: Props) {
   }, [])
   useEffect(() => { void refreshUnreadCount() }, [refreshUnreadCount])
   const refresh = useCallback(async () => {
-    setError(''); setLoading(true)
+    setError('')
     try {
       const today = await apiRequest<Devotional>('/devotionals/daily/')
       setDaily(today)
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 404) setDaily(null)
       else setError(messageFor(cause))
-    } finally { setLoading(false) }
+    }
   }, [])
   useEffect(() => { if (!['administrator', 'curator', 'mentor'].includes(user.role)) void refresh() }, [refresh, user.role])
   useEffect(() => {
-    if (tab === 'previous') {
-      const params = new URLSearchParams()
-      if (lifeSphereFilter) params.set('life_sphere', lifeSphereFilter)
-      if (themeFilter.trim()) params.set('theme', themeFilter.trim())
-      void apiRequest<Page<Devotional>>(`/devotionals/previous/${params.size ? `?${params}` : ''}`).then((p) => setPrevious(p.results)).catch((cause) => setError(messageFor(cause)))
-    }
     if (tab === 'progress') void apiRequest<ReadingProgress>('/progress/').then(setProgress).catch((cause) => setError(messageFor(cause)))
-  }, [tab, lifeSphereFilter, themeFilter])
+  }, [tab])
   const navigation = navigationFor(user.role)
   const unreadBadge = unreadCount > 99 ? '99+' : String(unreadCount)
   const sidebarItems: DashboardSidebarItem[] = navigation.map(({ key, label, icon }) => ({ key, label, icon, ...(key === 'notifications' && unreadCount > 0 ? { badge: unreadBadge } : {}) }))
@@ -284,7 +190,7 @@ export function DevotionalsApp({ user, csrfToken, onSignOut }: Props) {
   const mobileMoreTabs = navigation.filter((item) => !item.mobile)
   const isMoreTabCurrent = mobileMoreTabs.some(({ key }) => key === tab)
   function selectTab(key: Tab) {
-    setTab(key); setSelected(null); setError(''); setMoreOpen(false); void refreshUnreadCount()
+    setTab(key); setError(''); setMoreOpen(false); void refreshUnreadCount()
   }
   function openNotification(notification: InAppNotification) {
     setError('')
@@ -303,13 +209,11 @@ export function DevotionalsApp({ user, csrfToken, onSignOut }: Props) {
     }
     void refreshUnreadCount()
   }
-  const pageHeading = selected ? null : tab === 'today'
+  const pageHeading = tab === 'today'
     ? user.role === 'mentor' ? { title: 'Mentor Dashboard', description: 'Keep up with your mentees, sessions, and follow-up work.' }
       : user.role === 'curator' ? { title: 'Curator Dashboard', description: 'Create, review, and keep track of your devotional content.' }
         : null
-    : tab === 'previous'
-      ? { title: 'Previous Devotionals', description: 'Return to recent readings and continue reflecting on Scripture.' }
-      : tab === 'progress'
+    : tab === 'progress'
         ? { title: 'My Progress', description: 'Review your reading rhythm and the steps you have completed.' }
         : null
   return <div className={`dashboard-app has-sidebar ${user.role}-dashboard-app`}>
@@ -327,33 +231,13 @@ export function DevotionalsApp({ user, csrfToken, onSignOut }: Props) {
       </div>
     </nav>
     {error && <p role="alert" className="mb-5 rounded-2xl border border-red-200 bg-red-50 p-4 text-red-900">{error}</p>}
-    {tab === 'today' && user.role === 'mentee' && (selected
-      ? <DevotionalReader devotional={selected} csrfToken={csrfToken} onCompleted={() => { void refresh() }} onBack={() => setSelected(null)} />
-      : <MenteeDashboard user={user} daily={daily} onRead={() => { if (daily) setSelected(daily) }} onNavigate={selectTab} />)}
+    {tab === 'today' && user.role === 'mentee' && <MenteeDashboard user={user} daily={daily} onRead={() => selectTab('devotion')} onNavigate={selectTab} />}
     {tab === 'today' && user.role === 'mentor' && <MentorDashboard onNavigate={selectTab} onOpenSession={(id) => { setLinkedSessionId(id); selectTab('sessions') }} />}
     {tab === 'today' && user.role === 'administrator' && <AdminDashboard onNavigate={selectTab} />}
     {tab === 'today' && user.role === 'curator' && <CuratorDashboard onOpenContent={(itemId) => { setLinkedDevotionalId(itemId ?? null); selectTab('manage') }} />}
-    {tab === 'today' && user.role !== 'mentee' && !['administrator', 'curator', 'mentor'].includes(user.role) && (loading
-      ? <Card className="p-7" aria-live="polite">Loading today’s devotional…</Card>
-      : daily
-        ? <DevotionalReader devotional={daily} csrfToken={csrfToken} onCompleted={() => void refresh()} />
-        : <Card className="p-7"><h2 className="text-xl font-semibold">Today’s devotional is not available yet</h2><p className="mt-2 text-muted">Please check again later.</p></Card>)}
-    {tab === 'previous' && (selected
-      ? <DevotionalReader devotional={selected} csrfToken={csrfToken} onCompleted={() => { void refresh() }} onBack={() => setSelected(null)} />
-      : <section aria-labelledby="previous-title">
-        <h2 id="previous-title" className="sr-only">Previous devotionals</h2>
-        <div className="mb-5 grid gap-4 rounded-xl bg-white p-4 sm:grid-cols-2"><label className="grid gap-1.5 text-sm font-medium" htmlFor="reader-sphere-filter">Filter by life sphere<select id="reader-sphere-filter" className="min-h-11 rounded-lg border border-muted bg-white px-3" value={lifeSphereFilter} onChange={(event) => setLifeSphereFilter(event.target.value)}><option value="">All life spheres</option>{lifeSpheres.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label><label className="grid gap-1.5 text-sm font-medium" htmlFor="reader-theme-filter">Filter by theme<input id="reader-theme-filter" className="min-h-11 rounded-lg border border-muted bg-white px-3" maxLength={120} value={themeFilter} onChange={(event) => setThemeFilter(event.target.value)} /></label></div>
-        {previous.length
-          ? <ul className="grid gap-4 sm:grid-cols-2">{previous.map((item) => <li key={item.id}>
-            <Card className="h-full p-5"><p className="text-sm text-accent-ink">{formatPublicationDate(item.publication_date)}</p>
-              <h3 className="mt-2 text-xl font-semibold">{item.title}</h3><p className="mt-2 text-sm text-muted">{item.scripture_reference}</p>
-              <Button className="mt-5" onClick={() => { void apiRequest<Devotional>(`/devotionals/${item.id}/`).then(setSelected).catch((cause) => setError(messageFor(cause))) }}>Read devotional</Button>
-            </Card>
-          </li>)}</ul>
-          : <Card className="p-7">No previous devotionals are available yet.</Card>}
-      </section>)}
+    {tab === 'devotion' && <DevotionPage csrfToken={csrfToken} onCompleted={() => void refresh()} />}
     {tab === 'progress' && <section aria-labelledby="progress-title"><h2 id="progress-title" className="sr-only">My reading progress</h2>{!progress ? <Card className="p-7" aria-live="polite">Loading your progress…</Card> : <><div className="grid gap-4 sm:grid-cols-3"><Card className="p-5"><p className="text-sm text-muted">Completed readings</p><p className="mt-2 text-3xl font-semibold">{progress.stats.totalCompletions}</p></Card><Card className="p-5"><p className="text-sm text-muted">Current streak</p><p className="mt-2 text-3xl font-semibold">{progress.stats.currentStreakDays} days</p></Card><Card className="p-5"><p className="text-sm text-muted">Longest streak</p><p className="mt-2 text-3xl font-semibold">{progress.stats.longestStreakDays} days</p></Card></div><p className="mt-4 text-sm text-muted">A current streak continues when you have completed a reading today or yesterday. A missed full day resets it.</p><Card className="mt-5 p-5"><h3 className="text-lg font-semibold">Reading history</h3>{progress.results.length ? <ul className="mt-3 divide-y divide-ink/10">{progress.results.map((entry: Completion) => <li key={entry.id} className="flex flex-wrap justify-between gap-2 py-3"><span>{entry.devotional.title}</span><span className="text-sm text-muted">{formatPublicationDate(entry.devotional.publication_date)}</span></li>)}</ul> : <p className="mt-3 text-muted">Completed readings will appear here.</p>}</Card></>}</section>}
-    {tab === 'manage' && user.role === 'curator' && <CuratorStudio csrfToken={csrfToken} initialItemId={linkedDevotionalId} onInitialItemOpened={() => setLinkedDevotionalId(null)} />}
+    {tab === 'manage' && (user.role === 'curator' || user.role === 'mentor') && <CuratorStudio csrfToken={csrfToken} initialItemId={linkedDevotionalId} onInitialItemOpened={() => setLinkedDevotionalId(null)} />}
     {tab === 'manage' && user.role === 'administrator' && <AdminContentReview csrfToken={csrfToken} />}
     {tab === 'growth' && user.role !== 'curator' && <GrowthApp user={user} csrfToken={csrfToken} />}
     {tab === 'prayers' && <PrayerApp user={user} csrfToken={csrfToken} initialPrayer={linkedPrayer} onInitialPrayerOpened={() => setLinkedPrayer(null)} />}

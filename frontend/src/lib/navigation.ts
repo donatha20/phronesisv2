@@ -1,7 +1,7 @@
 import type { IconName } from '../components/Icon'
 
 export type Role = 'mentee' | 'mentor' | 'curator' | 'administrator'
-export type Tab = 'today' | 'previous' | 'progress' | 'manage' | 'growth' | 'prayers' | 'sessions' | 'notifications' | 'administration' | 'mentorship'
+export type Tab = 'today' | 'devotion' | 'progress' | 'manage' | 'growth' | 'prayers' | 'sessions' | 'notifications' | 'administration' | 'mentorship'
 
 /** `mobile` marks the destinations shown directly in the phone bottom bar; the rest go under "More". */
 export type NavItem = { key: Tab; label: string; shortLabel?: string; icon: IconName; mobile?: boolean }
@@ -9,7 +9,7 @@ export type NavItem = { key: Tab; label: string; shortLabel?: string; icon: Icon
 const navigation: Record<Role, NavItem[]> = {
   mentee: [
     { key: 'today', label: 'Dashboard', shortLabel: 'Home', icon: 'home', mobile: true },
-    { key: 'previous', label: 'Devotion', icon: 'book' },
+    { key: 'devotion', label: 'Devotion', icon: 'book' },
     { key: 'growth', label: 'Life Spheres', shortLabel: 'Spheres', icon: 'layers', mobile: true },
     { key: 'prayers', label: 'Prayer Vault', shortLabel: 'Prayer', icon: 'heart', mobile: true },
     { key: 'mentorship', label: 'Mentorship', icon: 'users' },
@@ -23,14 +23,15 @@ const navigation: Record<Role, NavItem[]> = {
     { key: 'mentorship', label: 'Mentorship', icon: 'user' },
     { key: 'sessions', label: 'Sessions', icon: 'calendar', mobile: true },
     { key: 'prayers', label: 'Prayer', icon: 'heart', mobile: true },
-    { key: 'previous', label: 'Devotionals', icon: 'book' },
+    { key: 'devotion', label: 'Devotionals', icon: 'book' },
+    { key: 'manage', label: 'Write Devotions', icon: 'edit' },
     { key: 'progress', label: 'Reading Progress', icon: 'chart' },
     { key: 'notifications', label: 'Notifications', icon: 'bell' },
   ],
   curator: [
     { key: 'today', label: 'Dashboard', shortLabel: 'Home', icon: 'home', mobile: true },
     { key: 'manage', label: 'Curator Studio', shortLabel: 'Studio', icon: 'edit', mobile: true },
-    { key: 'previous', label: 'Devotionals', icon: 'book', mobile: true },
+    { key: 'devotion', label: 'Devotionals', icon: 'book', mobile: true },
     { key: 'prayers', label: 'Prayer', icon: 'heart', mobile: true },
     { key: 'progress', label: 'Reading Progress', icon: 'chart' },
     { key: 'notifications', label: 'Notifications', icon: 'bell' },
@@ -41,7 +42,7 @@ const navigation: Record<Role, NavItem[]> = {
     { key: 'manage', label: 'Content Moderation', shortLabel: 'Review', icon: 'check', mobile: true },
     { key: 'growth', label: 'Assignments', shortLabel: 'Assign', icon: 'link', mobile: true },
     { key: 'mentorship', label: 'Mentor Verification', icon: 'users' },
-    { key: 'previous', label: 'Devotionals', icon: 'book' },
+    { key: 'devotion', label: 'Devotionals', icon: 'book' },
     { key: 'progress', label: 'Reading Progress', icon: 'chart' },
     { key: 'prayers', label: 'Prayer', icon: 'heart' },
     { key: 'notifications', label: 'Notifications', icon: 'bell' },

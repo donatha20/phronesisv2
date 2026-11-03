@@ -272,7 +272,7 @@ describe('design shell', () => {
 
   it.each([
     ['mentee', ['Dashboard', 'Devotion', 'Life Spheres', 'Prayer Vault', 'Mentorship', 'Sessions', 'Progress', 'Notifications']],
-    ['mentor', ['Dashboard', 'Mentees', 'Mentorship', 'Sessions', 'Prayer', 'Devotionals', 'Reading Progress', 'Notifications']],
+    ['mentor', ['Dashboard', 'Mentees', 'Mentorship', 'Sessions', 'Prayer', 'Devotionals', 'Write Devotions', 'Reading Progress', 'Notifications']],
     ['curator', ['Dashboard', 'Curator Studio', 'Devotionals', 'Prayer', 'Reading Progress', 'Notifications']],
     ['administrator', ['Dashboard', 'Users & Roles', 'Content Moderation', 'Assignments', 'Mentor Verification', 'Devotionals', 'Reading Progress', 'Prayer', 'Notifications']],
   ] as const)('shows only the %s destinations in the sidebar', (role, expected) => {

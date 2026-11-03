@@ -4,12 +4,15 @@ from apps.accounts.models import User
 from apps.accounts.permissions import IsApprovedActiveUser
 
 
-class IsCuratorOrAdministrator(IsApprovedActiveUser):
-    message = "Devotional content management is limited to authorised curators."
+class IsContentAuthorRole(IsApprovedActiveUser):
+    """Curators, mentors (elders and pastors, FR-2.3) and administrators may author devotionals."""
+
+    message = "Devotional authoring is limited to curators, mentors and administrators."
 
     def has_permission(self, request, view):
         return super().has_permission(request, view) and request.user.role in {
             User.Role.CURATOR,
+            User.Role.MENTOR,
             User.Role.ADMINISTRATOR,
         }
 
