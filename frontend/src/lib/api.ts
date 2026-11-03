@@ -11,10 +11,11 @@ function apiErrorMessage(payload: unknown): string | undefined {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return undefined
   const fields = payload as Record<string, unknown>
   if (typeof fields.detail === 'string') return fields.detail
-  const messages = Object.entries(fields).flatMap(([field, value]) => {
-    const errors = Array.isArray(value) ? value : [value]
-    return errors.filter((error): error is string => typeof error === 'string').map((error) => `${field}: ${error}`)
-  })
+  // Nested serializer errors (e.g. one item in a list) arrive as objects; collect their text too.
+  const collect = (value: unknown): string[] => typeof value === 'string' ? [value]
+    : Array.isArray(value) ? value.flatMap(collect)
+      : value && typeof value === 'object' ? Object.values(value).flatMap(collect) : []
+  const messages = Object.entries(fields).flatMap(([field, value]) => collect(value).map((error) => `${field}: ${error}`))
   return messages.length ? messages.join(' ') : undefined
 }
 

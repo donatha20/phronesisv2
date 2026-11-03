@@ -99,3 +99,35 @@ describe('administrator mentor verification', () => {
     expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/admin/mentor-profiles/mentor-1/verify/'))).toBe(true)
   })
 })
+
+describe('mentor availability editing', () => {
+  const ownProfile = { ...profile, availability: [], accepting_requests: true, is_verified: true, verified_at: null }
+  function setup() {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      if (url.endsWith('/mentorship-requests/')) return response(page([]))
+      if (init?.method === 'PUT') return response({ ...ownProfile, ...JSON.parse(String(init.body)) })
+      return response(ownProfile)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    render(<MentorMentorship csrfToken="csrf" />)
+    return fetchMock
+  }
+
+  it('moves the end time forward when the start passes it', async () => {
+    setup()
+    fireEvent.click(await screen.findByRole('button', { name: 'Add available time' }))
+    fireEvent.change(screen.getByLabelText('Start of available time 1'), { target: { value: '18:30' } })
+    expect((screen.getByLabelText('End of available time 1') as HTMLInputElement).value).toBe('19:30')
+  })
+
+  it('names the day and does not send when an end time is before its start', async () => {
+    const fetchMock = setup()
+    fireEvent.click(await screen.findByRole('button', { name: 'Add available time' }))
+    fireEvent.change(screen.getByLabelText('Day for available time 1'), { target: { value: '1' } })
+    fireEvent.change(screen.getByLabelText('End of available time 1'), { target: { value: '15:00' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save profile' }))
+    expect((await screen.findByRole('alert')).textContent).toBe('Tuesday: the end time must be after the start time.')
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false)
+  })
+})

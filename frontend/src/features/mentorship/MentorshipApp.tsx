@@ -14,6 +14,12 @@ const spheres = [
   ['physical_wellbeing', 'Physical Wellbeing & Temple Health'],
 ] as const
 const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+const slotIsValid = (slot: AvailabilitySlot) => Boolean(slot.start_time && slot.end_time) && slot.end_time > slot.start_time
+/** One hour after an "HH:MM" time, capped at 23:59. */
+function hourAfter(time: string) {
+  const [hours, minutes] = time.split(':').map(Number)
+  return hours >= 23 ? '23:59' : `${String(hours + 1).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`
+}
 type Assignment = { id: string; mentor_id: string; mentor_name: string }
 const json = (body: unknown) => ({ headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 const shortDate = (value: string) => new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'Africa/Dar_es_Salaam' }).format(new Date(value))
@@ -142,6 +148,11 @@ export function MentorMentorship({ csrfToken }: { csrfToken: string }) {
   async function save(event: FormEvent) {
     event.preventDefault()
     if (!form) return
+    const invalid = form.availability.findIndex((slot) => !slotIsValid(slot))
+    if (invalid >= 0) {
+      setNotice(''); setError(`${weekdays[form.availability[invalid].weekday]}: the end time must be after the start time.`)
+      return
+    }
     setBusy(true); setError(''); setNotice('')
     try {
       const saved = await apiRequest<OwnMentorProfile>('/mentor/profile/', { method: 'PUT', ...json({ ...form, years_in_ministry: form.years_in_ministry === '' ? null : Number(form.years_in_ministry) }) }, csrfToken)
@@ -177,8 +188,8 @@ export function MentorMentorship({ csrfToken }: { csrfToken: string }) {
         <fieldset className="grid gap-2"><legend className="text-sm font-medium">Weekly availability (East Africa Time)</legend>
           {form.availability.map((slot, index) => <div key={index} className="grid grid-cols-[minmax(0,14rem)_auto_auto_auto] items-center gap-2 sm:justify-start">
             <select aria-label={`Day for available time ${index + 1}`} className="min-h-11 rounded-lg border border-muted bg-white px-3" value={slot.weekday} onChange={(event) => updateSlot(index, { weekday: Number(event.target.value) })}>{weekdays.map((day, value) => <option key={day} value={value}>{day}</option>)}</select>
-            <input aria-label={`Start of available time ${index + 1}`} type="time" required className="min-h-11 rounded-lg border px-2" value={slot.start_time} onChange={(event) => updateSlot(index, { start_time: event.target.value })} />
-            <input aria-label={`End of available time ${index + 1}`} type="time" required className="min-h-11 rounded-lg border px-2" value={slot.end_time} onChange={(event) => updateSlot(index, { end_time: event.target.value })} />
+            <input aria-label={`Start of available time ${index + 1}`} type="time" required className="min-h-11 rounded-lg border px-2" value={slot.start_time} onChange={(event) => { const start = event.target.value; updateSlot(index, { start_time: start, ...(start && slot.end_time <= start ? { end_time: hourAfter(start) } : {}) }) }} />
+            <input aria-label={`End of available time ${index + 1}`} type="time" required aria-invalid={!slotIsValid(slot) || undefined} className={`min-h-11 rounded-lg border px-2 ${slotIsValid(slot) ? '' : 'border-red-700 bg-red-50'}`} value={slot.end_time} onChange={(event) => updateSlot(index, { end_time: event.target.value })} />
             <Button variant="tertiary" className="min-h-11 px-3" aria-label={`Remove available time ${index + 1}`} onClick={() => setForm({ ...form, availability: form.availability.filter((_, i) => i !== index) })}>✕</Button>
           </div>)}
           {form.availability.length < 21 && <Button variant="secondary" className="justify-self-start min-h-10 px-4 py-2 text-sm" onClick={() => setForm({ ...form, availability: [...form.availability, { weekday: 0, start_time: '16:00', end_time: '17:00' }] })}>Add available time</Button>}
