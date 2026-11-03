@@ -1,0 +1,80 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { SessionApp } from './SessionApp'
+
+afterEach(() => { cleanup(); vi.unstubAllGlobals() })
+const page = (results: unknown[]) => ({ count: results.length, next: null, previous: null, results })
+const response = (data: unknown, status = 200) => ({ ok: status >= 200 && status < 300, status, json: async () => data })
+const mentee = { id: 'mentee-1', role: 'mentee' as const }
+const participant = { id: 'mentor-1', display_name: 'Mentor One', role: 'mentor' as const }
+const session = { id: 'session-1', start_at: '2027-01-20T09:00:00+03:00', duration_minutes: 60, format: 'online' as const, location: '', meeting_link: '', status: 'scheduled' as const, other_participant_id: participant.id, other_participant_name: participant.display_name, mentor_id: participant.id, mentor_name: participant.display_name, mentee_id: mentee.id, mentee_name: 'Mentee One', agenda: '', shared_notes: [{ id: 'note-1', author_id: participant.id, author_name: participant.display_name, shared_text: 'Shared by mentor', updated_at: '' }], my_private_note: 'Private journal', proposed_start_at: null, proposed_duration_minutes: null, proposed_format: '', proposed_location: '', proposed_meeting_link: '', proposed_by_id: null, completed_at: null }
+
+describe('mentorship sessions', () => {
+  it('loads assigned participants and schedules a session without fabricated meetings', async () => {
+    const calls: { url: string; init?: RequestInit }[] = []
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input); calls.push({ url, init })
+      if (url.endsWith('/sessions/participants/')) return response({ results: [participant] })
+      if (url.endsWith('/sessions/?range=upcoming')) return response(page([]))
+      if (url.endsWith('/sessions/') && init?.method === 'POST') return response(session, 201)
+      if (url.endsWith('/sessions/session-1/')) return response(session)
+      if (url.endsWith('/sessions/session-1/notes/')) return response({ private_text: 'Private journal', my_shared_text: 'Shared follow-up', shared_notes: [{ id: 'note-1', author_id: 'mentor-1', author_name: 'Mentor One', shared_text: 'Shared by mentor', updated_at: '' }] })
+      if (url.endsWith('/sessions/session-1/action-items/')) return response(page([]))
+      if (url.endsWith('/growth/goals/')) return response(page([]))
+      return response({}, 404)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    render(<SessionApp user={mentee} csrfToken="csrf" />)
+    expect(await screen.findByText('No upcoming sessions are scheduled.')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Date and time (East Africa Time)'), { target: { value: '2027-01-20T12:00' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Schedule session' }))
+    expect(await screen.findByRole('heading', { name: 'Session with Mentor One' })).toBeTruthy()
+    expect((await screen.findByLabelText('My private notes') as HTMLTextAreaElement).value).toBe('Private journal')
+    expect(screen.getByText('Shared by mentor')).toBeTruthy()
+    await waitFor(() => expect(calls.some(({ url, init }) => url.endsWith('/sessions/') && init?.method === 'POST')).toBe(true))
+    const payload = JSON.parse(String(calls.find(({ url, init }) => url.endsWith('/sessions/') && init?.method === 'POST')?.init?.body))
+    expect(payload).toMatchObject({ other_participant_id: 'mentor-1', start_at: '2027-01-20T12:00', format: 'online' })
+  })
+
+  it('does not invent sessions or allow scheduling without an active assignment', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => String(input).endsWith('/sessions/participants/') ? response({ results: [] }) : response(page([])))
+    vi.stubGlobal('fetch', fetchMock)
+    render(<SessionApp user={mentee} csrfToken="csrf" />)
+    expect(await screen.findByText('Session scheduling becomes available after an approved mentor assignment is active.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Schedule session' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'History' }))
+    expect(await screen.findByText('Completed or cancelled sessions will appear here.')).toBeTruthy()
+    expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/sessions/?range=past'))).toBe(true)
+  })
+
+  it('rechecks session permissions when opened from a notification link', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.endsWith('/sessions/participants/')) return response({ results: [participant] })
+      if (url.endsWith('/sessions/?range=upcoming')) return response(page([session]))
+      if (url.endsWith('/sessions/session-1/')) return response(session)
+      if (url.endsWith('/sessions/session-1/notes/')) return response({ private_text: '', my_shared_text: '', shared_notes: [] })
+      if (url.endsWith('/sessions/session-1/action-items/')) return response(page([]))
+      if (url.endsWith('/growth/goals/')) return response(page([]))
+      return response({}, 404)
+    })
+    const onInitialOpened = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    render(<SessionApp user={mentee} csrfToken="csrf" initialSessionId="session-1" onInitialSessionOpened={onInitialOpened} />)
+    expect(await screen.findByRole('heading', { name: 'Session with Mentor One' })).toBeTruthy()
+    expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/sessions/session-1/'))).toBe(true)
+    expect(onInitialOpened).toHaveBeenCalledOnce()
+  })
+
+  it('does not expose a notification target after assignment access has been revoked', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.endsWith('/sessions/participants/')) return response({ results: [] })
+      if (url.endsWith('/sessions/?range=upcoming')) return response(page([]))
+      if (url.endsWith('/sessions/session-1/')) return { ok: false, status: 404, json: async () => ({}) }
+      return response({})
+    }))
+    render(<SessionApp user={mentee} csrfToken="csrf" initialSessionId="session-1" onInitialSessionOpened={() => undefined} />)
+    expect(await screen.findByText('This session is no longer available to your account.')).toBeTruthy()
+  })
+})

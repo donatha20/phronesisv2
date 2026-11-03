@@ -1,0 +1,87 @@
+# Implementation plan
+
+## Stage 1 — Workspace and architecture
+
+Completed: confirmed an empty workspace and selected React/TypeScript/Vite, Django REST Framework, PostgreSQL, and a manifest-only PWA foundation.
+
+## Stage 2 — Project foundation
+
+Completed: frontend shell and design tokens, PWA metadata, Django API skeleton, PostgreSQL environment configuration, CORS restrictions, health endpoint, baseline tests, and documentation.
+
+Verification on 2026-10-28: frontend installation, type check, component test, and production build passed. Backend install, system check, health test, and migration-state check passed. The local PostgreSQL endpoint required a password that had not been configured, so production-database migration could not run.
+
+## Stage 3 — Authentication and onboarding
+
+Implemented: custom UUID account model; public email/password registration, login, email verification, and password reset; Google OAuth/OIDC code flow with state, nonce, PKCE, `google-auth` token verification and verified-email checks; database-backed sessions; CSRF-protected auth operations; self-profile completion; approved mentee onboarding; rejected/disabled states; admin-only elevated-role assignment and controlled first-admin provisioning; and frontend sign-in/account-state screens. Production SMTP, rate limiting, live Google OAuth, and PostgreSQL migration application remain operational prerequisites.
+
+Automated verification uses test fixtures and explicitly selected `config.test_settings` with a temporary in-memory SQLite test database. Run `backend/.venv/Scripts/python.exe backend/manage.py test apps.accounts apps.core --settings=config.test_settings`. PostgreSQL remains the application's configured runtime database; its migrations have not been exercised in this environment.
+
+Verification on 2026-10-28: frontend type check, six UI tests, and production build passed. Backend default/test-settings system checks passed, 24 account/core tests passed, the migration-state check reported no changes, and `pip check` found no dependency conflicts.
+
+Acceptance still pending outside automated checks: configure Google OAuth consent/client settings for the intended public audience; configure authenticated production email delivery and ingress rate limits; configure PostgreSQL; complete real Google and email-registration browser flows; verify production HTTPS, same-site cookies, exact CORS/CSRF origins, callback URL, proxy log redaction, and PostgreSQL migrations.
+
+## Stage 4 - Daily devotionals and personal reflections
+
+Implemented: published devotional reader, previous devotional list, curator/administrator draft management, private per-user reflection create/update/delete/history, idempotent reading completion, and personal completion history with application-local streak summaries. Backend permissions, content visibility, uniqueness constraints, CSRF, no-store response headers, and automated tests are in place. No seed content is included. See `ARCHITECTURE.md` and `SECURITY_AND_PRIVACY.md`.
+
+Verification on 2026-10-28: frontend install reported up to date with zero audit vulnerabilities; TypeScript check, 11 frontend tests, and production build passed. Backend requirements were already satisfied in the isolated virtual environment; `pip check` passed; Django system check passed; 44 account/core/devotional tests passed; and `makemigrations --check --dry-run` found no changes. PostgreSQL migration planning was blocked because the local server at `127.0.0.1:5432` requires a password that is not configured. The test database is explicitly in-memory SQLite and does not substitute for PostgreSQL validation.
+
+Next core stages: privacy-controlled prayer, broader mentorship workflows, resources, and personal discipleship plans. Each feature needs server-side authorization and privacy tests before its UI is available.
+
+## Stage 5 - Personal growth goals and mentor accountability
+
+Implemented: five-sphere goal management, milestone create/edit/delete and mentee completion, progress history, overview and overdue status, explicit administrator-managed mentor assignments, assignment-scoped mentor reviews, append-only feedback and milestone sign-off records. Administrators manage assignment records without access to growth content. Curators receive no growth access. See `ARCHITECTURE.md` and `SECURITY_AND_PRIVACY.md`.
+
+Verification on 2026-10-28: 59 backend account/core/devotional/growth tests passed; Django system check and migration-state check passed; `pip check` found no dependency conflicts. Frontend dependency installation reported up to date, TypeScript check, 15 tests, and production build passed. PostgreSQL migration planning remains blocked until the local database password is configured.
+
+## Stage 6B - Prayer and intercession
+
+Implemented: private owner prayer history with status, visibility and date filters; mentee sharing with the current assigned mentor; explicit community sharing for approved mentees/mentors; owner answer/testimony and archive actions; community intercession support; metadata-only audit events; no-store API responses; responsive prayer UI and permission/lifecycle tests. No sample prayer data is seeded. The user confirmed the prayer migration applied to the development PostgreSQL database; automated tests continue to use isolated SQLite.
+
+Verification on 2026-10-28: Django system check passed; all 64 backend tests passed under `config.test_settings`; `makemigrations --check --dry-run` reported no changes; `pip check` found no broken requirements; frontend TypeScript check passed, all 17 tests passed, and the production build passed. PostgreSQL service was running and port 5432 reachable, but the process had no configured password and `psql` was unavailable; the user later confirmed running the prayer migration.
+
+## Stage 6 - Administration and production readiness
+
+Plan: add moderation and minimized audit records; review deployment, monitoring, backups, accessibility, rate limiting, and security. Add end-to-end browser tests once stable user flows and credentials are available.
+
+## Stage 7 - Mentorship sessions and meeting notes
+
+Implemented: assignment-backed session scheduling/history; time-zone aware date entry/display and overlap checks; accept/decline rescheduling; cancellation and completion; shared agenda; author-only private and participant-shared notes; follow-up action items linked only to the mentee's existing goals; metadata-only audit records; responsive session dashboard and no-store API responses. Assignment revocation immediately removes both participants' API access while stored records remain. No notifications, generated links, conferencing, exports, or administrator session-content route are provided.
+
+Verification on 2026-10-28: all 72 backend tests passed with explicit test-only SQLite; Django system check, migration consistency, and `pip check` passed. Frontend type check passed, all 19 tests passed, frontend dependencies are installed, and the production build passed. PostgreSQL session migrations `mentorship_sessions.0001`–`0003` have not been applied to PostgreSQL. The PostgreSQL service was running and port 5432 reachable, but this process had no password and `psql` was unavailable. The user should run the documented migrate command from `backend/` to verify those migrations on the development database.
+
+## Later
+
+Live counselling rooms, advanced Meet/Calendar automation, Drive exports, streaming, cohorts, and advanced offline support are deferred.
+
+## Stage 8 - Notifications and reminders
+
+Implemented: recipient-scoped notification inbox and unread count; mark-one/read-all operations; fixed privacy-safe copy and metadata audit records; deduplicated notifications for session invitations, reschedule requests and decisions, cancellation, action-item changes, supported growth feedback/sign-off events, mentor-only prayer sharing, and community prayer support; idempotent upcoming-session reminder command with a configurable 1–168 hour window (default 24); authenticated navigation indicator, responsive inbox, and protected resource deep links that recheck permissions. No email, SMS, push, or background worker is configured.
+
+Verification on 2026-10-28: backend system check passed; 80 backend tests passed using explicit test-only SQLite; migration consistency check reported no model changes; `pip check` found no broken requirements. Frontend TypeScript check passed, all 24 tests passed, and the production build passed. `git diff --check` passed. PostgreSQL was running and TCP port 5432 reachable, but no database credentials were configured in this process and `psql` was unavailable; no PostgreSQL connection or migration was attempted. PostgreSQL status for the prior session migrations `mentorship_sessions.0001`–`0003` remains as reported in Stage 7 (unapplied); notifications migration `notifications.0001` is also pending PostgreSQL review/application. No PostgreSQL-backed test was run.
+
+Manual follow-up: configure the intended development PostgreSQL connection securely, inspect `showmigrations` output, apply pending migrations without resetting data, and verify the final migration state. Schedule `create_session_reminders` with Windows Task Scheduler or another trusted scheduler using the documented backend virtual environment and configuration. No automatic reminder execution is active until scheduled.
+
+## Stage 9 - Curator Studio and publishing workflow
+
+Implemented: extended the existing devotional model and management APIs with theme, the five life spheres, reading time, practical application, lifecycle timestamps and status history; built a responsive Curator Studio with draft editing, content filters, preview, and reader integration. Curators can manage their own drafts and returned content, submit for review, and archive their own published work. Administrators review submissions in a dedicated Content Review screen and can atomically approve and publish them for mentees, or return them with a note. Published content is visible on or after its publication date. Generic review outcome notifications link to protected Studio detail. Public reader routes and search filters expose published items only. Creator-supplied Scripture references are not verified and the application supplies no Bible quotations.
+
+Verification on 2026-10-29: Django system check passed; all 83 backend tests passed under explicit test-only SQLite; `makemigrations --check --dry-run` reported no changes; `pip check` found no dependency conflicts. Frontend TypeScript check passed, all 25 tests passed, and the production build passed. The PostgreSQL service is running and port 5432 is reachable, but this process has no database connection variables/password and `psql` is unavailable. No connection or migration was attempted. `devotionals.0002`, `notifications.0002`, and the previously reported mentorship-session migrations `0001`–`0003` and `notifications.0001` remain unverified/pending PostgreSQL inspection. Automated SQLite tests are not PostgreSQL verification.
+
+
+## Current readiness notes (Stages 10-12)
+
+Stage 10 implemented account governance, last-administrator protection, live administrative summaries, mentor assignment controls, and metadata-only governance audit events. The operator-provided PostgreSQL output showed `accounts.0002_governanceauditevent` applied and no pending migrations. This audit environment has no PostgreSQL credentials, so that database status was not independently rechecked.
+
+Stage 11 reviewed cross-feature coverage and added integration assertions for pending-to-approved mentor access and administrator-created assignment access/revocation. Automated suites pass, but there is no browser automation available in this environment; Google OAuth tests mock provider verification.
+
+Stage 12 readiness audit: runtime `DJANGO_DEBUG` now defaults off and requires a configured secret unless local debug is explicitly enabled; test-only settings opt into local debug explicitly. The manifest/icon theme metadata is aligned with the frontend palette. There is no service worker/offline cache or scheduler, the health endpoint is liveness-only, and production backup/restore and TLS/proxy operations remain deployment responsibilities. `check --deploy` still reports missing HSTS configuration. See `README.md` and `SECURITY_AND_PRIVACY.md` for setup and limitations.
+
+## Stage 0 (roadmap) - Baseline
+
+Forward planning now lives in `ROADMAP.md`. Baseline fixes before the first commit:
+- `GET /growth/mentee/mentor/` returned an empty body instead of JSON `null` when a mentee had no active mentor, so the Growth page failed for unassigned mentees. It now returns `null`.
+- Two settings tests cleared `DJANGO_DEBUG` and related variables, but the developer's local `.env` refilled them, so the tests failed on any machine with a `.env`. They now set empty values, which `.env` loading does not override.
+- `CuratorStudio` called `errText` with a missing argument, which broke `npm run build` (the `check` script does not use the build tsconfig). The list-load error now has its own message.
+
+Verification on 2026-11-03: all 116 backend tests passed under `config.test_settings`; Django system check, `makemigrations --check` and `pip check` passed. Frontend type check, all 38 tests and the production build passed. On the development PostgreSQL database, `notifications.0003` was pending; `sqlmigrate` showed it is a no-op (choice changes only), it was applied, and `migrate --plan` now reports no planned operations.

@@ -1,0 +1,14 @@
+{
+  "id": "/",
+  "name": "Phronesis — Christian Mentorship & Discipleship",
+  "short_name": "Phronesis",
+  "description": "A Christian platform for spiritual growth and meaningful mentorship.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FBF7F2",
+  "theme_color": "#F46B38",
+  "icons": [
+    { "src": "/phronesis.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
