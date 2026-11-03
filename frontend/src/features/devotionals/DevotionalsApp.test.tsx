@@ -291,14 +291,11 @@ describe('design shell', () => {
     expect(onSignOut).toHaveBeenCalledOnce()
   })
 
-  it('builds the mentee dashboard from goals, sessions and prayers', async () => {
+  it('builds the mentee dashboard from growth overview, sessions and prayers', async () => {
     vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input)
       if (url.endsWith('/devotionals/daily/')) return response(devotional)
-      if (url.includes('/growth/goals/')) return response({ ...emptyPage, results: [
-        { life_sphere: 'personal_spiritual', status: 'active', milestone_count: 4, completed_milestone_count: 1 },
-        { life_sphere: 'personal_spiritual', status: 'archived', milestone_count: 4, completed_milestone_count: 4 },
-      ] })
+      if (url.includes('/growth/overview/')) return response({ by_sphere: [{ life_sphere: 'personal_spiritual', percent: 25 }, { life_sphere: 'physical_wellbeing', percent: 0 }] })
       if (url.includes('/prayers/')) return response({ ...emptyPage, count: 2 })
       return response(emptyPage)
     }))

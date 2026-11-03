@@ -6,10 +6,10 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
 const mentee = { id: 'mentee-1', display_name: 'Mentee', role: 'mentee' as const }
 const goal = {
-  id: 'goal-1', title: 'Build a study routine', description: 'Set aside focused study time.', life_sphere: 'academia_career', life_sphere_label: 'Academia, Career & Calling.',
+  id: 'goal-1', title: 'Build a study routine', description: 'Set aside focused study time.', life_sphere: 'academia_career', life_sphere_label: 'Academia, Career & Calling',
   scripture_reference: '', target_date: '2026-12-01', status: 'active', milestones: [], progress_updates: [], mentor_feedback: [],
 }
-const overview = { total_goals: 1, active_goals: 1, completed_goals: 0, overdue_goals: 0, by_sphere: [{ life_sphere: goal.life_sphere, label: goal.life_sphere_label, goal_count: 1 }] }
+const overview = { total_goals: 1, active_goals: 1, completed_goals: 0, overdue_goals: 0, by_sphere: [{ life_sphere: goal.life_sphere, label: goal.life_sphere_label, goal_count: 1, percent: 40 }], recent_activity: [] }
 const page = (results: unknown[]) => ({ count: results.length, next: null, previous: null, results })
 function response(data: unknown, status = 200) { return { ok: status >= 200 && status < 300, status, json: async () => data } }
 
@@ -24,15 +24,18 @@ describe('personal growth', () => {
         savedGoal = { ...goal, title: JSON.parse(String(init.body)).title }
         return response(savedGoal, 201)
       }
-      if (url.endsWith('/growth/goals/')) return response(page([]))
       if (url.endsWith('/growth/goals/goal-1/')) return response(savedGoal)
+      if (url.includes('/growth/goals/')) return response(page([]))
       return response({}, 404)
     })
     vi.stubGlobal('fetch', fetchMock)
     render(<GrowthApp user={mentee} csrfToken="csrf" />)
+    expect(await screen.findByText('Five life spheres')).toBeTruthy()
+    expect(screen.getByRole('progressbar', { name: 'Academia, Career & Calling progress' }).getAttribute('aria-valuenow')).toBe('40')
+    fireEvent.click(screen.getByRole('button', { name: /Academia, Career & Calling/ }))
     expect(await screen.findByText('No goals here yet')).toBeTruthy()
-    expect(screen.getByText('Five life spheres')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Create goal' }))
+    fireEvent.click(screen.getAllByRole('button', { name: /New goal/ })[0])
+    expect((screen.getByLabelText('Life sphere') as HTMLSelectElement).value).toBe('academia_career')
     fireEvent.change(screen.getByRole('textbox', { name: 'Goal title' }), { target: { value: 'Build a study routine' } })
     fireEvent.change(screen.getByRole('textbox', { name: 'Description' }), { target: { value: 'Set aside focused study time.' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save goal' }))
@@ -60,12 +63,13 @@ describe('personal growth', () => {
       }
       if (url.endsWith('/goal-1/') && init?.method === 'PATCH') { currentGoal = { ...currentGoal, ...JSON.parse(String(init.body)) }; return response(currentGoal) }
       if (url.endsWith('/growth/goals/goal-1/')) return response(currentGoal)
-      if (url.endsWith('/growth/goals/')) return response(page([goal]))
+      if (url.includes('/growth/goals/')) return response(page([{ ...goal, milestone_count: 0, completed_milestone_count: 0 }]))
       return response({}, 404)
     })
     vi.stubGlobal('fetch', fetchMock)
     render(<GrowthApp user={mentee} csrfToken="csrf" />)
-    fireEvent.click(await screen.findByRole('button', { name: /Build a study routine/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /Academia, Career & Calling/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Open: Build a study routine' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Edit goal' }))
     fireEvent.change(screen.getByRole('textbox', { name: 'Goal title' }), { target: { value: 'A revised study routine' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save goal' }))
@@ -74,8 +78,9 @@ describe('personal growth', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'New milestone' }), { target: { value: 'Plan the week' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add milestone' }))
     expect(await screen.findByText('Plan the week')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Mark complete' }))
-    expect(await screen.findByRole('button', { name: 'Mark incomplete' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Plan the week' }))
+    await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Plan the week' }) as HTMLInputElement).checked).toBe(true))
+    expect(screen.getByText('1 of 1 milestones')).toBeTruthy()
 
     fireEvent.change(screen.getByRole('textbox', { name: 'Progress note' }), { target: { value: 'I planned the first week.' } })
     fireEvent.click(screen.getByRole('button', { name: 'Record update' }))
@@ -94,7 +99,23 @@ describe('personal growth', () => {
     }))
     render(<GrowthApp user={mentee} csrfToken="csrf" />)
     expect(await screen.findByText('Assigned Mentor')).toBeTruthy()
-    expect(screen.getByText(/administrator-assigned mentor can review goals/)).toBeTruthy()
+    expect(screen.getByText(/Your mentor can review your goals/)).toBeTruthy()
+  })
+
+  it('points a mentee without a mentor to Mentorship and lists recent activity', async () => {
+    const onNavigate = vi.fn()
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.endsWith('/growth/overview/')) return response({ ...overview, recent_activity: [{ kind: 'milestone_completed', goal_id: 'goal-1', goal_title: goal.title, label: 'Completed milestone: Plan the week', at: '2026-10-28T09:00:00Z' }] })
+      if (url.endsWith('/growth/mentee/mentor/')) return response(null)
+      if (url.endsWith('/growth/goals/goal-1/')) return response(goal)
+      return response(page([]))
+    }))
+    render(<GrowthApp user={mentee} csrfToken="csrf" onNavigate={onNavigate} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Find a mentor' }))
+    expect(onNavigate).toHaveBeenCalledWith('mentorship')
+    fireEvent.click(screen.getByRole('button', { name: /Completed milestone: Plan the week/ }))
+    expect(await screen.findByRole('heading', { name: 'Build a study routine' })).toBeTruthy()
   })
 
   it('limits mentor review list to the assigned mentees returned by the API', async () => {

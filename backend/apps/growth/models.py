@@ -8,11 +8,11 @@ from django.utils import timezone
 
 
 class LifeSphere(models.TextChoices):
-    PERSONAL_SPIRITUAL = "personal_spiritual", "Personal Growth & Spiritual Disciplines."
-    ACADEMIA_CAREER = "academia_career", "Academia, Career & Calling."
-    RELATIONSHIPS_FAMILY = "relationships_family", "Relationships, Marriage & Family."
-    FINANCES_STEWARDSHIP = "finances_stewardship", "Finances & Biblical Stewardship."
-    PHYSICAL_WELLBEING = "physical_wellbeing", "Physical Wellbeing & Temple Health."
+    PERSONAL_SPIRITUAL = "personal_spiritual", "Personal Growth & Spiritual Disciplines"
+    ACADEMIA_CAREER = "academia_career", "Academia, Career & Calling"
+    RELATIONSHIPS_FAMILY = "relationships_family", "Relationships, Marriage & Family"
+    FINANCES_STEWARDSHIP = "finances_stewardship", "Finances & Biblical Stewardship"
+    PHYSICAL_WELLBEING = "physical_wellbeing", "Physical Wellbeing & Temple Health"
 
 
 class Goal(models.Model):

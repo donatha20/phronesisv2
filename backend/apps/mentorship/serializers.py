@@ -30,7 +30,7 @@ class DirectoryProfileSerializer(serializers.ModelSerializer):
         fields = ("id", "mentor_id", "display_name", "bio", "focus_spheres", "focus_sphere_labels", "years_in_ministry", "availability")
 
     def get_focus_sphere_labels(self, profile):
-        return [SPHERE_LABELS[item].rstrip(".") for item in profile.focus_spheres if item in SPHERE_LABELS]
+        return [SPHERE_LABELS[item] for item in profile.focus_spheres if item in SPHERE_LABELS]
 
 
 class OwnProfileSerializer(DirectoryProfileSerializer):

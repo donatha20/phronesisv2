@@ -67,32 +67,23 @@ function RoleDashboardHeader({ user, unreadCount, onNotifications, onSignOut }: 
   </div>
 }
 
-type DashboardGoal = { life_sphere: string; status: string; milestone_count?: number; completed_milestone_count?: number }
-
-/** D9: completed milestones ÷ milestones across a sphere's non-archived goals; completed goals ÷ goals when none have milestones. */
-function spherePercent(goals: DashboardGoal[], sphere: string) {
-  const items = goals.filter((goal) => goal.life_sphere === sphere && goal.status !== 'archived')
-  if (!items.length) return 0
-  const milestoneTotal = items.reduce((sum, goal) => sum + (goal.milestone_count ?? 0), 0)
-  if (milestoneTotal) return Math.round(items.reduce((sum, goal) => sum + (goal.completed_milestone_count ?? 0), 0) * 100 / milestoneTotal)
-  return Math.round(items.filter((goal) => goal.status === 'completed').length * 100 / items.length)
-}
+type SphereProgress = { life_sphere: string; percent: number }
 
 function MenteeDashboard({ user, daily, onRead, onNavigate }: {
   user: User; daily: Devotional | null; onRead: () => void; onNavigate: (tab: Tab) => void
 }) {
-  const [goals, setGoals] = useState<DashboardGoal[]>([])
+  const [sphereProgress, setSphereProgress] = useState<SphereProgress[]>([])
   const [nextSession, setNextSession] = useState<MentorshipSession | null>(null)
   const [activePrayers, setActivePrayers] = useState<number | null>(null)
   useEffect(() => {
     let active = true
     void Promise.allSettled([
-      apiRequest<Page<DashboardGoal>>('/growth/goals/?page_size=50'),
+      apiRequest<{ by_sphere: SphereProgress[] }>('/growth/overview/'),
       apiRequest<Page<MentorshipSession>>('/sessions/?range=upcoming&page_size=1'),
       apiRequest<Page<unknown>>('/prayers/?status=active&page_size=1'),
-    ]).then(([goalResult, sessionResult, prayerResult]) => {
+    ]).then(([overviewResult, sessionResult, prayerResult]) => {
       if (!active) return
-      if (goalResult.status === 'fulfilled') setGoals(goalResult.value.results ?? [])
+      if (overviewResult.status === 'fulfilled') setSphereProgress(overviewResult.value.by_sphere ?? [])
       if (sessionResult.status === 'fulfilled') setNextSession(sessionResult.value.results?.[0] ?? null)
       if (prayerResult.status === 'fulfilled') setActivePrayers(prayerResult.value.count)
     })
@@ -127,7 +118,7 @@ function MenteeDashboard({ user, daily, onRead, onNavigate }: {
 
     <SectionCard title="Your 5 Life Spheres Progress" headingId="spheres-heading" action={<TextAction onClick={() => onNavigate('growth')}>View goals</TextAction>}>
       <div className="grid grid-cols-5 gap-1 sm:gap-3">{dashboardSpheres.map(({ key, label, color }) => <button key={key} className="flex min-w-0 flex-col items-center gap-2 rounded-xl py-2 text-center hover:bg-canvas" onClick={() => onNavigate('growth')}>
-        <ProgressRing value={spherePercent(goals, key)} label={label} size={56} className={color} />
+        <ProgressRing value={sphereProgress.find((item) => item.life_sphere === key)?.percent ?? 0} label={label} size={56} className={color} />
         <span className="text-[.65rem] font-medium leading-tight text-ink sm:text-xs">{label}</span>
       </button>)}</div>
     </SectionCard>
@@ -239,7 +230,7 @@ export function DevotionalsApp({ user, csrfToken, onSignOut }: Props) {
     {tab === 'progress' && <section aria-labelledby="progress-title"><h2 id="progress-title" className="sr-only">My reading progress</h2>{!progress ? <Card className="p-7" aria-live="polite">Loading your progress…</Card> : <><div className="grid gap-4 sm:grid-cols-3"><Card className="p-5"><p className="text-sm text-muted">Completed readings</p><p className="mt-2 text-3xl font-semibold">{progress.stats.totalCompletions}</p></Card><Card className="p-5"><p className="text-sm text-muted">Current streak</p><p className="mt-2 text-3xl font-semibold">{progress.stats.currentStreakDays} days</p></Card><Card className="p-5"><p className="text-sm text-muted">Longest streak</p><p className="mt-2 text-3xl font-semibold">{progress.stats.longestStreakDays} days</p></Card></div><p className="mt-4 text-sm text-muted">A current streak continues when you have completed a reading today or yesterday. A missed full day resets it.</p><Card className="mt-5 p-5"><h3 className="text-lg font-semibold">Reading history</h3>{progress.results.length ? <ul className="mt-3 divide-y divide-ink/10">{progress.results.map((entry: Completion) => <li key={entry.id} className="flex flex-wrap justify-between gap-2 py-3"><span>{entry.devotional.title}</span><span className="text-sm text-muted">{formatPublicationDate(entry.devotional.publication_date)}</span></li>)}</ul> : <p className="mt-3 text-muted">Completed readings will appear here.</p>}</Card></>}</section>}
     {tab === 'manage' && (user.role === 'curator' || user.role === 'mentor') && <CuratorStudio csrfToken={csrfToken} initialItemId={linkedDevotionalId} onInitialItemOpened={() => setLinkedDevotionalId(null)} />}
     {tab === 'manage' && user.role === 'administrator' && <AdminContentReview csrfToken={csrfToken} />}
-    {tab === 'growth' && user.role !== 'curator' && <GrowthApp user={user} csrfToken={csrfToken} />}
+    {tab === 'growth' && user.role !== 'curator' && <GrowthApp user={user} csrfToken={csrfToken} onNavigate={selectTab} />}
     {tab === 'prayers' && <PrayerApp user={user} csrfToken={csrfToken} initialPrayer={linkedPrayer} onInitialPrayerOpened={() => setLinkedPrayer(null)} />}
     {tab === 'sessions' && (user.role === 'mentee' || user.role === 'mentor') && <SessionApp user={{ id: user.id, role: user.role as 'mentee' | 'mentor' }} csrfToken={csrfToken} initialSessionId={linkedSessionId} onInitialSessionOpened={() => setLinkedSessionId(null)} />}
     {tab === 'notifications' && <NotificationInbox onOpen={openNotification} onUnreadCount={setUnreadCount} />}

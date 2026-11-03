@@ -3,6 +3,7 @@ import type { ReactElement, SVGProps } from 'react'
 export type IconName =
   | 'home' | 'book' | 'layers' | 'heart' | 'calendar' | 'chart' | 'bell' | 'users' | 'edit'
   | 'shield' | 'check' | 'link' | 'user' | 'logout' | 'chevron-down' | 'chevron-right' | 'more' | 'flame' | 'video'
+  | 'sprout' | 'briefcase' | 'wallet' | 'activity' | 'plus'
 
 const paths: Record<IconName, ReactElement> = {
   home: <><path d="m3 10 9-7 9 7" /><path d="M5 9.5V21h14V9.5M9 21v-7h6v7" /></>,
@@ -23,6 +24,11 @@ const paths: Record<IconName, ReactElement> = {
   'chevron-right': <path d="m9 6 6 6-6 6" />,
   more: <><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></>,
   flame: <path d="M12 22c4 0 7-2.7 7-6.8 0-3.9-2.6-6.3-4.4-8.4-.5 2-1.7 3.3-3 3.6.4-3.3-1.1-6.2-3.6-8.4C8 6 5 9 5 15.2 5 19.3 8 22 12 22Z" />,
+  sprout: <><path d="M12 21v-9" /><path d="M12 12c0-4-3-7-7-7 0 4 3 7 7 7ZM12 12c0-3 2.5-5.5 6-5.5 0 3.5-2.5 5.5-6 5.5Z" /></>,
+  briefcase: <><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18" /></>,
+  wallet: <><path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5" /><path d="M17 14h.01" /></>,
+  activity: <path d="M22 12h-4l-3 8L9 4l-3 8H2" />,
+  plus: <path d="M12 5v14M5 12h14" />,
   video: <><rect x="2" y="6" width="14" height="12" rx="2" /><path d="m16 10 6-3.5v11L16 14" /></>,
 }
 

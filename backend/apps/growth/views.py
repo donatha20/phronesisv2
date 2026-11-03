@@ -91,21 +91,54 @@ class GoalDetailView(NoStoreResponseMixin, generics.RetrieveUpdateAPIView):
         return Goal.objects.filter(owner=self.request.user).prefetch_related("milestones__signoffs", "progress_updates", "mentor_feedback")
 
 
+def sphere_percent(rows):
+    """Decision D9: completed ÷ total milestones across non-archived goals; completed ÷ all goals when none have milestones."""
+    if not rows:
+        return 0
+    total = sum(row["milestone_count"] for row in rows)
+    if total:
+        return round(sum(row["completed_milestone_count"] for row in rows) * 100 / total)
+    return round(sum(row["status"] == Goal.Status.COMPLETED for row in rows) * 100 / len(rows))
+
+
+def recent_activity(user, limit=6):
+    """The mentee's latest growth events. Titles only; notes stay on the goal page."""
+    events = [
+        *({"kind": "milestone_completed", "goal_id": str(item.goal_id), "goal_title": item.goal.title, "label": f"Completed milestone: {item.title}", "at": item.completed_at}
+          for item in Milestone.objects.filter(goal__owner=user, is_completed=True, completed_at__isnull=False).select_related("goal").order_by("-completed_at")[:limit]),
+        *({"kind": "progress_update", "goal_id": str(item.goal_id), "goal_title": item.goal.title, "label": f"Progress update on {item.goal.title}", "at": item.created_at}
+          for item in ProgressUpdate.objects.filter(goal__owner=user).select_related("goal").order_by("-created_at")[:limit]),
+        *({"kind": "mentor_feedback", "goal_id": str(item.goal_id), "goal_title": item.goal.title, "label": "Mentor feedback received", "at": item.created_at}
+          for item in MentorFeedback.objects.filter(goal__owner=user).select_related("goal").order_by("-created_at")[:limit]),
+        *({"kind": "goal_updated", "goal_id": str(item.pk), "goal_title": item.title, "label": f"Updated goal: {item.title}", "at": item.updated_at}
+          for item in Goal.objects.filter(owner=user).order_by("-updated_at")[:limit]),
+    ]
+    events.sort(key=lambda event: event["at"], reverse=True)
+    return [{**event, "at": event["at"].isoformat()} for event in events[:limit]]
+
+
 class GoalOverviewView(NoStoreResponseMixin, APIView):
     permission_classes = [IsMentee]
 
     def get(self, request):
         goals = Goal.objects.filter(owner=request.user)
         today = timezone.localdate()
+        counted = list(goals.exclude(status=Goal.Status.ARCHIVED).annotate(
+            milestone_count=Count("milestones"), completed_milestone_count=Count("milestones", filter=Q(milestones__is_completed=True)),
+        ).values("life_sphere", "status", "milestone_count", "completed_milestone_count"))
         data = {
             "total_goals": goals.count(),
             "active_goals": goals.filter(status=Goal.Status.ACTIVE).count(),
             "completed_goals": goals.filter(status=Goal.Status.COMPLETED).count(),
             "overdue_goals": goals.filter(status=Goal.Status.ACTIVE, target_date__lt=today).count(),
             "by_sphere": [
-                {"life_sphere": sphere, "label": label, "goal_count": goals.filter(life_sphere=sphere).count()}
+                {
+                    "life_sphere": sphere, "label": label, "goal_count": goals.filter(life_sphere=sphere).count(),
+                    "percent": sphere_percent([row for row in counted if row["life_sphere"] == sphere]),
+                }
                 for sphere, label in LifeSphere.choices
             ],
+            "recent_activity": recent_activity(request.user),
         }
         return Response(GoalOverviewSerializer(data).data)
 

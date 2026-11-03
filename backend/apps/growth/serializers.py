@@ -107,6 +107,7 @@ class GoalOverviewSerializer(serializers.Serializer):
     completed_goals = serializers.IntegerField()
     overdue_goals = serializers.IntegerField()
     by_sphere = serializers.ListField(child=serializers.DictField())
+    recent_activity = serializers.ListField(child=serializers.DictField())
 
 
 class AssignmentSerializer(serializers.ModelSerializer):

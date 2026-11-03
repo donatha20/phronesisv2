@@ -238,3 +238,28 @@ class GrowthApiTests(TestCase):
         self.assertEqual(response.status_code, 400)
         wrong_role = self.client.post("/api/v1/admin/mentor-assignments/", {"mentor_id": str(self.mentee.pk), "mentee_id": str(self.other_mentee.pk)}, format="json")
         self.assertEqual(wrong_role.status_code, 400)
+
+    def test_overview_reports_sphere_progress_and_own_recent_activity(self):
+        goal = self.goal()
+        Milestone.objects.create(goal=goal, title="Read Psalms", is_completed=True, completed_at=timezone.now())
+        Milestone.objects.create(goal=goal, title="Read Proverbs")
+        Milestone.objects.create(goal=goal, title="Memorise a verse")
+        Milestone.objects.create(goal=goal, title="Pray daily")
+        archived = self.goal(title="Old goal", status=Goal.Status.ARCHIVED)
+        Milestone.objects.create(goal=archived, title="Ignored", is_completed=True, completed_at=timezone.now())
+        self.goal(title="Done without milestones", life_sphere=LifeSphere.FINANCES_STEWARDSHIP, status=Goal.Status.COMPLETED)
+        self.goal(title="Still going", life_sphere=LifeSphere.FINANCES_STEWARDSHIP)
+        ProgressUpdate.objects.create(goal=goal, author=self.mentee, note="A private note")
+        other_goal = self.goal(owner=self.other_mentee, title="Someone else's goal")
+        ProgressUpdate.objects.create(goal=other_goal, author=self.other_mentee, note="Not mine")
+
+        data = self.client.get("/api/v1/growth/overview/").json()
+        percents = {row["life_sphere"]: row["percent"] for row in data["by_sphere"]}
+        self.assertEqual(percents[LifeSphere.PERSONAL_SPIRITUAL], 25)
+        self.assertEqual(percents[LifeSphere.FINANCES_STEWARDSHIP], 50)
+        self.assertEqual(percents[LifeSphere.PHYSICAL_WELLBEING], 0)
+        self.assertEqual(data["by_sphere"][0]["label"], "Personal Growth & Spiritual Disciplines")
+        titles = {item["goal_title"] for item in data["recent_activity"]}
+        self.assertNotIn("Someone else's goal", titles)
+        self.assertIn("Completed milestone: Read Psalms", [item["label"] for item in data["recent_activity"]])
+        self.assertNotIn("A private note", str(data["recent_activity"]))
