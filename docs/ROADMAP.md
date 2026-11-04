@@ -187,7 +187,9 @@ Done 2026-11-04 on `stage-22-governance`. The audit log keeps the existing per-f
 
 ## Phase F — Launch
 
-### ⬜ Stage 23 — Production readiness
+### 🟨 Stage 23 — Production readiness
+Code side done 2026-11-04 (rate limits, shared cache, logging, scheduler command, skip link, `check --deploy` clean apart from optional HSTS flags, deployment checklist). Remaining for the owner: hosting, domain and TLS, SMTP, scheduled job, backups and monitoring — see `SETUP_GUIDE.md`. Browser end-to-end tests are not set up because no browser automation tool is installed in this environment.
+
 - Hosting, domain, TLS, HSTS, static files, SMTP; ingress rate limits on authentication routes.
 - Scheduler for session reminders and request expiry; backups with a tested restore; monitoring and log redaction.
 - End-to-end browser tests of the main journeys for each role; accessibility review; `check --deploy` clean.

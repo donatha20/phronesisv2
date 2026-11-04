@@ -168,3 +168,45 @@ class EncryptionSettingsTests(SimpleTestCase):
         development = self.run_settings(FIELD_ENCRYPTION_KEYS="dev:cGhyb25lc2lzLWRldmVsb3BtZW50LW9ubHkta2V5ISE=")
         self.assertNotEqual(development.returncode, 0)
         self.assertIn("must not include the development-only key", development.stderr)
+
+
+class RateLimitTests(TestCase):
+    def setUp(self):
+        from django.core.cache import cache
+
+        cache.clear()
+        self.addCleanup(cache.clear)
+        self.client = APIClient(enforce_csrf_checks=False)
+
+    def login(self, email):
+        return self.client.post("/api/v1/auth/login/", {"email": email, "password": "wrong password"}, format="json")
+
+    @override_settings(RATE_LIMIT_ENABLED=True)
+    def test_repeated_logins_for_one_email_are_slowed_down(self):
+        statuses = [self.login("target@example.org").status_code for _ in range(6)]
+        self.assertNotIn(429, statuses[:5])
+        self.assertEqual(statuses[5], 429)
+        blocked = self.login("target@example.org")
+        self.assertEqual(blocked["Retry-After"], "900")
+        self.assertIn("Too many attempts", blocked.json()["detail"])
+
+    @override_settings(RATE_LIMIT_ENABLED=True)
+    def test_one_address_trying_many_emails_is_slowed_down(self):
+        statuses = [self.login(f"person{index}@example.org").status_code for index in range(11)]
+        self.assertNotIn(429, statuses[:10])
+        self.assertEqual(statuses[10], 429)
+
+    @override_settings(RATE_LIMIT_ENABLED=True)
+    def test_password_reset_requests_are_limited_per_email(self):
+        codes = [self.client.post("/api/v1/auth/password/reset/", {"email": "someone@example.org"}, format="json").status_code for _ in range(4)]
+        self.assertEqual(codes[3], 429)
+
+    @override_settings(RATE_LIMIT_ENABLED=False)
+    def test_limits_can_be_switched_off(self):
+        self.assertNotIn(429, [self.login("target@example.org").status_code for _ in range(8)])
+
+    def test_scheduled_jobs_command_runs_every_job(self):
+        out = StringIO()
+        call_command("run_scheduled_jobs", stdout=out)
+        self.assertIn("== create_session_reminders", out.getvalue())
+        self.assertIn("Expired 0 mentorship request(s).", out.getvalue())

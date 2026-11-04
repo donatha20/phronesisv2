@@ -186,6 +186,10 @@ Mentees can maintain goals, milestones, and progress updates across five life sp
 
 Approved members can create and filter their own prayer requests, mark them answered with an optional testimony, or archive them. Private requests remain owner-only. Mentee requests can be shared only with their currently assigned active mentor or deliberately shared with the approved mentee/mentor community. Approved mentors can view mentor-only requests from currently assigned mentees. Community members can register or remove an intercession action on active community requests. Routes and access boundaries are documented in `docs/ARCHITECTURE.md`. Prayer data is not cached. The user confirmed the prayer migration applied to the development PostgreSQL database; automated prayer tests still use test-only SQLite.
 
+## Production readiness (Stage 23)
+
+Sign-in, registration, verification and password-reset endpoints are rate limited (shared through the database cache in production; run `createcachetable`), logs avoid request bodies and member text, `run_scheduled_jobs` bundles the periodic jobs, and the app has a keyboard skip link. `check --deploy` with production-style settings leaves only the optional HSTS subdomain and preload warnings. The step-by-step deployment checklist is in [operations](docs/OPERATIONS.md), and everything you need to set up outside the code is in the [setup guide](docs/SETUP_GUIDE.md).
+
 ## Security & Audit (Stage 22)
 
 Administrators have a **Security & Audit** page: encryption coverage, how many members connected Google Calendar or Drive, a searchable, tamper-proof audit trail (access changes, exports, connections, publications, profile updates), and a matrix of what each role can open. Mentor and curator dashboards show their own measurable workload.

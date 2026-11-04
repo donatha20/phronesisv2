@@ -79,6 +79,34 @@ if ($LASTEXITCODE -ne 0) { throw 'Restore failed; preserve the isolated database
 
 Point a separate, non-production application process at the isolated database and verify expected schema, migration history, and representative application behavior. Do not repoint the production service. Record the restore duration and any failures. Agree on an explicit retention and cleanup procedure for the isolated copy before running the exercise; do not delete a database based only on its name.
 
+## Sign-in rate limits
+
+Login (10 per address and 5 per email per 15 minutes), registration (5 per address per hour), email verification (10 per hour), password reset requests (5 per address and 3 per email per hour), reset confirmation (10 per hour) and Google sign-in start (20 per 15 minutes) answer `429` with `Retry-After` once exceeded. Production keeps counters in the database cache so every worker shares them; create its table once per database:
+
+```powershell
+backend\.venv\Scripts\python.exe backend\manage.py createcachetable
+```
+
+Counters key on the connecting address. Behind a trusted reverse proxy that overwrites `X-Forwarded-For`, set `RATE_LIMIT_TRUST_FORWARDED_FOR=True`; never enable it when clients can reach Django directly, because they could then forge the header. `RATE_LIMIT_ENABLED=False` switches the limits off (tests only). Keep ingress limits as the first line of defence.
+
+## Scheduled jobs
+
+`run_scheduled_jobs` runs every periodic job once (session reminders, then mentorship request expiry). Schedule it every 15 minutes with Windows Task Scheduler, cron or the hosting platform's scheduler, without overlapping runs:
+
+```powershell
+backend\.venv\Scripts\python.exe backend\manage.py run_scheduled_jobs
+```
+
+## Production deployment checklist
+
+1. Generate and back up `FIELD_ENCRYPTION_KEYS` (see Field encryption keys) and a 50+ character `DJANGO_SECRET_KEY`.
+2. Set `DJANGO_DEBUG=False`, `DJANGO_ALLOWED_HOSTS`, HTTPS `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS`, `FRONTEND_BASE_URL`, `GOOGLE_REDIRECT_URI`, `GOOGLE_INTEGRATION_REDIRECT_URI`, PostgreSQL and SMTP settings; the app refuses to start if any is missing or insecure.
+3. `migrate` (review `migrate --plan` first), then `createcachetable`.
+4. `check --deploy`: with production-style settings on 2026-11-04 only the two optional HSTS warnings remained (`SECURE_HSTS_INCLUDE_SUBDOMAINS`, `SECURE_HSTS_PRELOAD`). Enable them only if every subdomain is HTTPS-only and you intend to join the browser preload list. Set `SECURE_HSTS_SECONDS` once HTTPS is confirmed.
+5. Build the frontend (`npm run build`) with `VITE_API_BASE_URL` (and optional `VITE_GOOGLE_API_KEY`, `VITE_GOOGLE_APP_ID`) and serve `frontend/dist` over HTTPS on the same site as the API.
+6. Schedule `run_scheduled_jobs` every 15 minutes and database backups with a tested restore.
+7. Collect logs from standard output; they carry fixed categories and paths only.
+
 ## Field encryption keys
 
 `FIELD_ENCRYPTION_KEYS` holds comma-separated `key_id:base64key` pairs. The first key encrypts new values; every listed key can decrypt. Each key is 32 random bytes (AES-256).

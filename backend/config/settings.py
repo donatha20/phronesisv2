@@ -269,6 +269,28 @@ if not DEBUG:
     if GOOGLE_INTEGRATION_REDIRECT_URI and (urlsplit(GOOGLE_INTEGRATION_REDIRECT_URI).scheme != "https" or not urlsplit(GOOGLE_INTEGRATION_REDIRECT_URI).netloc):
         raise ImproperlyConfigured("GOOGLE_INTEGRATION_REDIRECT_URI must be an HTTPS URL in production.")
 
+# Rate limits for sign-in and recovery (apps.core.ratelimit). Production shares counters through the database
+# cache: run `manage.py createcachetable` once per database.
+RATE_LIMIT_ENABLED = os.environ.get("RATE_LIMIT_ENABLED", "True").strip().lower() in {"1", "true", "yes"}
+RATE_LIMIT_TRUST_FORWARDED_FOR = os.environ.get("RATE_LIMIT_TRUST_FORWARDED_FOR", "False").strip().lower() in {"1", "true", "yes"}
+CACHES = {
+    "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"} if DEBUG
+    else {"BACKEND": "django.core.cache.backends.db.DatabaseCache", "LOCATION": "phronesis_cache"},
+}
+
+# Logs carry fixed categories and paths, never request bodies, tokens or member text.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {"plain": {"format": "%(asctime)s %(levelname)s %(name)s %(message)s"}},
+    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "plain"}},
+    "root": {"handlers": ["console"], "level": "WARNING"},
+    "loggers": {
+        "phronesis": {"handlers": ["console"], "level": "INFO", "propagate": False},
+        "django.request": {"handlers": ["console"], "level": "ERROR", "propagate": False},
+    },
+}
+
 REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],

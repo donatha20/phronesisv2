@@ -19,6 +19,8 @@ from django.views.decorators.http import require_POST
 from django.views.decorators.debug import sensitive_post_parameters
 from email_validator import EmailNotValidError, validate_email as validate_email_address
 
+from apps.core.ratelimit import rate_limit
+
 from .models import User
 
 VERIFY_EMAIL_SALT = "phronesis.accounts.verify-email"
@@ -85,6 +87,7 @@ def _send_password_reset(user):
 @csrf_protect
 @sensitive_post_parameters("password")
 @require_POST
+@rate_limit("register", per_ip=5, window=3600)
 def register(request):
     data = _json_body(request)
     if data is None:
@@ -133,6 +136,7 @@ def register(request):
 @csrf_protect
 @sensitive_post_parameters("password")
 @require_POST
+@rate_limit("login", per_ip=10, per_email=5, window=900)
 def password_login(request):
     data = _json_body(request)
     if data is None:
@@ -159,6 +163,7 @@ def password_login(request):
 @csrf_protect
 @sensitive_post_parameters("password")
 @require_POST
+@rate_limit("verify", per_ip=10, window=3600)
 def verify_email(request):
     data = _json_body(request)
     token = data.get("token") if data else None
@@ -196,6 +201,7 @@ def verify_email(request):
 
 @csrf_protect
 @require_POST
+@rate_limit("reset", per_ip=5, per_email=3, window=3600)
 def request_password_reset(request):
     data = _json_body(request)
     email = data.get("email") if data else None
@@ -216,6 +222,7 @@ def request_password_reset(request):
 @csrf_protect
 @sensitive_post_parameters("password")
 @require_POST
+@rate_limit("reset-confirm", per_ip=10, window=3600)
 def confirm_password_reset(request):
     data = _json_body(request)
     uid, token, password = (data or {}).get("uid"), (data or {}).get("token"), (data or {}).get("password")

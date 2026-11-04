@@ -122,6 +122,8 @@ a.session-join:hover { background: var(--color-brand-bright); }
 .media-thumb-sermon { background: linear-gradient(135deg, #3b1f0e, #a15c24 60%, #f2d985); }
 .media-thumb-teaching { background: linear-gradient(135deg, #1e2a4a, #3f5ea8 60%, #d6b45a); }
 .devotion-save.static { position: static; }
+.skip-link { position: fixed; z-index: 100; top: .5rem; left: .5rem; transform: translateY(-200%); border-radius: .5rem; padding: .5rem 1rem; background: var(--color-brand); color: #fff; font-weight: 600; text-decoration: none; }
+.skip-link:focus { transform: none; }
 .mini-player { position: fixed; z-index: 45; right: .75rem; bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); left: .75rem; display: flex; gap: .75rem; max-width: 34rem; margin-inline: auto; border-radius: 1rem; padding: .75rem; background: #073b35; color: #fff; box-shadow: 0 16px 40px rgb(5 47 45 / 35%); }
 .mini-player audio { height: 2.25rem; }
 @media (min-width: 1024px) { .mini-player { right: 1.5rem; bottom: 1.5rem; left: auto; width: 26rem; margin: 0; } }

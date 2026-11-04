@@ -28,6 +28,8 @@ from .google_oidc import (
     google_configuration_ready,
     verified_identity,
 )
+from apps.core.ratelimit import rate_limit
+
 from .models import GovernanceAuditEvent, User
 from .permissions import IsApprovedActiveUser, IsPlatformAdministrator
 from .serializers import AccountDecisionSerializer, AdminAccountSerializer, ProfileSerializer, SessionUserSerializer
@@ -60,6 +62,7 @@ def csrf_token(request):
 
 
 @require_GET
+@rate_limit("google-start", per_ip=20, window=900)
 def google_start(request):
     try:
         url = authorization_url(request)

@@ -221,9 +221,10 @@ export function DevotionalsApp({ user, csrfToken, onSignOut, onProfileChanged }:
         ? { title: 'My Progress', description: 'Review your reading rhythm and the steps you have completed.' }
         : null
   return <PlayerProvider csrfToken={csrfToken}><div className={`dashboard-app has-sidebar ${user.role}-dashboard-app`}>
+    <a href="#main-content" className="skip-link">Skip to main content</a>
     <DashboardSidebar roleLabel={roleLabels[user.role]} activeKey={tab} items={sidebarItems} onNavigate={(key) => selectTab(key as Tab)} />
     <MobileDashboardLayout header={<RoleDashboardHeader user={user} unreadCount={unreadCount} onNotifications={() => selectTab('notifications')} onNavigate={selectTab} onSignOut={onSignOut} />}>
-    <PageContainer className="app-content sidebar-dashboard-content pb-4 pt-4 sm:pb-7 sm:pt-5">
+    <PageContainer id="main-content" tabIndex={-1} className="app-content sidebar-dashboard-content pb-4 pt-4 focus:outline-none sm:pb-7 sm:pt-5">
     {pageHeading && <PageHeader level={1} title={pageHeading.title} description={pageHeading.description} className="mb-5" />}
     <nav aria-label="Mobile main navigation" className="dashboard-bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-ink/10 bg-white/95 shadow-[0_-4px_16px_rgba(41,41,41,0.08)] backdrop-blur lg:hidden" onKeyDown={(event) => { if (event.key === 'Escape') setMoreOpen(false) }}>
       <div id="mobile-more-menu" className={`${moreOpen ? 'grid' : 'hidden'} absolute bottom-full left-4 right-4 mb-2 max-h-[60vh] grid-cols-2 gap-1 overflow-y-auto rounded-2xl border border-ink/10 bg-white p-2 shadow-xl`}>

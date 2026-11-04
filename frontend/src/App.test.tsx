@@ -142,3 +142,29 @@ describe('authentication and onboarding screens', () => {
     expect(new Headers(profileCall?.[1]?.headers).get('X-CSRFToken')).toBe('test-csrf-token')
   })
 })
+
+describe('production readiness', () => {
+  it('shows the server message when sign-in attempts are rate limited', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.endsWith('/auth/csrf/')) return jsonResponse({ csrfToken: 'test-csrf-token' })
+      if (url.endsWith('/auth/session/')) return jsonResponse({ authenticated: false, accountStatus: null, googleSignInAvailable: false })
+      if (url.endsWith('/auth/login/')) return jsonResponse({ detail: 'Too many attempts. Please wait a few minutes and try again.' }, 429)
+      return jsonResponse({}, 404)
+    }))
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Get Started' }, { timeout: 3000 }))
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Email address' }), { target: { value: 'person@example.org' } })
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'not the password' } })
+    fireEvent.click(screen.getAllByRole('button', { name: 'Sign In' }).at(-1)!)
+    expect((await screen.findByRole('alert')).textContent).toContain('Too many attempts')
+  })
+
+  it('offers keyboard users a skip link to the main content', async () => {
+    mockSession({ authenticated: true, accountStatus: 'approved', googleSignInAvailable: true, user: { id: 'u', email: 'm@example.org', display_name: 'Member', role: 'mentee', account_status: 'approved' } })
+    render(<App />)
+    const skip = await screen.findByRole('link', { name: 'Skip to main content' })
+    expect(skip.getAttribute('href')).toBe('#main-content')
+    expect(document.getElementById('main-content')).toBeTruthy()
+  })
+})

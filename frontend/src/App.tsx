@@ -128,6 +128,7 @@ function App() {
         await refreshSession()
       }
     } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 429) { setError(cause.message); return }
       setError(authMode === 'register'
         ? cause instanceof ApiError ? cause.message : 'We could not complete registration. Check the details and try again.'
         : authMode === 'forgot'
