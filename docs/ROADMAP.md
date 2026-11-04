@@ -166,11 +166,13 @@ Done 2026-11-04 on `stage-20-media-hub`. Episodes publish immediately (UC-CU01) 
 
 ## Phase E — Live sessions, roles and governance
 
-### ⬜ Stage 21 — Session room
+### ✅ Stage 21 — Session room
 SRS: FR-4.4, UC-ME05
 - A companion panel next to Meet: shared scripture, session timer, live shared notes, and action items. The live sync method is decided at the start of this stage.
 
 **Done when:** both participants see the same notes and action items update during a session.
+
+Done 2026-11-04 on `stage-21-session-room`; live sync is 5-second polling.
 
 ### ⬜ Stage 22 — Role dashboards and governance
 SRS: FR-9.2, UC-AD01–03, mentor, curator and admin dashboards

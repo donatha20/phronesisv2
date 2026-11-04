@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
@@ -309,6 +311,62 @@ class SessionNotesView(NoStoreResponseMixin, APIView):
         note.save()
         record(session, request.user, SessionAuditEvent.Action.NOTE_UPDATED)
         return Response({"private_text": note.private_text, "my_shared_text": note.shared_text, "shared_notes": SessionDetailSerializer(session, context={"request": request}).data["shared_notes"]})
+
+
+class SessionRoomView(NoStoreResponseMixin, APIView):
+    """FR-4.4 / UC-ME05: one compact state for the live room, polled by both participants every few seconds."""
+
+    permission_classes = [IsApprovedSessionParticipant]
+    NOTE_AUDIT_INTERVAL = timedelta(minutes=10)
+
+    def state(self, request, session):
+        notes = list(session.notes.select_related("author"))
+        mine = next((note for note in notes if note.author_id == request.user.id), None)
+        return {
+            "id": str(session.pk), "status": session.status, "start_at": session.start_at, "duration_minutes": session.duration_minutes,
+            "meeting_link": session.meeting_link, "scripture_focus": session.scripture_focus, "room_scripture": session.room_scripture,
+            "room_started_at": session.room_started_at, "room_ended_at": session.room_ended_at, "agenda": session.agenda,
+            "my_shared_text": mine.shared_text if mine else "",
+            "shared_notes": [{"author_name": note.author.display_name, "shared_text": note.shared_text, "updated_at": note.updated_at} for note in notes if note.author_id != request.user.id and note.shared_text],
+            "action_items": ActionItemSerializer(session.action_items.select_related("creator", "growth_goal"), many=True).data,
+        }
+
+    def get(self, request, session_id):
+        return Response(self.state(request, active_session(request, session_id)))
+
+    @transaction.atomic
+    def patch(self, request, session_id):
+        session = lock_active_session(request, session_id)
+        if session.status in (MentorshipSession.Status.CANCELLED, MentorshipSession.Status.COMPLETED):
+            return Response({"detail": "This session has finished; its room is read-only."}, status=status.HTTP_409_CONFLICT)
+        data = request.data
+        if "room_scripture" in data:
+            text = str(data["room_scripture"])
+            if len(text) > 10000:
+                raise ValidationError({"room_scripture": "Keep the passage under 10,000 characters."})
+            session.room_scripture = text
+        timer = data.get("timer")
+        if timer == "start" and session.room_started_at is None:
+            session.room_started_at = timezone.now()
+            record(session, request.user, SessionAuditEvent.Action.ROOM_STARTED)
+        elif timer == "end" and session.room_started_at is not None and session.room_ended_at is None:
+            session.room_ended_at = timezone.now()
+            record(session, request.user, SessionAuditEvent.Action.ROOM_ENDED)
+        elif timer not in (None, "start", "end"):
+            raise ValidationError({"timer": "Use start or end."})
+        session.save()
+        if "shared_text" in data:
+            text = str(data["shared_text"])
+            if len(text) > 10000:
+                raise ValidationError({"shared_text": "Keep notes under 10,000 characters."})
+            note, _ = SessionNote.objects.get_or_create(session=session, author=request.user)
+            note.shared_text = text
+            note.save()
+            # Live typing saves often; audit the edit at most once per interval per author.
+            recent = SessionAuditEvent.objects.filter(session=session, actor=request.user, action=SessionAuditEvent.Action.NOTE_UPDATED, created_at__gte=timezone.now() - self.NOTE_AUDIT_INTERVAL)
+            if not recent.exists():
+                record(session, request.user, SessionAuditEvent.Action.NOTE_UPDATED)
+        return Response(self.state(request, session))
 
 
 class SessionActionItemListCreateView(NoStoreResponseMixin, generics.ListCreateAPIView):

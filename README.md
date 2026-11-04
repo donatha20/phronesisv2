@@ -186,6 +186,10 @@ Mentees can maintain goals, milestones, and progress updates across five life sp
 
 Approved members can create and filter their own prayer requests, mark them answered with an optional testimony, or archive them. Private requests remain owner-only. Mentee requests can be shared only with their currently assigned active mentor or deliberately shared with the approved mentee/mentor community. Approved mentors can view mentor-only requests from currently assigned mentees. Community members can register or remove an intercession action on active community requests. Routes and access boundaries are documented in `docs/ARCHITECTURE.md`. Prayer data is not cached. The user confirmed the prayer migration applied to the development PostgreSQL database; automated prayer tests still use test-only SQLite.
 
+## Live session room (Stage 21)
+
+From a session, **Open session room** shows a companion panel for the call: Join Meet, a session timer, a shared Scripture passage both participants can edit, live counsel notes that the other person sees within seconds, the agenda, and action items. It refreshes every few seconds and becomes read-only once the session is completed or cancelled.
+
 ## Media Hub (Stage 20)
 
 The **Media Hub** streams podcasts, video teachings and sermons from secure links, grouped into series, with summary, study outline, show notes, Scripture cross-references and a downloadable discussion guide. A mini-player keeps playing while members move around the app, with 0.75×–2.0× speed and resume where they stopped. Curators and administrators publish episodes and start series.

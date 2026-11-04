@@ -32,6 +32,10 @@ class MentorshipSession(models.Model):
     # Google Calendar mirror (Stage 17): the event, whose calendar holds it, and the last sync outcome.
     calendar_event_id = models.CharField(max_length=1024, blank=True)
     calendar_owner = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="calendar_hosted_sessions")
+    # Live session room (Stage 21): a passage read together and the session timer.
+    room_scripture = models.TextField(max_length=10000, blank=True)
+    room_started_at = models.DateTimeField(null=True, blank=True)
+    room_ended_at = models.DateTimeField(null=True, blank=True)
     calendar_sync = models.CharField(max_length=16, blank=True, choices=[("synced", "On Google Calendar"), ("not_connected", "No Calendar connected"), ("failed", "Calendar update failed")])
     agenda = models.TextField(max_length=10000, blank=True)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.SCHEDULED)
@@ -131,6 +135,8 @@ class SessionAuditEvent(models.Model):
         ACTION_ITEM_UPDATED = "action_item_updated", "Action item updated"
         ACTION_ITEM_REMOVED = "action_item_removed", "Action item removed"
         ACTION_ITEM_COMPLETED = "action_item_completed", "Action item completion changed"
+        ROOM_STARTED = "room_started", "Session room started"
+        ROOM_ENDED = "room_ended", "Session room ended"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     session = models.ForeignKey(MentorshipSession, on_delete=models.PROTECT, related_name="audit_events")

@@ -170,3 +170,51 @@ class MentorshipSessionTests(APITestCase):
         self.assertEqual(self.client.patch(item_path, {"description": "Altered"}, format="json").status_code, 403)
         self.assertEqual(self.client.post(f"{item_path}complete/", {"is_completed": True}, format="json").data["is_completed"], True)
 
+
+class SessionRoomTests(APITestCase):
+    def setUp(self):
+        self.mentee = User.objects.create_user(email="room-mentee@example.test", google_sub="room-mentee", display_name="Daniel", role=User.Role.MENTEE, account_status=User.AccountStatus.APPROVED)
+        self.mentor = User.objects.create_user(email="room-mentor@example.test", google_sub="room-mentor", display_name="Pastor James", role=User.Role.MENTOR, account_status=User.AccountStatus.APPROVED)
+        self.assignment = MentorAssignment.objects.create(mentor=self.mentor, mentee=self.mentee)
+        self.session = MentorshipSession.objects.create(assignment=self.assignment, start_at=timezone.now(), duration_minutes=60, format="online", meeting_link="https://meet.google.com/abc", scripture_focus="Psalm 23")
+
+    def room(self, user):
+        self.client.force_authenticate(user)
+        return f"/api/v1/sessions/{self.session.pk}/room/"
+
+    def test_room_shares_scripture_and_live_notes_but_never_private_notes(self):
+        SessionNote.objects.create(session=self.session, author=self.mentor, private_text="Mentor private", shared_text="Mentor shared")
+        url = self.room(self.mentee)
+        self.client.patch(url, {"room_scripture": "The Lord is my shepherd.", "shared_text": "I will trust."}, format="json")
+        state = self.client.get(url).json()
+        self.assertEqual((state["room_scripture"], state["my_shared_text"]), ("The Lord is my shepherd.", "I will trust."))
+        self.assertEqual([note["shared_text"] for note in state["shared_notes"]], ["Mentor shared"])
+        self.assertNotIn("Mentor private", str(state))
+        mentor_view = self.client.get(self.room(self.mentor)).json()
+        self.assertEqual(mentor_view["room_scripture"], "The Lord is my shepherd.")
+        self.assertEqual([note["shared_text"] for note in mentor_view["shared_notes"]], ["I will trust."])
+
+    def test_live_note_edits_are_audited_at_most_once_per_interval(self):
+        url = self.room(self.mentee)
+        for text in ("I", "I will", "I will trust"):
+            self.client.patch(url, {"shared_text": text}, format="json")
+        self.assertEqual(SessionAuditEvent.objects.filter(session=self.session, action=SessionAuditEvent.Action.NOTE_UPDATED).count(), 1)
+        self.assertEqual(SessionNote.objects.get(session=self.session, author=self.mentee).shared_text, "I will trust")
+
+    def test_timer_starts_and_ends_once(self):
+        url = self.room(self.mentor)
+        started = self.client.patch(url, {"timer": "start"}, format="json").json()["room_started_at"]
+        self.assertIsNotNone(started)
+        self.assertEqual(self.client.patch(url, {"timer": "start"}, format="json").json()["room_started_at"], started)
+        self.assertIsNotNone(self.client.patch(url, {"timer": "end"}, format="json").json()["room_ended_at"])
+        self.assertEqual(SessionAuditEvent.objects.filter(session=self.session, action__in=["room_started", "room_ended"]).count(), 2)
+        self.assertEqual(self.client.patch(url, {"timer": "pause"}, format="json").status_code, 400)
+
+    def test_finished_sessions_are_read_only_and_strangers_are_refused(self):
+        self.session.status = MentorshipSession.Status.COMPLETED
+        self.session.save()
+        url = self.room(self.mentee)
+        self.assertEqual(self.client.get(url).status_code, 200)
+        self.assertEqual(self.client.patch(url, {"shared_text": "late"}, format="json").status_code, 409)
+        stranger = User.objects.create_user(email="room-x@example.test", google_sub="room-x", display_name="X", role=User.Role.MENTEE, account_status=User.AccountStatus.APPROVED)
+        self.assertEqual(self.client.get(self.room(stranger)).status_code, 404)
