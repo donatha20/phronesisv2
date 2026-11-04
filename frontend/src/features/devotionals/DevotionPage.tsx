@@ -182,7 +182,7 @@ export function DevotionPage({ csrfToken, onCompleted }: { csrfToken: string; on
   const completed = () => { loadStreak(); onCompleted?.() }
   const today = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone }).format(new Date())
   return <section className="grid gap-5" aria-labelledby="devotion-title">
-    <PageHeader level={1} headingId="devotion-title" title="Daily Devotion" description="Scripture · Reflection · Application" action={<p className="text-sm text-muted">{today}</p>} />
+    <PageHeader level={1} headingId="devotion-title" title="Devotionals" description="Scripture · Reflection · Application" action={<p className="text-sm text-muted">{today}</p>} />
     <Tabs label="Devotion sections" idPrefix="devotion" options={views} value={view} onChange={(next) => { setView(next); setSelected(null); setArchive(false) }} />
     {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">{error}</p>}
     <div {...tabPanelProps('devotion', view)} className="grid gap-4 focus-visible:outline-none">

@@ -26,7 +26,7 @@ export function AccountMenu({ displayName, roleLabel, onSignOut, onProfile, onSe
     {open && <div role="menu" className="account-menu-panel">
       <div className="border-b border-ink/10 px-3 pb-2.5 pt-1"><p className="truncate text-sm font-semibold text-ink">{displayName}</p><p className="text-xs text-muted">{roleLabel}</p></div>
       {onProfile && <button role="menuitem" className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-ink hover:bg-brand-soft" onClick={() => { setOpen(false); onProfile() }}><Icon name="user" className="size-4" />My profile</button>}
-      {onSettings && <button role="menuitem" className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-ink hover:bg-brand-soft" onClick={() => { setOpen(false); onSettings() }}><Icon name="shield" className="size-4" />Settings</button>}
+      {onSettings && <button role="menuitem" className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-ink hover:bg-brand-soft" onClick={() => { setOpen(false); onSettings() }}><Icon name="settings" className="size-4" />Settings</button>}
       {onSignOut && <button role="menuitem" className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-ink hover:bg-brand-soft" onClick={() => { setOpen(false); onSignOut() }}><Icon name="logout" className="size-4" />Sign out</button>}
     </div>}
   </div>

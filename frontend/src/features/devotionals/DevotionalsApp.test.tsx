@@ -85,7 +85,8 @@ describe('daily devotionals', () => {
       return response({ reflection: null })
     }))
     render(<DevotionalsApp user={user} csrfToken="csrf-value" />)
-    fireEvent.click(screen.getAllByRole('button', { name: 'Progress' })[0])
+    fireEvent.click(screen.getByRole('button', { name: 'Devotionals' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'My progress' }))
     expect(await screen.findByText('3')).toBeTruthy()
     expect(screen.getByText('2 days')).toBeTruthy()
     expect(screen.getByText('4 days')).toBeTruthy()
@@ -197,7 +198,7 @@ describe('daily devotionals', () => {
     })
     vi.stubGlobal('fetch', fetchMock)
     render(<DevotionalsApp user={{ ...user, role: 'administrator' }} csrfToken="csrf-value" />)
-    fireEvent.click(await screen.findByRole('button', { name: 'Review submitted content' }))
+    fireEvent.click(await screen.findByRole('button', { name: /Content awaiting review/ }))
     expect(await screen.findByRole('heading', { name: 'Content review' })).toBeTruthy()
     expect(await screen.findByRole('button', { name: /A Curator/ })).toBeTruthy()
     fireEvent.click(await screen.findByRole('button', { name: /A Curator/ }))
@@ -271,14 +272,43 @@ describe('design shell', () => {
   }
 
   it.each([
-    ['mentee', ['Dashboard', 'Devotion', 'Life Spheres', 'Prayer Vault', 'Mentorship', 'Sessions', 'Media Hub', 'Library', 'Progress', 'Notifications', 'Profile', 'Settings']],
-    ['mentor', ['Dashboard', 'Mentees', 'Mentorship', 'Sessions', 'Prayer', 'Devotionals', 'Write Devotions', 'Media Hub', 'Library', 'Reading Progress', 'Notifications', 'Profile', 'Settings']],
-    ['curator', ['Dashboard', 'Curator Studio', 'Devotionals', 'Media Hub', 'Library', 'Prayer', 'Reading Progress', 'Notifications', 'Profile', 'Settings']],
-    ['administrator', ['Dashboard', 'Users & Roles', 'Content Moderation', 'Assignments', 'Mentor Verification', 'Security & Audit', 'Devotionals', 'Media Hub', 'Library', 'Reading Progress', 'Prayer', 'Notifications', 'Profile', 'Settings']],
+    ['mentee', ['Dashboard', 'Devotionals', 'Life Spheres', 'Prayer Vault', 'Mentorship', 'Resources']],
+    ['mentor', ['Dashboard', 'My Mentees', 'Sessions', 'Prayer Vault', 'Devotionals', 'Resources']],
+    ['curator', ['Dashboard', 'Curator Studio', 'Resources', 'Devotionals', 'Prayer Vault']],
+    ['administrator', ['Dashboard', 'Users & Roles', 'Mentor Verification', 'Assignments', 'Content Moderation', 'Security & Audit', 'Member view']],
   ] as const)('shows only the %s destinations in the sidebar', (role, expected) => {
     vi.stubGlobal('fetch', vi.fn(async () => response(emptyPage)))
     render(<DevotionalsApp user={{ ...user, role }} csrfToken="csrf-value" />)
     expect(sidebarLabels()).toEqual(expected)
+  })
+
+  it('lists sub-pages under the open destination and keeps it highlighted', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => response(emptyPage)))
+    render(<DevotionalsApp user={user} csrfToken="csrf-value" />)
+    expect(screen.queryByRole('button', { name: 'Library' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Resources' }))
+    const library = await screen.findByRole('button', { name: 'Library' })
+    expect(screen.getByRole('button', { name: 'Media Hub' }).getAttribute('aria-current')).toBe('page')
+    fireEvent.click(library)
+    expect(library.getAttribute('aria-current')).toBe('page')
+    expect(screen.getByRole('button', { name: 'Resources' }).getAttribute('data-open')).toBe('true')
+  })
+
+  it('folds the administrator member pages under Member view', () => {
+    vi.stubGlobal('fetch', vi.fn(async () => response(emptyPage)))
+    render(<DevotionalsApp user={{ ...user, role: 'administrator' }} csrfToken="csrf-value" />)
+    const toggle = screen.getByRole('button', { name: 'Member view' })
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(toggle)
+    expect(sidebarLabels()).toEqual(['Dashboard', 'Users & Roles', 'Mentor Verification', 'Assignments', 'Content Moderation', 'Security & Audit', 'Member view', 'Devotionals', 'Resources', 'Prayer Vault'])
+  })
+
+  it('asks a curator to schedule a devotional when none is published for today', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => String(input).endsWith('/devotionals/daily/') ? response({}, 404) : response(emptyPage)))
+    render(<DevotionalsApp user={{ ...user, role: 'curator' }} csrfToken="csrf-value" />)
+    expect(await screen.findByText('No devotional is published for today')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Schedule one' }))
+    expect(await screen.findByRole('heading', { name: 'Create devotional draft' })).toBeTruthy()
   })
 
   it('signs out from the account menu', async () => {
@@ -324,7 +354,8 @@ describe('design shell', () => {
     expect(await screen.findByText('Pending approvals')).toBeTruthy()
     expect(screen.queryByRole('heading', { name: 'Security' })).toBeNull()
     expect(screen.queryByText('User roles')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Review accounts' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Pending approvals/ })).toBeTruthy()
+    expect(screen.queryByText('Total users')).toBeNull()
   })
 
   it('shows encryption coverage and the development-key warning to administrators', async () => {

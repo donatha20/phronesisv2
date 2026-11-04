@@ -145,7 +145,7 @@ export function SettingsPage({ csrfToken, onSignOut, onProfileChanged, initialNo
             <span className="block">{text}</span>
             {google.services.includes(service)
               ? <span className="mt-1 inline-flex rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand">Connected</span>
-              : title !== 'Google Meet' && <a className="session-join mt-2 min-h-9 px-3 text-sm" href={connectHref(service)}>Connect {title.replace('Google ', '')}</a>}
+              : title !== 'Google Meet' && <a className="link-secondary mt-2 min-h-9 px-3 text-sm" href={connectHref(service)}>Connect {title.replace('Google ', '')}</a>}
           </SettingRow>)}
         </div>
         {google.services.includes('drive') && <div className="mt-4 border-t border-ink/10 pt-4"><h3 className="mb-2 text-sm font-semibold">Your Phronesis folder in Drive</h3><DriveFiles csrfToken={csrfToken} /></div>}

@@ -29,6 +29,8 @@ describe('mentorship sessions', () => {
     fireEvent.change(screen.getByLabelText('Date and time (East Africa Time)'), { target: { value: '2027-01-20T12:00' } })
     fireEvent.click(screen.getByRole('button', { name: 'Schedule session' }))
     expect(await screen.findByRole('heading', { name: 'Session with Mentor One' })).toBeTruthy()
+    expect(screen.getByRole('textbox', { name: 'Agenda' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('tab', { name: 'Notes' }))
     expect((await screen.findByLabelText('My private notes') as HTMLTextAreaElement).value).toBe('Private journal')
     expect(screen.getByText('Shared by mentor')).toBeTruthy()
     await waitFor(() => expect(calls.some(({ url, init }) => url.endsWith('/sessions/') && init?.method === 'POST')).toBe(true))
@@ -76,6 +78,42 @@ describe('mentorship sessions', () => {
     }))
     render(<SessionApp user={mentee} csrfToken="csrf" initialSessionId="session-1" onInitialSessionOpened={() => undefined} />)
     expect(await screen.findByText('This session is no longer available to your account.')).toBeTruthy()
+  })
+})
+
+describe('session detail layout', () => {
+  it('keeps one main action and moves reschedule and cancel into the menu', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.endsWith('/sessions/participants/')) return response({ results: [participant] })
+      if (url.endsWith('/sessions/session-1/')) return response(session)
+      if (url.endsWith('/notes/')) return response({ private_text: '', my_shared_text: '', shared_notes: [] })
+      if (url.endsWith('/action-items/')) return response([])
+      return response(page([]))
+    }))
+    render(<SessionApp user={mentee} csrfToken="csrf" initialSessionId="session-1" onInitialSessionOpened={() => undefined} />)
+    expect(await screen.findByRole('heading', { name: 'Session with Mentor One' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Open session room' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Cancel session' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Request a different time' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'More session actions' }))
+    expect(screen.getByRole('menuitem', { name: 'Cancel session' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Request reschedule' }))
+    expect(screen.getByRole('heading', { name: 'Request a different time' })).toBeTruthy()
+    expect(screen.queryByRole('menu')).toBeNull()
+  })
+
+  it('opens Settings from the Calendar hint', async () => {
+    const onOpenSettings = vi.fn()
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.endsWith('/sessions/participants/')) return response({ results: [participant] })
+      if (url.includes('range=upcoming')) return response(page([{ ...session, start_at: new Date(Date.now() + 86400000).toISOString(), calendar_sync: 'not_connected' }]))
+      return response(page([]))
+    }))
+    render(<SessionApp user={mentee} csrfToken="csrf" onOpenSettings={onOpenSettings} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'connect Calendar in Settings' }))
+    expect(onOpenSettings).toHaveBeenCalledOnce()
   })
 })
 

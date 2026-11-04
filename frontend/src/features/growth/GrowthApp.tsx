@@ -298,7 +298,7 @@ function AssignmentAdmin({ csrfToken }: { csrfToken: string }) {
 
 export function GrowthApp({ user, csrfToken, onNavigate }: Props) {
   if (user.role === 'mentee') return <section className="grid gap-6" aria-labelledby="growth-title"><MenteeArea csrfToken={csrfToken} onNavigate={onNavigate} /></section>
-  return <section className="grid gap-6" aria-labelledby="growth-title"><PageHeader level={1} headingId="growth-title" eyebrow="Personal development" title="Growth & accountability" description="Set thoughtful goals across five life spheres and review progress with an explicitly assigned mentor." />
+  return <section className="grid gap-6" aria-labelledby="growth-title"><PageHeader level={1} headingId="growth-title" eyebrow="Personal development" title={user.role === 'administrator' ? 'Assignments' : user.role === 'mentor' ? 'My Mentees' : 'Growth & accountability'} description="Set thoughtful goals across five life spheres and review progress with an explicitly assigned mentor." />
     {user.role === 'mentor' && <MentorArea csrfToken={csrfToken} />}{user.role === 'administrator' && <AssignmentAdmin csrfToken={csrfToken} />}{user.role === 'curator' && <Card className="p-6">Growth records are not available for curator accounts.</Card>}
   </section>
 }

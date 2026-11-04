@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ApiError, apiRequest, formatPublicationDate, type Completion, type Devotional, type InAppNotification, type MentorshipSession, type Page, type ReadingProgress } from '../../lib/api'
-import { navigationFor, roleLabels, type Role, type Tab } from '../../lib/navigation'
+import { groupLabels, navItemFor, navigationFor, roleLabels, type Role, type Tab } from '../../lib/navigation'
 import { AccountMenu } from '../../components/AccountMenu'
 import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
@@ -115,7 +115,7 @@ function MenteeDashboard({ user, daily, onRead, onNavigate }: {
           {daily
             ? <><h2 className="mt-1.5 text-xl font-semibold leading-snug">{daily.title}</h2><p className="mt-1 text-sm text-muted">{daily.scripture_reference || 'A moment to reflect on Scripture'}</p></>
             : <><h2 className="mt-1.5 text-xl font-semibold">Make room for the Word</h2><p className="mt-1 text-sm text-muted">Today’s devotional will appear here once it is published.</p></>}
-          <Button className="mt-4 min-h-10 px-4 py-2 text-sm" onClick={onRead} disabled={!daily}>Read Devotion <Icon name="chevron-right" className="ml-1 size-4" /></Button>
+          <Button className="mt-4 min-h-10 px-4 py-2 text-sm" onClick={onRead}>{daily ? 'Read Devotion' : 'Browse past devotions'} <Icon name="chevron-right" className="ml-1 size-4" /></Button>
         </div>
         <div className="mentee-date-tile" aria-hidden="true"><span>{dayTile.weekday}</span><strong>{dayTile.date}</strong></div>
       </article>
@@ -188,11 +188,16 @@ export function DevotionalsApp({ user, csrfToken, onSignOut, onProfileChanged }:
     if (tab === 'progress') void apiRequest<ReadingProgress>('/progress/').then(setProgress).catch((cause) => setError(messageFor(cause)))
   }, [tab])
   const navigation = navigationFor(user.role)
-  const unreadBadge = unreadCount > 99 ? '99+' : String(unreadCount)
-  const sidebarItems: DashboardSidebarItem[] = navigation.map(({ key, label, icon }) => ({ key, label, icon, ...(key === 'notifications' && unreadCount > 0 ? { badge: unreadBadge } : {}) }))
+  // Sub-pages (e.g. Library under Resources) keep their destination highlighted in the phone bar.
+  const activeKey = navItemFor(user.role, tab)?.key ?? tab
+  const sidebarItems: DashboardSidebarItem[] = navigation.map(({ key, label, icon, group, sections }) => ({ key, label, icon, group, children: sections }))
   const mobilePrimaryTabs = navigation.filter((item) => item.mobile)
-  const mobileMoreTabs = navigation.filter((item) => !item.mobile)
-  const isMoreTabCurrent = mobileMoreTabs.some(({ key }) => key === tab)
+  // "More" holds the destinations not in the bar plus every sub-page, which has no other entry on a phone.
+  const mobileMoreTabs = navigation.flatMap((item) => [
+    ...(item.mobile ? [] : [item]),
+    ...(item.sections ?? []).filter((section) => section.key !== item.key).map((section) => ({ key: section.key, label: section.label, icon: item.icon })),
+  ])
+  const isMoreTabCurrent = mobileMoreTabs.some(({ key }) => key === activeKey || key === tab)
   function selectTab(key: Tab) {
     setTab(key); setError(''); setMoreOpen(false); void refreshUnreadCount()
   }
@@ -222,31 +227,31 @@ export function DevotionalsApp({ user, csrfToken, onSignOut, onProfileChanged }:
         : null
   return <PlayerProvider csrfToken={csrfToken}><div className={`dashboard-app has-sidebar ${user.role}-dashboard-app`}>
     <a href="#main-content" className="skip-link">Skip to main content</a>
-    <DashboardSidebar roleLabel={roleLabels[user.role]} activeKey={tab} items={sidebarItems} onNavigate={(key) => selectTab(key as Tab)} />
+    <DashboardSidebar roleLabel={roleLabels[user.role]} activeKey={tab} items={sidebarItems} groupLabels={groupLabels} collapsible={['member']} onNavigate={(key) => selectTab(key as Tab)} />
     <MobileDashboardLayout header={<RoleDashboardHeader user={user} unreadCount={unreadCount} onNotifications={() => selectTab('notifications')} onNavigate={selectTab} onSignOut={onSignOut} />}>
     <PageContainer id="main-content" tabIndex={-1} className="app-content sidebar-dashboard-content pb-4 pt-4 focus:outline-none sm:pb-7 sm:pt-5">
     {pageHeading && <PageHeader level={1} title={pageHeading.title} description={pageHeading.description} className="mb-5" />}
     <nav aria-label="Mobile main navigation" className="dashboard-bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-ink/10 bg-white/95 shadow-[0_-4px_16px_rgba(41,41,41,0.08)] backdrop-blur lg:hidden" onKeyDown={(event) => { if (event.key === 'Escape') setMoreOpen(false) }}>
       <div id="mobile-more-menu" className={`${moreOpen ? 'grid' : 'hidden'} absolute bottom-full left-4 right-4 mb-2 max-h-[60vh] grid-cols-2 gap-1 overflow-y-auto rounded-2xl border border-ink/10 bg-white p-2 shadow-xl`}>
-        {moreOpen && mobileMoreTabs.map(({ key, label, icon }) => <button key={key} aria-label={key === 'notifications' && unreadCount > 0 ? `${label}, ${unreadCount} unread` : label} aria-current={tab === key ? 'page' : undefined} className={`flex min-h-11 items-center gap-2 rounded-xl px-3 text-left text-sm font-medium focus-visible:outline-2 focus-visible:outline-ink ${tab === key ? 'bg-brand text-white' : 'text-muted hover:bg-brand-soft hover:text-brand'}`} onClick={() => selectTab(key)}><Icon name={icon} className="size-4 shrink-0" /><span className="flex-1 truncate">{label}</span>{key === 'notifications' && unreadCount > 0 && <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent-ink">{unreadBadge}</span>}</button>)}
+        {moreOpen && mobileMoreTabs.map(({ key, label, icon }) => <button key={key} aria-current={tab === key || activeKey === key ? 'page' : undefined} className={`flex min-h-11 items-center gap-2 rounded-xl px-3 text-left text-sm font-medium focus-visible:outline-2 focus-visible:outline-ink ${tab === key || activeKey === key ? 'bg-brand text-white' : 'text-muted hover:bg-brand-soft hover:text-brand'}`} onClick={() => selectTab(key)}><Icon name={icon} className="size-4 shrink-0" /><span className="flex-1 truncate">{label}</span></button>)}
       </div>
       <div className={`mx-auto grid max-w-3xl items-stretch gap-1 px-2 pb-1 pt-2 ${mobilePrimaryTabs.length === 3 ? 'grid-cols-4' : 'grid-cols-5'}`}>
-        {mobilePrimaryTabs.map(({ key, label, shortLabel, icon }) => <button key={key} aria-current={tab === key ? 'page' : undefined} title={label} className={`flex min-h-[3.75rem] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-1 text-[0.65rem] font-medium leading-tight transition focus-visible:outline-2 focus-visible:outline-ink ${tab === key ? 'border-brand bg-brand text-white shadow-sm' : 'border-transparent text-muted hover:bg-brand-soft hover:text-brand'}`} onClick={() => selectTab(key)}><Icon name={icon} /><span className="max-w-full truncate">{shortLabel ?? label}</span></button>)}
-        <button aria-label={unreadCount > 0 && mobileMoreTabs.some(({ key }) => key === 'notifications') ? `More, ${unreadCount} unread notifications` : 'More destinations'} aria-current={isMoreTabCurrent ? 'page' : undefined} aria-expanded={moreOpen} aria-controls="mobile-more-menu" className={`flex min-h-[3.75rem] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-1 text-[0.65rem] font-medium leading-tight transition focus-visible:outline-2 focus-visible:outline-ink ${isMoreTabCurrent ? 'border-brand bg-brand text-white' : 'border-transparent text-muted hover:bg-brand-soft hover:text-brand'}`} onClick={() => setMoreOpen((open) => !open)}><Icon name="more" /><span>More</span></button>
+        {mobilePrimaryTabs.map(({ key, label, shortLabel, icon }) => <button key={key} aria-current={activeKey === key ? 'page' : undefined} title={label} className={`flex min-h-[3.75rem] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-1 text-[0.65rem] font-medium leading-tight transition focus-visible:outline-2 focus-visible:outline-ink ${activeKey === key ? 'border-brand bg-brand text-white shadow-sm' : 'border-transparent text-muted hover:bg-brand-soft hover:text-brand'}`} onClick={() => selectTab(key)}><Icon name={icon} /><span className="max-w-full truncate">{shortLabel ?? label}</span></button>)}
+        <button aria-label="More destinations" aria-current={isMoreTabCurrent ? 'page' : undefined} aria-expanded={moreOpen} aria-controls="mobile-more-menu" className={`flex min-h-[3.75rem] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-1 text-[0.65rem] font-medium leading-tight transition focus-visible:outline-2 focus-visible:outline-ink ${isMoreTabCurrent ? 'border-brand bg-brand text-white' : 'border-transparent text-muted hover:bg-brand-soft hover:text-brand'}`} onClick={() => setMoreOpen((open) => !open)}><Icon name="more" /><span>More</span></button>
       </div>
     </nav>
     {error && <p role="alert" className="mb-5 rounded-2xl border border-red-200 bg-red-50 p-4 text-red-900">{error}</p>}
     {tab === 'today' && user.role === 'mentee' && <MenteeDashboard user={user} daily={daily} onRead={() => selectTab('devotion')} onNavigate={selectTab} />}
     {tab === 'today' && user.role === 'mentor' && <MentorDashboard onNavigate={selectTab} onOpenSession={(id) => { setLinkedSessionId(id); selectTab('sessions') }} />}
     {tab === 'today' && user.role === 'administrator' && <AdminDashboard onNavigate={selectTab} />}
-    {tab === 'today' && user.role === 'curator' && <CuratorDashboard onOpenContent={(itemId) => { setLinkedDevotionalId(itemId ?? null); selectTab('manage') }} />}
+    {tab === 'today' && user.role === 'curator' && <CuratorDashboard onNavigate={selectTab} onOpenContent={(itemId) => { setLinkedDevotionalId(itemId ?? null); selectTab('manage') }} />}
     {tab === 'devotion' && <DevotionPage csrfToken={csrfToken} onCompleted={() => void refresh()} />}
     {tab === 'progress' && <section aria-labelledby="progress-title"><h2 id="progress-title" className="sr-only">My reading progress</h2>{!progress ? <Card className="p-7" aria-live="polite">Loading your progress…</Card> : <><div className="grid gap-4 sm:grid-cols-3"><Card className="p-5"><p className="text-sm text-muted">Completed readings</p><p className="mt-2 text-3xl font-semibold">{progress.stats.totalCompletions}</p></Card><Card className="p-5"><p className="text-sm text-muted">Current streak</p><p className="mt-2 text-3xl font-semibold">{progress.stats.currentStreakDays} days</p></Card><Card className="p-5"><p className="text-sm text-muted">Longest streak</p><p className="mt-2 text-3xl font-semibold">{progress.stats.longestStreakDays} days</p></Card></div><p className="mt-4 text-sm text-muted">A current streak continues when you have completed a reading today or yesterday. A missed full day resets it.</p><Card className="mt-5 p-5"><h3 className="text-lg font-semibold">Reading history</h3>{progress.results.length ? <ul className="mt-3 divide-y divide-ink/10">{progress.results.map((entry: Completion) => <li key={entry.id} className="flex flex-wrap justify-between gap-2 py-3"><span>{entry.devotional.title}</span><span className="text-sm text-muted">{formatPublicationDate(entry.devotional.publication_date)}</span></li>)}</ul> : <p className="mt-3 text-muted">Completed readings will appear here.</p>}</Card></>}</section>}
     {tab === 'manage' && (user.role === 'curator' || user.role === 'mentor') && <CuratorStudio csrfToken={csrfToken} initialItemId={linkedDevotionalId} onInitialItemOpened={() => setLinkedDevotionalId(null)} />}
     {tab === 'manage' && user.role === 'administrator' && <AdminContentReview csrfToken={csrfToken} />}
     {tab === 'growth' && user.role !== 'curator' && <GrowthApp user={user} csrfToken={csrfToken} onNavigate={selectTab} />}
     {tab === 'prayers' && <PrayerApp user={user} csrfToken={csrfToken} initialPrayer={linkedPrayer} onInitialPrayerOpened={() => setLinkedPrayer(null)} />}
-    {tab === 'sessions' && (user.role === 'mentee' || user.role === 'mentor') && <SessionApp user={{ id: user.id, role: user.role as 'mentee' | 'mentor' }} csrfToken={csrfToken} initialSessionId={linkedSessionId} onInitialSessionOpened={() => setLinkedSessionId(null)} />}
+    {tab === 'sessions' && (user.role === 'mentee' || user.role === 'mentor') && <SessionApp user={{ id: user.id, role: user.role as 'mentee' | 'mentor' }} csrfToken={csrfToken} initialSessionId={linkedSessionId} onInitialSessionOpened={() => setLinkedSessionId(null)} onOpenSettings={() => selectTab('settings')} />}
     {tab === 'security' && user.role === 'administrator' && <SecurityPage />}
     {tab === 'media' && <MediaHubPage role={user.role} csrfToken={csrfToken} />}
     {tab === 'library' && <LibraryPage role={user.role} csrfToken={csrfToken} />}

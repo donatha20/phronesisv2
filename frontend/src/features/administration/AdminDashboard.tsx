@@ -3,7 +3,7 @@ import { apiRequest } from '../../lib/api'
 import { Card } from '../../components/Card'
 import { EmptyState } from '../../components/EmptyState'
 import { PageHeader } from '../../components/PageHeader'
-import { SectionCard, TextAction } from '../../components/SectionCard'
+import { SectionCard } from '../../components/SectionCard'
 import { StatTile } from '../../components/StatTile'
 
 type Role = 'mentee' | 'mentor' | 'curator' | 'administrator'
@@ -12,7 +12,7 @@ type EncryptionStatus = { algorithm: string; active_key_id: string; key_ids: str
 type Overview = { members_by_role: Record<Role, number>; accounts_by_status: Record<string, number>; pending_approvals: number; content_awaiting_review: number; active_mentor_assignments: number; recent_actions: Audit[] }
 const roles: Role[] = ['mentee', 'mentor', 'curator', 'administrator']
 
-export function AdminDashboard({ onNavigate }: { onNavigate: (key: 'manage' | 'administration') => void }) {
+export function AdminDashboard({ onNavigate }: { onNavigate: (key: 'manage' | 'administration' | 'growth') => void }) {
   const [overview, setOverview] = useState<Overview | null>(null)
   const [encryption, setEncryption] = useState<EncryptionStatus | null>(null)
   const [error, setError] = useState('')
@@ -28,18 +28,14 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (key: 'manage' | 'a
     return () => { active = false }
   }, [])
 
-  const totalUsers = overview ? Object.values(overview.accounts_by_status).reduce((sum, count) => sum + count, 0) : 0
   return <section className="grid gap-5" aria-labelledby="admin-dashboard-title">
     <PageHeader level={1} headingId="admin-dashboard-title" eyebrow="Platform governance" title="System Overview" description="A clear view of membership, reviews, assignments, and recent platform activity." />
     {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">{error}</p>}
     {loading && !overview ? <Card className="p-6" aria-live="polite">Loading system overview…</Card> : overview && <>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatTile icon="users" label="Total users" value={totalUsers} />
-        <StatTile icon="shield" label="Pending approvals" value={overview.pending_approvals}
-          action={overview.pending_approvals > 0 ? <p className="mt-2"><TextAction onClick={() => onNavigate('administration')}>Review accounts</TextAction></p> : undefined} />
-        <StatTile icon="check" label="Content awaiting review" value={overview.content_awaiting_review}
-          action={overview.content_awaiting_review > 0 ? <p className="mt-2"><TextAction onClick={() => onNavigate('manage')}>Review submitted content</TextAction></p> : undefined} />
-        <StatTile icon="link" label="Active mentor assignments" value={overview.active_mentor_assignments} />
+      <div className="grid gap-3 sm:grid-cols-3">
+        <StatTile icon="shield" label="Pending approvals" value={overview.pending_approvals} hint={overview.pending_approvals ? 'Review accounts' : 'No one is waiting'} onClick={() => onNavigate('administration')} />
+        <StatTile icon="check" label="Content awaiting review" value={overview.content_awaiting_review} hint={overview.content_awaiting_review ? 'Review submitted content' : 'Nothing to review'} onClick={() => onNavigate('manage')} />
+        <StatTile icon="link" label="Active mentor assignments" value={overview.active_mentor_assignments} onClick={() => onNavigate('growth')} />
       </div>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(18rem,.8fr)]">
         <SectionCard title="Recent Activity" description="Latest governance actions recorded by the platform.">
