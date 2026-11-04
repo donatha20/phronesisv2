@@ -201,11 +201,11 @@ function SessionDetail({ session, user, csrfToken, busy, onAction, onRefresh, on
       const [detail, notes, actionPage, goalPage] = await Promise.all([
         apiRequest<MentorshipSession>(`/sessions/${session.id}/`),
         apiRequest<{ private_text: string; my_shared_text: string; shared_notes: MentorshipSession['shared_notes'] }>(`/sessions/${session.id}/notes/`),
-        apiRequest<Page<SessionActionItem>>(`/sessions/${session.id}/action-items/`),
+        apiRequest<SessionActionItem[] | Page<SessionActionItem>>(`/sessions/${session.id}/action-items/`),
         user.role === 'mentee' ? apiRequest<Page<{ id: string; title: string }>>('/growth/goals/') : apiRequest<Page<{ id: string; title: string }>>(`/growth/mentor/mentees/${session.mentee_id}/goals/`),
       ])
       setAgenda(detail.agenda ?? ''); setPrivateText(notes.private_text); setSharedText(notes.my_shared_text)
-      setItems(actionPage.results); setGoals(goalPage.results)
+      setItems(Array.isArray(actionPage) ? actionPage : actionPage.results ?? []); setGoals(goalPage.results ?? [])
     } catch (cause) { onError(errorMessage(cause)) }
   }, [session.id, session.mentee_id, session.mentee_name, session.mentor_name, user.role, onError])
   useEffect(() => { void loadDetail() }, [loadDetail])
