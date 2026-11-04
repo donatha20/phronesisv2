@@ -7,6 +7,7 @@ import { Icon, type IconName } from '../../components/Icon'
 import { PageHeader } from '../../components/PageHeader'
 
 type Props = {
+  csrfToken: string
   onOpen: (notification: InAppNotification) => void
   onUnreadCount: (count: number) => void
 }
@@ -26,7 +27,7 @@ function groupOf(item: InAppNotification): Exclude<Group, 'all'> {
 }
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Dar_es_Salaam' })
 
-export function NotificationInbox({ onOpen, onUnreadCount }: Props) {
+export function NotificationInbox({ csrfToken, onOpen, onUnreadCount }: Props) {
   const [items, setItems] = useState<InAppNotification[]>([])
   const [nextPage, setNextPage] = useState<string | null>(null)
   const [group, setGroup] = useState<Group>('all')
@@ -52,7 +53,7 @@ export function NotificationInbox({ onOpen, onUnreadCount }: Props) {
     if (item.is_read) return item
     setBusy(true); setError('')
     try {
-      const updated = await apiRequest<InAppNotification>(`/notifications/${item.id}/read/`, { method: 'PATCH' })
+      const updated = await apiRequest<InAppNotification>(`/notifications/${item.id}/read/`, { method: 'PATCH' }, csrfToken)
       setItems((current) => current.map((entry) => entry.id === updated.id ? updated : entry))
       const count = await apiRequest<{ unread_count: number }>('/notifications/unread-count/')
       onUnreadCount(count.unread_count)
@@ -69,7 +70,7 @@ export function NotificationInbox({ onOpen, onUnreadCount }: Props) {
   async function markAllRead() {
     setBusy(true); setError('')
     try {
-      const result = await apiRequest<{ unread_count: number }>('/notifications/read-all/', { method: 'POST' })
+      const result = await apiRequest<{ unread_count: number }>('/notifications/read-all/', { method: 'POST' }, csrfToken)
       const readAt = new Date().toISOString()
       setItems((current) => current.map((item) => item.is_read ? item : { ...item, is_read: true, read_at: readAt }))
       onUnreadCount(result.unread_count)

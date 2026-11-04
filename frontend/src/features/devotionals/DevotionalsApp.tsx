@@ -252,7 +252,7 @@ export function DevotionalsApp({ user, csrfToken, onSignOut, onProfileChanged }:
     {tab === 'library' && <LibraryPage role={user.role} csrfToken={csrfToken} />}
     {tab === 'profile' && <ProfilePage csrfToken={csrfToken} onNavigate={selectTab} onProfileChanged={onProfileChanged} />}
     {tab === 'settings' && <SettingsPage csrfToken={csrfToken} onSignOut={onSignOut} onProfileChanged={onProfileChanged} initialNotice={integrationNotice} />}
-    {tab === 'notifications' && <NotificationInbox onOpen={openNotification} onUnreadCount={setUnreadCount} />}
+    {tab === 'notifications' && <NotificationInbox csrfToken={csrfToken} onOpen={openNotification} onUnreadCount={setUnreadCount} />}
     {tab === 'administration' && user.role === 'administrator' && <AdminGovernance csrfToken={csrfToken} />}
     {tab === 'mentorship' && user.role === 'mentee' && <MenteeMentorship csrfToken={csrfToken} onNavigate={selectTab} />}
     {tab === 'mentorship' && user.role === 'mentor' && <MentorMentorship csrfToken={csrfToken} />}
