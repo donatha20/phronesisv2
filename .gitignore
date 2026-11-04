@@ -19,6 +19,8 @@ npm-debug.log*
 .env.*
 !.env.example
 staticfiles/
-media/
+# Uploaded media roots only (not the media app source folders).
+/media/
+/backend/media/
 .DS_Store
 Thumbs.db
