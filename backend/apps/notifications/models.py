@@ -16,6 +16,7 @@ class Notification(models.Model):
         GROWTH_SIGNOFF = "growth_signoff", "Growth sign-off"
         PRAYER_MENTOR_SHARED = "prayer_mentor_shared", "Prayer shared with mentor"
         PRAYER_SUPPORT = "prayer_support", "Prayer support"
+        PRAYER_ENCOURAGEMENT = "prayer_encouragement", "Prayer encouragement"
         CONTENT_APPROVED = "content_approved", "Content approved"
         CONTENT_RETURNED = "content_returned", "Content returned"
         CONTENT_PUBLISHED = "content_published", "Content published"

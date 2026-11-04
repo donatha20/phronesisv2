@@ -14,9 +14,11 @@ from apps.growth.models import MentorAssignment
 from apps.notifications.models import Notification
 from apps.notifications.services import create_notification, invalidate_notifications
 
-from .models import PrayerAuditEvent, PrayerRequest, PrayerSupport
+from .models import PrayerAuditEvent, PrayerEncouragement, PrayerRequest, PrayerSupport
 from .permissions import IsCommunityPrayerMember, IsMentor
 from .serializers import (
+    EncouragementInputSerializer,
+    EncouragementSerializer,
     AnswerPrayerSerializer,
     AssignedMentorPrayerSerializer,
     CommunityPrayerSerializer,
@@ -67,7 +69,7 @@ class PrayerListCreateView(NoStoreResponseMixin, generics.ListCreateAPIView):
 
     def get_queryset(self):
         return apply_filters(
-            PrayerRequest.objects.filter(owner=self.request.user).select_related("owner"),
+            PrayerRequest.objects.filter(owner=self.request.user).select_related("owner").annotate(support_count=Count("community_support", distinct=True)),
             self.request,
             allow_visibility=True,
         )
@@ -116,7 +118,7 @@ class PrayerDetailView(NoStoreResponseMixin, APIView):
         if serializer_class is CommunityPrayerSerializer:
             row = community_prayers(request).filter(pk=prayer.pk).first()
             return Response(serializer_class(row).data)
-        return Response(serializer_class(prayer).data)
+        return Response(serializer_class(prayer, context={"request": request}).data)
 
     @transaction.atomic
     def patch(self, request, prayer_id):
@@ -188,20 +190,64 @@ class ArchivePrayerView(NoStoreResponseMixin, APIView):
         return Response(PrayerOwnerSerializer(prayer).data)
 
 
+def mentor_visible_prayers(mentor):
+    """Mentor-only requests from the mentor's currently assigned, approved mentees."""
+    return PrayerRequest.objects.filter(
+        owner_id__in=assigned_mentee_ids(mentor),
+        visibility=PrayerRequest.Visibility.MENTOR_ONLY,
+        status__in=(PrayerRequest.Status.ACTIVE, PrayerRequest.Status.ANSWERED),
+        owner__account_status="approved",
+        owner__is_active=True,
+    ).select_related("owner")
+
+
 class MentorPrayerListView(NoStoreResponseMixin, generics.ListAPIView):
     permission_classes = [IsMentor]
     serializer_class = AssignedMentorPrayerSerializer
     pagination_class = PrayerPagination
 
     def get_queryset(self):
-        queryset = PrayerRequest.objects.filter(
-            owner_id__in=assigned_mentee_ids(self.request.user),
-            visibility=PrayerRequest.Visibility.MENTOR_ONLY,
-            status__in=(PrayerRequest.Status.ACTIVE, PrayerRequest.Status.ANSWERED),
-            owner__account_status="approved",
-            owner__is_active=True,
-        ).select_related("owner")
-        return apply_filters(queryset, self.request, allow_visibility=False)
+        return apply_filters(mentor_visible_prayers(self.request.user), self.request, allow_visibility=False)
+
+
+class MentorPrayerSupportView(NoStoreResponseMixin, APIView):
+    """'Praying with you' from the assigned mentor on a mentor-only request (FR-5.3)."""
+
+    permission_classes = [IsMentor]
+
+    @transaction.atomic
+    def post(self, request, prayer_id):
+        prayer = get_object_or_404(mentor_visible_prayers(request.user).filter(status=PrayerRequest.Status.ACTIVE), pk=prayer_id)
+        support, created = PrayerSupport.objects.get_or_create(prayer=prayer, user=request.user)
+        if created:
+            event = audit(prayer, request.user, PrayerAuditEvent.Action.PRAYED)
+            create_notification(recipient=prayer.owner, kind=Notification.Kind.PRAYER_SUPPORT, target_id=prayer.pk,
+                                event_key=f"prayer-event:{event.pk}:{support.pk}", actor=request.user)
+        return Response(PrayerSupportSerializer({"support_count": PrayerSupport.objects.filter(prayer=prayer).count(), "has_prayed": True}).data)
+
+    @transaction.atomic
+    def delete(self, request, prayer_id):
+        prayer = get_object_or_404(mentor_visible_prayers(request.user), pk=prayer_id)
+        if PrayerSupport.objects.filter(prayer=prayer, user=request.user).delete()[0]:
+            audit(prayer, request.user, PrayerAuditEvent.Action.STOPPED_PRAYING)
+        return Response(PrayerSupportSerializer({"support_count": PrayerSupport.objects.filter(prayer=prayer).count(), "has_prayed": False}).data)
+
+
+class MentorEncouragementView(NoStoreResponseMixin, APIView):
+    """A confidential encouragement from the assigned mentor (UC-MR04). The note text never enters notifications."""
+
+    permission_classes = [IsMentor]
+
+    @transaction.atomic
+    def post(self, request, prayer_id):
+        prayer = get_object_or_404(mentor_visible_prayers(request.user), pk=prayer_id)
+        serializer = EncouragementInputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        note = PrayerEncouragement.objects.create(prayer=prayer, author=request.user, text=serializer.validated_data["text"])
+        audit(prayer, request.user, PrayerAuditEvent.Action.ENCOURAGED)
+        create_notification(recipient=prayer.owner, kind=Notification.Kind.PRAYER_ENCOURAGEMENT, target_id=prayer.pk,
+                            event_key=f"prayer-encouragement:{note.pk}", actor=request.user)
+        return Response(EncouragementSerializer(note).data, status=status.HTTP_201_CREATED)
 
 
 class CommunityPrayerListView(NoStoreResponseMixin, generics.ListAPIView):

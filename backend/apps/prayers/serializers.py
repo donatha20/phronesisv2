@@ -2,7 +2,7 @@ from rest_framework import serializers
 
 from apps.accounts.models import User
 
-from .models import PrayerRequest
+from .models import PrayerEncouragement, PrayerRequest
 
 
 class PrayerWriteSerializer(serializers.ModelSerializer):
@@ -40,7 +40,7 @@ class PrayerWriteSerializer(serializers.ModelSerializer):
         return value
 
 
-class PrayerOwnerSerializer(serializers.ModelSerializer):
+class PrayerBaseSerializer(serializers.ModelSerializer):
     class Meta:
         model = PrayerRequest
         fields = (
@@ -49,19 +49,66 @@ class PrayerOwnerSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
-class AssignedMentorPrayerSerializer(PrayerOwnerSerializer):
+class EncouragementSerializer(serializers.ModelSerializer):
+    author_name = serializers.CharField(source="author.display_name", read_only=True)
+
+    class Meta:
+        model = PrayerEncouragement
+        fields = ("id", "author_name", "text", "created_at")
+        read_only_fields = fields
+
+
+def support_count_for(prayer):
+    count = getattr(prayer, "support_count", None)
+    return count if count is not None else prayer.community_support.count()
+
+
+class PrayerOwnerSerializer(PrayerBaseSerializer):
+    """The owner's view: every encouragement on their request and how many people are praying."""
+
+    support_count = serializers.SerializerMethodField()
+    encouragements = serializers.SerializerMethodField()
+
+    class Meta(PrayerBaseSerializer.Meta):
+        fields = PrayerBaseSerializer.Meta.fields + ("support_count", "encouragements")
+
+    def get_support_count(self, prayer):
+        return support_count_for(prayer)
+
+    def get_encouragements(self, prayer):
+        return EncouragementSerializer(prayer.encouragements.select_related("author"), many=True).data
+
+
+class AssignedMentorPrayerSerializer(PrayerBaseSerializer):
+    """An assigned mentor's view: only the encouragements they wrote themselves."""
+
     mentee_name = serializers.CharField(source="owner.display_name", read_only=True)
+    support_count = serializers.SerializerMethodField()
+    has_prayed = serializers.SerializerMethodField()
+    encouragements = serializers.SerializerMethodField()
 
-    class Meta(PrayerOwnerSerializer.Meta):
-        fields = PrayerOwnerSerializer.Meta.fields + ("mentee_name",)
+    class Meta(PrayerBaseSerializer.Meta):
+        fields = PrayerBaseSerializer.Meta.fields + ("mentee_name", "support_count", "has_prayed", "encouragements")
+
+    def viewer(self):
+        return self.context["request"].user
+
+    def get_support_count(self, prayer):
+        return support_count_for(prayer)
+
+    def get_has_prayed(self, prayer):
+        return prayer.community_support.filter(user=self.viewer()).exists()
+
+    def get_encouragements(self, prayer):
+        return EncouragementSerializer(prayer.encouragements.filter(author=self.viewer()).select_related("author"), many=True).data
 
 
-class CommunityPrayerSerializer(PrayerOwnerSerializer):
+class CommunityPrayerSerializer(PrayerBaseSerializer):
     support_count = serializers.IntegerField(read_only=True)
     has_prayed = serializers.BooleanField(read_only=True)
 
-    class Meta(PrayerOwnerSerializer.Meta):
-        fields = PrayerOwnerSerializer.Meta.fields + ("support_count", "has_prayed")
+    class Meta(PrayerBaseSerializer.Meta):
+        fields = PrayerBaseSerializer.Meta.fields + ("support_count", "has_prayed")
 
 
 class AnswerPrayerSerializer(serializers.Serializer):
@@ -71,3 +118,7 @@ class AnswerPrayerSerializer(serializers.Serializer):
 class PrayerSupportSerializer(serializers.Serializer):
     support_count = serializers.IntegerField()
     has_prayed = serializers.BooleanField()
+
+
+class EncouragementInputSerializer(serializers.Serializer):
+    text = serializers.CharField(max_length=2000, trim_whitespace=True, allow_blank=False)

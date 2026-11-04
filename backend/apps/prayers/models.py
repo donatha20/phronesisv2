@@ -76,6 +76,7 @@ class PrayerAuditEvent(models.Model):
         ARCHIVED = "archived", "Archived"
         PRAYED = "prayed", "Community support added"
         STOPPED_PRAYING = "stopped_praying", "Community support removed"
+        ENCOURAGED = "encouraged", "Mentor encouragement added"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     prayer = models.ForeignKey(PrayerRequest, on_delete=models.PROTECT, related_name="audit_events")
@@ -86,3 +87,17 @@ class PrayerAuditEvent(models.Model):
     class Meta:
         ordering = ["-created_at"]
         indexes = [models.Index(fields=["prayer", "created_at"], name="prayer_audit_date_idx")]
+
+
+class PrayerEncouragement(models.Model):
+    """A confidential note from an assigned mentor on a mentor-only request. Visible to the owner and its author only."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    prayer = models.ForeignKey(PrayerRequest, on_delete=models.CASCADE, related_name="encouragements")
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="prayer_encouragements")
+    text = models.TextField(max_length=2000)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+        indexes = [models.Index(fields=["prayer", "created_at"], name="prayer_encourage_date_idx")]

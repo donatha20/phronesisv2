@@ -83,3 +83,68 @@ class PrayerPrivacyTests(APITestCase):
         pending = User.objects.create_user(email="pending@example.test", google_sub="sub-pending")
         self.as_user(pending)
         self.assertEqual(self.client.get("/api/v1/prayers/").status_code, 403)
+
+
+class MentorIntercessionTests(APITestCase):
+    setUp = PrayerPrivacyTests.setUp
+    user = PrayerPrivacyTests.user
+    create_prayer = PrayerPrivacyTests.create_prayer
+    as_user = PrayerPrivacyTests.as_user
+
+    def encourage(self, prayer, text="Standing with you in this."):
+        return self.client.post(f"/api/v1/prayers/mentor/{prayer.pk}/encouragements/", {"text": text}, format="json")
+
+    def test_assigned_mentor_encourages_and_owner_alone_reads_it(self):
+        from apps.notifications.models import Notification
+        prayer = self.create_prayer("mentor_only")
+        self.as_user(self.mentor)
+        created = self.encourage(prayer)
+        self.assertEqual(created.status_code, 201)
+        self.assertEqual(self.client.get("/api/v1/prayers/mentor/").data["results"][0]["encouragements"][0]["text"], "Standing with you in this.")
+        notice = Notification.objects.get(recipient=self.mentee, kind=Notification.Kind.PRAYER_ENCOURAGEMENT)
+        self.assertNotIn("Standing", notice.message)
+        self.as_user(self.mentee)
+        own = self.client.get(f"/api/v1/prayers/{prayer.pk}/").data
+        self.assertEqual([item["author_name"] for item in own["encouragements"]], ["mentor"])
+        self.assertEqual(self.client.get("/api/v1/prayers/").data["results"][0]["encouragements"][0]["text"], "Standing with you in this.")
+        self.assertTrue(PrayerAuditEvent.objects.filter(prayer=prayer, action=PrayerAuditEvent.Action.ENCOURAGED).exists())
+
+    def test_encouragement_requires_assignment_and_mentor_only_visibility(self):
+        other_mentor = self.user("othermentor", "mentor")
+        mentor_only = self.create_prayer("mentor_only")
+        private = self.create_prayer("private")
+        community = self.create_prayer("community")
+        self.as_user(other_mentor)
+        self.assertEqual(self.encourage(mentor_only).status_code, 404)
+        self.as_user(self.mentor)
+        self.assertEqual(self.encourage(private).status_code, 404)
+        self.assertEqual(self.encourage(community).status_code, 404)
+        self.assertEqual(self.encourage(mentor_only, text="   ").status_code, 400)
+        self.as_user(self.mentee)
+        self.assertEqual(self.client.post(f"/api/v1/prayers/mentor/{mentor_only.pk}/encouragements/", {"text": "x"}, format="json").status_code, 403)
+
+    def test_community_viewers_never_receive_encouragements(self):
+        prayer = self.create_prayer("mentor_only")
+        self.as_user(self.mentor)
+        self.encourage(prayer)
+        prayer.visibility = "community"
+        prayer.save()
+        self.as_user(self.other_mentee)
+        row = self.client.get("/api/v1/prayers/community/").data["results"][0]
+        self.assertNotIn("encouragements", row)
+        self.assertNotIn("encouragements", self.client.get(f"/api/v1/prayers/{prayer.pk}/").data)
+
+    def test_mentor_prays_with_mentee_and_revocation_closes_access(self):
+        prayer = self.create_prayer("mentor_only")
+        self.as_user(self.mentor)
+        prayed = self.client.post(f"/api/v1/prayers/mentor/{prayer.pk}/pray/")
+        self.assertEqual(prayed.data, {"support_count": 1, "has_prayed": True})
+        self.assertTrue(self.client.get("/api/v1/prayers/mentor/").data["results"][0]["has_prayed"])
+        self.as_user(self.mentee)
+        self.assertEqual(self.client.get("/api/v1/prayers/").data["results"][0]["support_count"], 1)
+        self.as_user(self.mentor)
+        self.assertEqual(self.client.delete(f"/api/v1/prayers/mentor/{prayer.pk}/pray/").data["has_prayed"], False)
+        self.assignment.status = MentorAssignment.Status.REVOKED
+        self.assignment.save()
+        self.assertEqual(self.client.post(f"/api/v1/prayers/mentor/{prayer.pk}/pray/").status_code, 404)
+        self.assertEqual(self.encourage(prayer).status_code, 404)
