@@ -107,6 +107,10 @@ Sign-in still requests only `openid email profile`. Calendar (`calendar.events`)
 
 Calendar events created for sessions contain only a generic title ("Phronesis mentorship session"), a fixed description pointing back to Phronesis, the time, a reminder and, for in-person sessions, the location. Agendas, notes, prayer text and Scripture focus stay in Phronesis. The other participant's email is shared with Google as the single attendee so Google can send the invitation; guests cannot invite others. Calendar actions run only for the two assignment participants and only with the organiser's own connection.
 
+## Google Drive (Stage 18)
+
+Drive access uses `drive.file`, which limits Phronesis to files it created or the member explicitly picked. Exports go only to the exporting member's own Drive; a session export includes the exporter's private note and never the other participant's. Deletion is restricted to the member's Phronesis folder. Uploads are limited to document and image types up to 10 MB and pass straight to Drive; Phronesis does not store them.
+
 ## Not implemented
 
 Ingress rate limiting and automated security monitoring remain deployment work. No live sign-in success is claimed until valid Google/email delivery configuration is supplied and a deployment-level flow is verified.

@@ -17,6 +17,7 @@ class GoogleConnection(models.Model):
     refresh_token = EncryptedTextField()
     access_token = EncryptedTextField(blank=True)
     access_token_expires_at = models.DateTimeField(null=True, blank=True)
+    drive_folder_id = models.CharField(max_length=255, blank=True)
     connected_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

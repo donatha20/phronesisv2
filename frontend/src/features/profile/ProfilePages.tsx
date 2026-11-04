@@ -9,6 +9,7 @@ import { Icon, type IconName } from '../../components/Icon'
 import { PageHeader } from '../../components/PageHeader'
 import { SectionCard } from '../../components/SectionCard'
 import { StatTile } from '../../components/StatTile'
+import { DriveFiles } from '../integrations/Drive'
 
 export type Profile = { id: string; email: string; display_name: string; role: Role; date_joined: string; google_linked: boolean; has_password: boolean }
 type Journey = {
@@ -147,7 +148,7 @@ export function SettingsPage({ csrfToken, onSignOut, onProfileChanged, initialNo
               : title !== 'Google Meet' && <a className="session-join mt-2 min-h-9 px-3 text-sm" href={connectHref(service)}>Connect {title.replace('Google ', '')}</a>}
           </SettingRow>)}
         </div>
-        <p className="mt-3 text-xs text-muted">Features that use these connections arrive in upcoming updates.</p>
+        {google.services.includes('drive') && <div className="mt-4 border-t border-ink/10 pt-4"><h3 className="mb-2 text-sm font-semibold">Your Phronesis folder in Drive</h3><DriveFiles csrfToken={csrfToken} /></div>}
         {google.connected && <Button variant="secondary" className="mt-3 min-h-9 px-3 py-1.5 text-sm" disabled={busy} onClick={() => void disconnectGoogle()}>Disconnect Google</Button>}
       </>}
     </SectionCard>

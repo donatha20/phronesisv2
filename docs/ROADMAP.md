@@ -132,13 +132,15 @@ SRS: FR-4.2, FR-4.3, UC-GW02, UC-GW03, UC-MR03
 
 Built and tested 2026-11-04 on `stage-17-calendar-meet` with the Calendar API simulated. A live invite and Meet link still need the owner's Google Cloud setup from Stage 16.
 
-### ⬜ Stage 18 — Drive exports and picker
+### ✅ Stage 18 — Drive exports and picker
 SRS: FR-3.4, FR-4.5, FR-7.3, FR-7.4, UC-GW01, UC-MR02
 - Export a 5 Life Spheres growth plan and session minutes as formatted documents to Drive.
 - Pick Drive files with the Google Picker (D5); create folders and upload study notes, with delete confirmation.
 - Exports are recorded in the audit log.
 
 **Done when:** a mentee exports their growth plan and a mentor exports session minutes, and both appear in their Drive.
+
+Built and tested 2026-11-04 with the Drive API simulated. The Google Picker for choosing existing Drive files moves to Stage 19, where the Library uses it.
 
 ## Phase D — Content
 

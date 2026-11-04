@@ -8,6 +8,7 @@ import { Icon, type IconName } from '../../components/Icon'
 import { PageHeader } from '../../components/PageHeader'
 import { SectionCard } from '../../components/SectionCard'
 import { StatTile } from '../../components/StatTile'
+import { ExportToDriveButton } from '../integrations/Drive'
 
 type Role = 'mentee' | 'mentor' | 'curator' | 'administrator'
 type Props = { user: { id: string; display_name: string; role: Role }; csrfToken: string; onNavigate?: (tab: 'mentorship' | 'sessions') => void }
@@ -209,6 +210,7 @@ function MenteeArea({ csrfToken, onNavigate }: { csrfToken: string; onNavigate?:
         </button></li> })}</ul>
         : <EmptyState icon={current.icon} title="No goals here yet" message="Create a goal for this sphere when you are ready." action={<Button onClick={() => setCreating(true)}>New goal</Button>} />}
     </> : <>
+      <ExportToDriveButton path="/integrations/google/drive/export/growth-plan/" csrfToken={csrfToken} label="Export growth plan to Drive" />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatTile icon="layers" label="All goals" value={overview?.total_goals ?? 0} />
         <StatTile icon="activity" label="Active" value={overview?.active_goals ?? 0} />
