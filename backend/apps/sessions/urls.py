@@ -1,6 +1,7 @@
 from django.urls import path
 
 from .views import (
+    InstantMeetView,
     SessionActionItemCompleteView,
     SessionActionItemDetailView,
     SessionActionItemListCreateView,
@@ -16,6 +17,7 @@ from .views import (
 
 urlpatterns = [
     path("sessions/", SessionListCreateView.as_view(), name="session-list-create"),
+    path("sessions/instant-meet/", InstantMeetView.as_view(), name="session-instant-meet"),
     path("sessions/participants/", SessionParticipantListView.as_view(), name="session-participants"),
     path("sessions/<uuid:session_id>/", SessionDetailView.as_view(), name="session-detail"),
     path("sessions/<uuid:session_id>/agenda/", SessionAgendaView.as_view(), name="session-agenda"),

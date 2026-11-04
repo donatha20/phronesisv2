@@ -29,6 +29,10 @@ class MentorshipSession(models.Model):
     location = models.CharField(max_length=500, blank=True)
     meeting_link = models.URLField(max_length=2000, blank=True)
     scripture_focus = models.CharField(max_length=255, blank=True)
+    # Google Calendar mirror (Stage 17): the event, whose calendar holds it, and the last sync outcome.
+    calendar_event_id = models.CharField(max_length=1024, blank=True)
+    calendar_owner = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="calendar_hosted_sessions")
+    calendar_sync = models.CharField(max_length=16, blank=True, choices=[("synced", "On Google Calendar"), ("not_connected", "No Calendar connected"), ("failed", "Calendar update failed")])
     agenda = models.TextField(max_length=10000, blank=True)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.SCHEDULED)
     proposed_start_at = models.DateTimeField(null=True, blank=True)

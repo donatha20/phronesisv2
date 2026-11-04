@@ -111,7 +111,7 @@ export type InAppNotification = {
   is_read: boolean
 }
 export type MentorshipSession = {
-  id: string; start_at: string; duration_minutes: number; format: 'in_person' | 'online' | 'phone'; location: string; meeting_link: string; scripture_focus?: string; status: 'scheduled' | 'reschedule_pending' | 'cancelled' | 'completed'; other_participant_id: string; other_participant_name: string; mentor_id?: string; mentor_name?: string; mentee_id?: string; mentee_name?: string; agenda?: string; shared_notes?: SessionSharedNote[]; my_private_note?: string; proposed_start_at?: string | null; proposed_duration_minutes?: number | null; proposed_format?: 'in_person' | 'online' | 'phone' | ''; proposed_location?: string; proposed_meeting_link?: string; proposed_by_id?: string | null; completed_at?: string | null
+  id: string; start_at: string; duration_minutes: number; format: 'in_person' | 'online' | 'phone'; location: string; meeting_link: string; scripture_focus?: string; calendar_sync?: '' | 'synced' | 'not_connected' | 'failed'; status: 'scheduled' | 'reschedule_pending' | 'cancelled' | 'completed'; other_participant_id: string; other_participant_name: string; mentor_id?: string; mentor_name?: string; mentee_id?: string; mentee_name?: string; agenda?: string; shared_notes?: SessionSharedNote[]; my_private_note?: string; proposed_start_at?: string | null; proposed_duration_minutes?: number | null; proposed_format?: 'in_person' | 'online' | 'phone' | ''; proposed_location?: string; proposed_meeting_link?: string; proposed_by_id?: string | null; completed_at?: string | null
 }
 
 export type AvailabilitySlot = { weekday: number; start_time: string; end_time: string }

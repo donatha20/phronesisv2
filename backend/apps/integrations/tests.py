@@ -156,3 +156,117 @@ class UnconfiguredIntegrationTests(TestCase):
         client.force_login(user)
         self.assertFalse(client.get("/api/v1/integrations/google/").json()["available"])
         self.assertIn("integration_error=configuration_missing", client.get("/api/v1/integrations/google/connect/?service=calendar")["Location"])
+
+
+class CalendarSyncTests(TestCase):
+    def setUp(self):
+        from apps.growth.models import MentorAssignment
+
+        self.mentor = User.objects.create_user(email="mentor@example.org", google_sub="sub-mentor", display_name="Mentor", role="mentor", account_status="approved")
+        self.mentee = User.objects.create_user(email="mentee@example.org", google_sub="sub-mentee", display_name="Mentee", role="mentee", account_status="approved")
+        self.assignment = MentorAssignment.objects.create(mentor=self.mentor, mentee=self.mentee)
+        self.client = APIClient()
+        self.client.force_login(self.mentee)
+
+    def connect(self, user):
+        GoogleConnection.objects.create(user=user, google_sub=user.google_sub, google_email=user.email, scopes=[google.SERVICES["calendar"]],
+                                        refresh_token="r", access_token=f"token-{user.pk}", access_token_expires_at=timezone.now() + timedelta(hours=1))
+
+    def book(self, calls, **overrides):
+        payload = {"other_participant_id": str(self.mentor.pk), "start_at": (timezone.now() + timedelta(days=2)).isoformat(), "duration_minutes": 60, "format": "online"}
+        payload.update(overrides)
+        with patch("apps.integrations.calendar.requests.request", side_effect=calls) as request, self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post("/api/v1/sessions/", payload, format="json")
+        return response, request
+
+    def test_booking_puts_a_private_event_with_meet_on_the_mentors_calendar(self):
+        from apps.sessions.models import MentorshipSession
+
+        self.connect(self.mentor)
+        response, request = self.book([token_response(id="event-1", hangoutLink="https://meet.google.com/abc-defg-hij")])
+        self.assertEqual(response.status_code, 201)
+        method, url = request.call_args.args
+        kwargs = request.call_args.kwargs
+        self.assertEqual((method, url), ("POST", "https://www.googleapis.com/calendar/v3/calendars/primary/events"))
+        self.assertEqual(kwargs["params"], {"sendUpdates": "all", "conferenceDataVersion": 1})
+        self.assertEqual(kwargs["headers"], {"Authorization": f"Bearer token-{self.mentor.pk}"})
+        body = kwargs["json"]
+        self.assertEqual((body["summary"], body["attendees"]), ("Phronesis mentorship session", [{"email": "mentee@example.org"}]))
+        self.assertEqual(body["conferenceData"]["createRequest"]["conferenceSolutionKey"], {"type": "hangoutsMeet"})
+        self.assertEqual(set(body), {"summary", "description", "start", "end", "attendees", "reminders", "guestsCanInviteOthers", "conferenceData"})
+        session = MentorshipSession.objects.get(pk=response.json()["id"])
+        self.assertEqual((session.calendar_sync, session.calendar_event_id, session.calendar_owner, session.meeting_link), ("synced", "event-1", self.mentor, "https://meet.google.com/abc-defg-hij"))
+
+    def test_mentee_calendar_is_used_when_the_mentor_has_not_connected(self):
+        self.connect(self.mentee)
+        response, request = self.book([token_response(id="event-2")], format="in_person", location="Church office")
+        body = request.call_args.kwargs["json"]
+        self.assertEqual(body["attendees"], [{"email": "mentor@example.org"}])
+        self.assertEqual(body["location"], "Church office")
+        self.assertNotIn("conferenceData", body)
+
+    def test_sessions_still_book_without_calendar_or_when_google_fails(self):
+        from apps.sessions.models import MentorshipSession
+
+        response, request = self.book([])
+        self.assertEqual(response.status_code, 201)
+        request.assert_not_called()
+        self.assertEqual(MentorshipSession.objects.get(pk=response.json()["id"]).calendar_sync, "not_connected")
+        self.connect(self.mentor)
+        failed, _ = self.book([token_response(status=500)], start_at=(timezone.now() + timedelta(days=4)).isoformat())
+        self.assertEqual(failed.status_code, 201)
+        self.assertEqual(MentorshipSession.objects.get(pk=failed.json()["id"]).calendar_sync, "failed")
+
+    def test_accepted_reschedule_moves_the_event_and_cancel_removes_it(self):
+        from apps.sessions.models import MentorshipSession
+
+        self.connect(self.mentor)
+        response, _ = self.book([token_response(id="event-3", hangoutLink="https://meet.google.com/keep-this-one")])
+        session_id = response.json()["id"]
+        new_time = (timezone.now() + timedelta(days=3)).isoformat()
+        self.client.post(f"/api/v1/sessions/{session_id}/reschedule/", {"start_at": new_time, "duration_minutes": 45, "format": "online", "location": "", "meeting_link": ""}, format="json")
+        mentor_client = APIClient()
+        mentor_client.force_login(self.mentor)
+        with patch("apps.integrations.calendar.requests.request", return_value=token_response(id="event-3")) as request, self.captureOnCommitCallbacks(execute=True):
+            self.assertEqual(mentor_client.patch(f"/api/v1/sessions/{session_id}/reschedule/", {"decision": "accept"}, format="json").status_code, 200)
+        method, url = request.call_args.args
+        self.assertEqual((method, url.rsplit("/", 1)[-1]), ("PATCH", "event-3"))
+        self.assertEqual(set(request.call_args.kwargs["json"]), {"start", "end"})
+        self.assertEqual(MentorshipSession.objects.get(pk=session_id).meeting_link, "https://meet.google.com/keep-this-one")
+        with patch("apps.integrations.calendar.requests.request", return_value=token_response(status=204)) as request, self.captureOnCommitCallbacks(execute=True):
+            self.client.post(f"/api/v1/sessions/{session_id}/cancel/")
+        self.assertEqual(request.call_args.args[0], "DELETE")
+        self.assertEqual(MentorshipSession.objects.get(pk=session_id).calendar_event_id, "")
+
+    def test_an_event_deleted_in_google_is_recreated_on_reschedule(self):
+        from apps.integrations import calendar
+        from apps.sessions.models import MentorshipSession
+
+        self.connect(self.mentor)
+        response, _ = self.book([token_response(id="old-event")])
+        session = MentorshipSession.objects.select_related("assignment__mentor", "assignment__mentee", "calendar_owner").get(pk=response.json()["id"])
+        with patch("apps.integrations.calendar.requests.request", side_effect=[token_response(status=404), token_response(id="new-event")]):
+            calendar.update_event(session)
+        self.assertEqual(MentorshipSession.objects.get(pk=session.pk).calendar_event_id, "new-event")
+
+    def test_instant_meet_needs_calendar_and_returns_a_join_link(self):
+        from apps.notifications.models import Notification
+        from apps.sessions.models import MentorshipSession
+
+        mentor_client = APIClient()
+        mentor_client.force_login(self.mentor)
+        self.assertEqual(mentor_client.post("/api/v1/sessions/instant-meet/", {"other_participant_id": str(self.mentee.pk)}, format="json").status_code, 409)
+        self.connect(self.mentor)
+        with patch("apps.integrations.calendar.requests.request", return_value=token_response(id="instant", hangoutLink="https://meet.google.com/now-now-now")):
+            response = mentor_client.post("/api/v1/sessions/instant-meet/", {"other_participant_id": str(self.mentee.pk)}, format="json")
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual((response.json()["meeting_link"], response.json()["duration_minutes"]), ("https://meet.google.com/now-now-now", 30))
+        self.assertTrue(Notification.objects.filter(recipient=self.mentee, kind=Notification.Kind.SESSION_INVITATION).exists())
+        with patch("apps.integrations.calendar.requests.request", return_value=token_response(status=500)):
+            failed = mentor_client.post("/api/v1/sessions/instant-meet/", {"other_participant_id": str(self.mentee.pk)}, format="json")
+        self.assertEqual(failed.status_code, 502)
+        self.assertEqual(MentorshipSession.objects.filter(status=MentorshipSession.Status.CANCELLED).count(), 1)
+        stranger = User.objects.create_user(email="x@example.org", google_sub="sub-x", display_name="X", role="mentee", account_status="approved")
+        with patch("apps.integrations.calendar.requests.request") as request:
+            self.assertEqual(mentor_client.post("/api/v1/sessions/instant-meet/", {"other_participant_id": str(stranger.pk)}, format="json").status_code, 404)
+        request.assert_not_called()

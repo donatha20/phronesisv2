@@ -103,6 +103,10 @@ Keys come only from the `FIELD_ENCRYPTION_KEYS` environment variable. Production
 
 Sign-in still requests only `openid email profile`. Calendar (`calendar.events`) and Drive (`drive.file`, limited to files the app creates or the member picks) are requested separately, one service at a time, when a member chooses Connect in Settings. The flow uses PKCE, a one-time state bound to the signed-in member, and nonce-checked ID token verification; it refuses a Google account that is not the member's own and a Google account already connected to another member. Refresh and access tokens are encrypted at rest with the Stage 15 field encryption and never returned by any API. Disconnect revokes the grant at Google and deletes the stored tokens; if a member revokes access in their Google account, the next refresh failure removes the stored grant. Callback outcomes and logs carry fixed categories only, never codes, tokens or provider responses.
 
+## Google Calendar and Meet (Stage 17)
+
+Calendar events created for sessions contain only a generic title ("Phronesis mentorship session"), a fixed description pointing back to Phronesis, the time, a reminder and, for in-person sessions, the location. Agendas, notes, prayer text and Scripture focus stay in Phronesis. The other participant's email is shared with Google as the single attendee so Google can send the invitation; guests cannot invite others. Calendar actions run only for the two assignment participants and only with the organiser's own connection.
+
 ## Not implemented
 
 Ingress rate limiting and automated security monitoring remain deployment work. No live sign-in success is claimed until valid Google/email delivery configuration is supplied and a deployment-level flow is verified.

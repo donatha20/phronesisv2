@@ -126,3 +126,52 @@ describe('session list', () => {
     expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/sessions/?status=reschedule_pending'))).toBe(true)
   })
 })
+
+describe('google calendar and instant meet', () => {
+  const soon = () => new Date(Date.now() + 86400000).toISOString()
+
+  it('shows calendar status on session cards', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.endsWith('/sessions/participants/')) return response({ results: [participant] })
+      if (url.includes('range=upcoming')) return response(page([{ ...session, id: 'a', start_at: soon(), calendar_sync: 'synced' }, { ...session, id: 'b', start_at: soon(), calendar_sync: 'not_connected' }]))
+      return response(page([]))
+    }))
+    render(<SessionApp user={mentee} csrfToken="csrf" />)
+    expect(await screen.findByText('On Google Calendar')).toBeTruthy()
+    expect(screen.getByText(/connect Calendar in Settings/)).toBeTruthy()
+  })
+
+  it('starts an instant Meet and opens it with a Join Session link', async () => {
+    const instant = { ...session, id: 'instant-1', start_at: new Date().toISOString(), duration_minutes: 30, meeting_link: 'https://meet.google.com/now-now-now', calendar_sync: 'synced' }
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      if (url.endsWith('/sessions/participants/')) return response({ results: [participant] })
+      if (url.endsWith('/sessions/instant-meet/') && init?.method === 'POST') return response(instant, 201)
+      if (url.endsWith('/sessions/instant-1/')) return response(instant)
+      if (url.endsWith('/notes/')) return response({ private_text: '', my_shared_text: '', shared_notes: [] })
+      return response(page([]))
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    render(<SessionApp user={{ id: 'mentor-1', role: 'mentor' }} csrfToken="csrf" />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Instant Meet' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Start Meet now' }))
+    expect((await screen.findByRole('status')).textContent).toContain('Meet room is ready')
+    expect(screen.getByRole('link', { name: 'Join Session' }).getAttribute('href')).toBe('https://meet.google.com/now-now-now')
+    const post = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/sessions/instant-meet/'))
+    expect(JSON.parse(String(post?.[1]?.body))).toEqual({ other_participant_id: participant.id })
+  })
+
+  it('explains when Calendar must be connected first', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.endsWith('/sessions/participants/')) return response({ results: [participant] })
+      if (url.endsWith('/sessions/instant-meet/')) return response({ detail: 'Connect Google Calendar in Settings to start an instant Meet.' }, 409)
+      return response(page([]))
+    }))
+    render(<SessionApp user={{ id: 'mentor-1', role: 'mentor' }} csrfToken="csrf" />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Instant Meet' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Start Meet now' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('Connect Google Calendar in Settings')
+  })
+})

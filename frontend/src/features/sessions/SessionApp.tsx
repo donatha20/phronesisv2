@@ -46,6 +46,12 @@ function joinLink(session: MentorshipSession) {
   return session.meeting_link && /^https?:\/\//i.test(session.meeting_link) && session.status === 'scheduled' && !timeParts(session).ended ? session.meeting_link : null
 }
 
+const calendarLabels: Record<string, string> = { synced: 'On Google Calendar', not_connected: 'Not on Google Calendar — connect Calendar in Settings', failed: 'Google Calendar could not be updated' }
+function CalendarStatus({ session }: { session: MentorshipSession }) {
+  if (!session.calendar_sync || session.status === 'cancelled' || session.status === 'completed') return null
+  return <p className={`mt-1 inline-flex items-center gap-1 text-xs ${session.calendar_sync === 'synced' ? 'text-brand' : 'text-muted'}`}><Icon name="calendar" className="size-3.5" />{calendarLabels[session.calendar_sync]}</p>
+}
+
 function SessionDateTile({ session }: { session: MentorshipSession }) {
   const parts = timeParts(session)
   return <span className="session-date-tile" aria-hidden="true"><span>{parts.month}</span><strong>{parts.day}</strong></span>
@@ -61,6 +67,7 @@ function SessionCard({ session, onOpen }: { session: MentorshipSession; onOpen: 
       <p className="text-sm text-muted">with {session.other_participant_name}</p>
       <p className="mt-1 text-sm">{parts.weekday} · {parts.range} ({formatLabels[session.format]})</p>
       {session.scripture_focus && <p className="scripture mt-1 text-sm text-accent-ink">Focus: {session.scripture_focus}</p>}
+      <CalendarStatus session={session} />
     </div>
     <div className="flex flex-wrap gap-2 sm:flex-col sm:items-stretch">
       {link && <a className="session-join min-h-10 px-4 text-sm" href={link} target="_blank" rel="noreferrer"><Icon name="video" className="size-4" />Join Session</a>}
@@ -82,6 +89,7 @@ export function SessionApp({ user, csrfToken, initialSessionId, onInitialSession
   const [scheduleParticipant, setScheduleParticipant] = useState('')
   const [scriptureFocus, setScriptureFocus] = useState('')
   const [composing, setComposing] = useState(false)
+  const [instantOpen, setInstantOpen] = useState(false)
   const [mentorAvailability, setMentorAvailability] = useState<AvailabilitySlot[]>([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -124,6 +132,14 @@ export function SessionApp({ user, csrfToken, initialSessionId, onInitialSession
     } catch (cause) { setError(errorMessage(cause)) } finally { setBusy(false) }
   }
 
+  async function startInstantMeet(event: FormEvent) {
+    event.preventDefault(); setBusy(true); setError(''); setNotice('')
+    try {
+      const item = await apiRequest<MentorshipSession>('/sessions/instant-meet/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ other_participant_id: scheduleParticipant }) }, csrfToken)
+      setInstantOpen(false); setSelected(item); setNotice('Your Meet room is ready. Use Join Session to enter; the other participant has been notified.'); await loadSessions()
+    } catch (cause) { setError(cause instanceof ApiError && (cause.status === 409 || cause.status === 502) ? cause.message : errorMessage(cause)) } finally { setBusy(false) }
+  }
+
   async function refreshSelected() {
     if (!selected) return
     const updated = await apiRequest<MentorshipSession>(`/sessions/${selected.id}/`)
@@ -145,7 +161,8 @@ export function SessionApp({ user, csrfToken, initialSessionId, onInitialSession
   const showForm = !selected && view === 'upcoming' && canSchedule && (composing || (!loading && sessions.length === 0))
   const emptyText = view === 'history' ? 'Completed or cancelled sessions will appear here.' : view === 'requests' ? 'Reschedule proposals waiting for an answer will appear here.' : 'No upcoming sessions are scheduled.'
   return <section className="grid gap-5" aria-labelledby="sessions-title">
-    <PageHeader level={1} headingId="sessions-title" title="My Sessions" description="Schedule, join and review your mentorship sessions." action={canSchedule && !showForm && !selected ? <Button onClick={() => { setView('upcoming'); setComposing(true); setNotice('') }}><Icon name="plus" className="mr-1.5 size-4" />New session</Button> : undefined} />
+    <PageHeader level={1} headingId="sessions-title" title="My Sessions" description="Schedule, join and review your mentorship sessions." action={canSchedule && !selected ? <div className="flex flex-wrap gap-2"><Button variant="secondary" onClick={() => { setInstantOpen(!instantOpen); setNotice('') }}><Icon name="video" className="mr-1.5 size-4" />Instant Meet</Button>{!showForm && <Button onClick={() => { setView('upcoming'); setComposing(true); setNotice('') }}><Icon name="plus" className="mr-1.5 size-4" />New session</Button>}</div> : undefined} />
+    {instantOpen && !selected && <SectionCard title="Start an instant Meet" description="Creates a 30-minute video call starting now on your Google Calendar and invites the other participant. For urgent prayer and counsel."><form className="flex flex-wrap items-end gap-3" onSubmit={(event) => void startInstantMeet(event)}><label htmlFor="instant-participant" className="grid gap-1.5 text-sm font-medium">Meet with<select id="instant-participant" className="min-h-11 rounded-lg border border-muted bg-white px-3" value={scheduleParticipant} onChange={(e) => setScheduleParticipant(e.target.value)}>{participants.map((person) => <option key={person.id} value={person.id}>{person.display_name}</option>)}</select></label><Button type="submit" disabled={busy || !scheduleParticipant}>{busy ? 'Creating…' : 'Start Meet now'}</Button><Button variant="tertiary" onClick={() => setInstantOpen(false)}>Cancel</Button></form></SectionCard>}
     <Tabs label="Session sections" idPrefix="sessions" options={views} value={view} onChange={(next) => { setSelected(null); setComposing(false); setView(next) }} />
     {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-red-900">{error}</p>}{notice && <p role="status" className="rounded-xl bg-brand-soft p-3 text-sm text-brand">{notice}</p>}
     <div {...tabPanelProps('sessions', view)} className="grid gap-4 focus-visible:outline-none">
@@ -203,7 +220,7 @@ function SessionDetail({ session, user, csrfToken, busy, onAction, onRefresh, on
 
   const link = joinLink(session)
   return <div className="grid gap-5"><Button variant="secondary" className="justify-self-start" onClick={onBack}>Back to sessions</Button>
-    <Card className="p-5 sm:p-7"><div className="flex flex-wrap items-start gap-4"><SessionDateTile session={session} /><div className="min-w-0 flex-1"><p className="text-xs font-semibold uppercase tracking-wide text-accent-ink">{statusLabels[session.status]}</p><h3 className="mt-1 text-2xl font-semibold">Session with {session.other_participant_name}</h3><p className="mt-1 text-muted">{displayDate(session.start_at)} · {session.duration_minutes} minutes · {formatLabels[session.format]}</p></div>{link && <a className="session-join min-h-11 px-5" href={link} target="_blank" rel="noreferrer"><Icon name="video" className="size-4" />Join Session</a>}</div>{session.scripture_focus && <p className="mt-2">Scripture focus: <span className="scripture">{session.scripture_focus}</span></p>}{session.location && <p className="mt-2">Location: {session.location}</p>}{session.meeting_link && !link && <p className="mt-2 break-all text-sm text-muted">Meeting link: {session.meeting_link}</p>}
+    <Card className="p-5 sm:p-7"><div className="flex flex-wrap items-start gap-4"><SessionDateTile session={session} /><div className="min-w-0 flex-1"><p className="text-xs font-semibold uppercase tracking-wide text-accent-ink">{statusLabels[session.status]}</p><h3 className="mt-1 text-2xl font-semibold">Session with {session.other_participant_name}</h3><p className="mt-1 text-muted">{displayDate(session.start_at)} · {session.duration_minutes} minutes · {formatLabels[session.format]}</p><CalendarStatus session={session} /></div>{link && <a className="session-join min-h-11 px-5" href={link} target="_blank" rel="noreferrer"><Icon name="video" className="size-4" />Join Session</a>}</div>{session.scripture_focus && <p className="mt-2">Scripture focus: <span className="scripture">{session.scripture_focus}</span></p>}{session.location && <p className="mt-2">Location: {session.location}</p>}{session.meeting_link && !link && <p className="mt-2 break-all text-sm text-muted">Meeting link: {session.meeting_link}</p>}
       {session.status === 'reschedule_pending' && session.proposed_start_at && <div className="mt-5 rounded-xl bg-canvas p-4"><h4 className="font-semibold">Proposed new time</h4><p className="mt-2">{displayDate(session.proposed_start_at)} · {session.proposed_duration_minutes} minutes · {session.proposed_format?.replace('_', ' ')}</p>{session.proposed_location && <p className="mt-1">{session.proposed_location}</p>}{session.proposed_meeting_link && <p className="mt-1 break-all">{session.proposed_meeting_link}</p>}{isOtherResponder && <div className="mt-4 flex gap-3"><Button disabled={busy} onClick={() => void onAction('accept')}>Accept time</Button><Button variant="secondary" disabled={busy} onClick={() => void onAction('decline')}>Decline</Button></div>}</div>}
       {active && <div className="mt-5 flex flex-wrap gap-3">{session.status === 'scheduled' && <Button variant="secondary" onClick={() => document.getElementById(`reschedule-${session.id}`)?.scrollIntoView({ behavior: 'smooth' })}>Request reschedule</Button>}<Button variant="secondary" disabled={busy} onClick={() => void onAction('cancel')}>Cancel session</Button>{canComplete && <Button disabled={busy} onClick={() => void onAction('complete')}>Mark completed</Button>}</div>}
       {notice && <p role="status" className="mt-4 text-ink">{notice}</p>}

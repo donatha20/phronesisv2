@@ -12,6 +12,8 @@ from rest_framework.views import APIView
 from apps.accounts.models import User
 from apps.growth.models import MentorAssignment
 from apps.notifications.models import Notification
+from apps.integrations import calendar as google_calendar
+from apps.integrations import google
 from apps.notifications.services import create_notification, invalidate_session_notifications, notify_other_session_participant
 
 from .models import MentorshipSession, SessionActionItem, SessionAuditEvent, SessionNote
@@ -105,6 +107,35 @@ class SessionListCreateView(NoStoreResponseMixin, generics.ListCreateAPIView):
             session=session, actor=request.user, kind=Notification.Kind.SESSION_INVITATION,
             event_key=f"session-event:{event.pk}",
         )
+        google_calendar.sync_after_commit(session.pk, "create")
+        return Response(SessionDetailSerializer(session, context={"request": request}).data, status=status.HTTP_201_CREATED)
+
+
+class InstantMeetView(NoStoreResponseMixin, APIView):
+    """Start a 30-minute online session now with a Google Meet link (FR-4.3, UC-MR03). Needs the caller's Calendar connection."""
+
+    permission_classes = [IsApprovedSessionParticipant]
+
+    def post(self, request):
+        other_id = request.data.get("other_participant_id")
+        try:
+            google.access_token_for(request.user, "calendar")
+        except google.NotConnected:
+            return Response({"detail": "Connect Google Calendar in Settings to start an instant Meet."}, status=status.HTTP_409_CONFLICT)
+        with transaction.atomic():
+            assignment = active_assignment_for_pair(request.user, other_id)
+            session = MentorshipSession.objects.create(
+                assignment=assignment, start_at=timezone.now(), duration_minutes=30, format=MentorshipSession.Format.ONLINE,
+                agenda="Instant call for prayer and counsel.",
+            )
+            event = record(session, request.user, SessionAuditEvent.Action.SCHEDULED)
+        google_calendar.create_event(MentorshipSession.objects.select_related("assignment__mentor", "assignment__mentee").get(pk=session.pk), organizer=request.user)
+        session.refresh_from_db()
+        if not session.meeting_link:
+            session.status = MentorshipSession.Status.CANCELLED
+            session.save(update_fields=["status", "updated_at"])
+            return Response({"detail": "Google did not create a Meet link. Please try again."}, status=status.HTTP_502_BAD_GATEWAY)
+        notify_other_session_participant(session=session, actor=request.user, kind=Notification.Kind.SESSION_INVITATION, event_key=f"session-event:{event.pk}")
         return Response(SessionDetailSerializer(session, context={"request": request}).data, status=status.HTTP_201_CREATED)
 
 
@@ -195,13 +226,16 @@ class SessionRescheduleView(NoStoreResponseMixin, APIView):
                 return has_conflict_response()
             session.start_at = session.proposed_start_at
             session.duration_minutes = session.proposed_duration_minutes
-            session.format = session.proposed_format
             session.location = session.proposed_location
-            session.meeting_link = session.proposed_meeting_link
+            stays_online = session.format == MentorshipSession.Format.ONLINE and session.proposed_format == MentorshipSession.Format.ONLINE
+            # Keep a generated Meet link when the proposal left the link blank and the session stays online.
+            session.meeting_link = session.proposed_meeting_link or (session.meeting_link if stays_online else "")
+            session.format = session.proposed_format
             session.status = MentorshipSession.Status.SCHEDULED
             session.clear_proposal()
             session.save()
             event = record(session, request.user, SessionAuditEvent.Action.RESCHEDULE_ACCEPTED)
+            google_calendar.sync_after_commit(session.pk, "update")
             invalidate_session_notifications([session.pk], actor=request.user, kinds=[Notification.Kind.SESSION_REMINDER])
         else:
             session.status = MentorshipSession.Status.SCHEDULED
@@ -227,6 +261,7 @@ class SessionCancelView(NoStoreResponseMixin, APIView):
         session.clear_proposal()
         session.save()
         event = record(session, request.user, SessionAuditEvent.Action.CANCELLED)
+        google_calendar.sync_after_commit(session.pk, "cancel")
         notify_other_session_participant(
             session=session, actor=request.user, kind=Notification.Kind.SESSION_CANCELLED,
             event_key=f"session-event:{event.pk}",

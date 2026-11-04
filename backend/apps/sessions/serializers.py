@@ -33,7 +33,7 @@ class SessionListSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = MentorshipSession
-        fields = ("id", "start_at", "duration_minutes", "format", "location", "meeting_link", "scripture_focus", "status", "other_participant_id", "other_participant_name", "mentor_id", "mentee_id", "created_at", "updated_at")
+        fields = ("id", "start_at", "duration_minutes", "format", "location", "meeting_link", "scripture_focus", "calendar_sync", "status", "other_participant_id", "other_participant_name", "mentor_id", "mentee_id", "created_at", "updated_at")
 
     def get_other_participant_name(self, obj):
         user = self.context["request"].user

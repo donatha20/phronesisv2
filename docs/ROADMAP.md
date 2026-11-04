@@ -122,13 +122,15 @@ SRS: FR-1.2
 
 Built and tested 2026-11-04 on `stage-16-google-connection` with Google's endpoints simulated. A live end-to-end connection still needs the owner's Google Cloud setup (APIs enabled, scopes on the consent screen, second redirect URI) and is not yet verified.
 
-### ⬜ Stage 17 — Calendar and Meet
+### ✅ Stage 17 — Calendar and Meet
 SRS: FR-4.2, FR-4.3, UC-GW02, UC-GW03, UC-MR03
 - Booking, rescheduling and cancelling a session updates a Google Calendar event with a Meet link, reminders and attendees.
 - One-click instant Meet room for urgent prayer.
 - "Join Session" uses the generated link.
 
 **Done when:** booking in Phronesis produces a calendar invite with a working Meet link for both participants.
+
+Built and tested 2026-11-04 on `stage-17-calendar-meet` with the Calendar API simulated. A live invite and Meet link still need the owner's Google Cloud setup from Stage 16.
 
 ### ⬜ Stage 18 — Drive exports and picker
 SRS: FR-3.4, FR-4.5, FR-7.3, FR-7.4, UC-GW01, UC-MR02
