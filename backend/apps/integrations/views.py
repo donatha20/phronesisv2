@@ -10,7 +10,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.accounts.models import GovernanceAuditEvent
-from apps.accounts.permissions import IsApprovedActiveUser
+from apps.accounts.permissions import IsApprovedActiveUser, IsPlatformAdministrator
 
 from . import google
 from .models import GoogleConnection
@@ -32,6 +32,21 @@ def status_payload(user):
         "services": google.services_for(connection.scopes) if connection else [],
         "connected_at": connection.connected_at.isoformat() if connection else None,
     }
+
+
+class AdminGoogleSummaryView(APIView):
+    """UC-AD02: how many members have granted each Google scope. Counts only; no tokens or identities."""
+
+    permission_classes = [IsPlatformAdministrator]
+
+    def get(self, request):
+        connections = list(GoogleConnection.objects.values_list("scopes", flat=True))
+        data = {"connected_members": len(connections), "requested_scopes": {name: scope for name, scope in google.SERVICES.items()},
+                "by_service": {name: sum(scope in scopes for scopes in connections) for name, scope in google.SERVICES.items()},
+                "configured": google.integration_ready()}
+        response = Response(data)
+        patch_cache_control(response, no_store=True, private=True)
+        return response
 
 
 class GoogleIntegrationStatusView(APIView):

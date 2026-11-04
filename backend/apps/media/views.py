@@ -62,6 +62,8 @@ class EpisodeListCreateView(NoStoreResponseMixin, generics.ListCreateAPIView):
             queryset = queryset.filter(series_id=params["series"]).order_by("episode_number", "created_at")
         if params.get("saved") == "1":
             queryset = queryset.filter(user_saved=True)
+        if params.get("mine") == "1":
+            queryset = queryset.filter(author=self.request.user)
         return queryset
 
     def perform_create(self, serializer):

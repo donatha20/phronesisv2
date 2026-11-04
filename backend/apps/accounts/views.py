@@ -223,7 +223,10 @@ class ProfileView(APIView):
     def patch(self, request):
         serializer = ProfileSerializer(request.user, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
+        changed = sorted(name for name, value in serializer.validated_data.items() if getattr(request.user, name) != value)
         serializer.save()
+        if changed:
+            GovernanceAuditEvent.objects.create(actor=request.user, action="profile_updated", target_type="user", target_id=request.user.pk, metadata={"fields": changed})
         response = Response(ProfileSerializer(request.user).data)
         patch_cache_control(response, no_store=True, private=True)
         return response
@@ -268,6 +271,44 @@ class ProfileJourneyView(APIView):
         response = Response(data)
         patch_cache_control(response, no_store=True, private=True)
         return response
+
+
+class AdminAuditLogView(AdminNoStoreMixin, APIView):
+    """FR-9.2 / UC-AD02: the security audit trail, newest first. Filters: action (prefix), actor (name or email), from, to (YYYY-MM-DD)."""
+
+    permission_classes = [IsPlatformAdministrator]
+    PAGE_SIZE = 50
+
+    def get(self, request):
+        from datetime import date
+
+        events = GovernanceAuditEvent.objects.select_related("actor")
+        params = request.query_params
+        if params.get("action"):
+            events = events.filter(action__startswith=params["action"].strip())
+        if params.get("actor"):
+            term = params["actor"].strip()
+            events = events.filter(Q(actor__display_name__icontains=term) | Q(actor__email__icontains=term))
+        for name, lookup in (("from", "created_at__date__gte"), ("to", "created_at__date__lte")):
+            if params.get(name):
+                try:
+                    events = events.filter(**{lookup: date.fromisoformat(params[name])})
+                except ValueError:
+                    return Response({"detail": f"Use YYYY-MM-DD for {name}."}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            page = max(1, int(params.get("page", 1)))
+        except ValueError:
+            page = 1
+        total = events.count()
+        rows = events[(page - 1) * self.PAGE_SIZE: page * self.PAGE_SIZE]
+        return Response({
+            "count": total, "page": page, "has_next": page * self.PAGE_SIZE < total,
+            "results": [{
+                "id": str(event.pk), "created_at": event.created_at.isoformat(), "action": event.action, "target_type": event.target_type,
+                "target_id": str(event.target_id), "outcome": event.outcome, "metadata": event.metadata,
+                "actor": (event.actor.display_name or event.actor.email) if event.actor else "Deleted account",
+            } for event in rows],
+        })
 
 
 class AdminAccountListView(AdminNoStoreMixin, APIView):

@@ -78,6 +78,8 @@ class ResourceListCreateView(NoStoreResponseMixin, generics.ListCreateAPIView):
             queryset = queryset.filter(tier=params["tier"])
         if params.get("saved") == "1" and self.request.user.is_authenticated:
             queryset = queryset.filter(saves__user=self.request.user)
+        if params.get("mine") == "1" and self.request.user.is_authenticated:
+            queryset = queryset.filter(author=self.request.user)
         return queryset
 
     def create(self, request, *args, **kwargs):

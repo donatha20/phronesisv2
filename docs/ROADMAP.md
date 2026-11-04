@@ -18,7 +18,7 @@ Status keys: ⬜ not started · 🟨 in progress · ✅ done
 | # | Decision | Status |
 |---|---|---|
 | D1 | Sign-in stays server-side (Django sessions, Google OIDC) instead of Firebase with client-side tokens (FR-1.1). Update the SRS. | Agreed in principle |
-| D2 | No free persona switching (FR-1.3). Admins get a read-only "view as role" tool later; testers use demo accounts. | Proposed |
+| D2 | No free persona switching (FR-1.3). Admins get a read-only role access matrix; testers use demo accounts. | Implemented in 22 |
 | D3 | The mentor accepts or declines mentorship requests; admins can still assign or revoke directly. | Implemented in 13 (default; owner can still change) |
 | D4 | Pending mentorship requests expire after 7 days (`MENTORSHIP_REQUEST_EXPIRY_DAYS`, 1–30). | Implemented in 13 (default; owner can still change) |
 | D5 | Google Drive uses the `drive.file` scope plus the Google Picker, not full-Drive browsing (avoids Google's restricted-scope security assessment). | Proposed |
@@ -27,7 +27,7 @@ Status keys: ⬜ not started · 🟨 in progress · ✅ done
 | D8 | The community social feed (posts, likes, groups) and direct chat ("Message") are out of scope for v1 and moved to the backlog. | Default adopted (owner can still change) |
 | D9 | Sphere progress % = completed milestones ÷ total milestones across that sphere's non-archived goals (completed goals ÷ goals when none have milestones). | Implemented in 13a |
 | D10 | Scripture text is only published within publisher permission or from public-domain translations (e.g. KJV, WEB). | Proposed |
-| D11 | Mentor "Success Rate", curator "Views" and admin "Uptime" tiles are replaced by measurable figures until analytics or monitoring exists. | Proposed |
+| D11 | Mentor "Success Rate", curator "Views" and admin "Uptime" tiles are replaced by measurable figures until analytics or monitoring exists. | Implemented in 13a and 22 |
 
 ## Dependency map
 
@@ -174,7 +174,7 @@ SRS: FR-4.4, UC-ME05
 
 Done 2026-11-04 on `stage-21-session-room`; live sync is 5-second polling.
 
-### ⬜ Stage 22 — Role dashboards and governance
+### ✅ Stage 22 — Role dashboards and governance
 SRS: FR-9.2, UC-AD01–03, mentor, curator and admin dashboards
 - Mentor, curator and admin dashboards with real, measurable figures (D11), plus their inner screens.
 - One append-only security audit log covering access changes, exports and profile updates, with an admin Security tab.
@@ -182,6 +182,8 @@ SRS: FR-9.2, UC-AD01–03, mentor, curator and admin dashboards
 - Read-only admin "view as role" (D2).
 
 **Done when:** every SRS use case for mentor, curator and admin is reachable from its dashboard.
+
+Done 2026-11-04 on `stage-22-governance`. The audit log keeps the existing per-feature audit tables and makes the governance log (which now carries exports, connections, publications and profile updates) the single append-only security trail.
 
 ## Phase F — Launch
 

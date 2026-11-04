@@ -1,7 +1,7 @@
 import type { IconName } from '../components/Icon'
 
 export type Role = 'mentee' | 'mentor' | 'curator' | 'administrator'
-export type Tab = 'today' | 'devotion' | 'progress' | 'manage' | 'growth' | 'prayers' | 'sessions' | 'notifications' | 'administration' | 'mentorship' | 'profile' | 'settings' | 'library' | 'media'
+export type Tab = 'today' | 'devotion' | 'progress' | 'manage' | 'growth' | 'prayers' | 'sessions' | 'notifications' | 'administration' | 'mentorship' | 'profile' | 'settings' | 'library' | 'media' | 'security'
 
 /** `mobile` marks the destinations shown directly in the phone bottom bar; the rest go under "More". */
 export type NavItem = { key: Tab; label: string; shortLabel?: string; icon: IconName; mobile?: boolean }
@@ -54,6 +54,7 @@ const navigation: Record<Role, NavItem[]> = {
     { key: 'manage', label: 'Content Moderation', shortLabel: 'Review', icon: 'check', mobile: true },
     { key: 'growth', label: 'Assignments', shortLabel: 'Assign', icon: 'link', mobile: true },
     { key: 'mentorship', label: 'Mentor Verification', icon: 'users' },
+    { key: 'security', label: 'Security & Audit', icon: 'lock' },
     { key: 'devotion', label: 'Devotionals', icon: 'book' },
     { key: 'media', label: 'Media Hub', icon: 'video' },
     { key: 'library', label: 'Library', icon: 'library' },

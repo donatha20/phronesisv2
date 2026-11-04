@@ -26,6 +26,7 @@ import { ProfilePage, SettingsPage, integrationMessages } from '../profile/Profi
 import { LibraryPage } from '../library/LibraryPage'
 import { MediaHubPage } from '../media/MediaHubPage'
 import { PlayerProvider } from '../media/player'
+import { SecurityPage } from '../administration/SecurityPage'
 import { AdminMentorVerification, MenteeMentorship, MentorMentorship } from '../mentorship/MentorshipApp'
 
 type User = { id: string; display_name: string; role: Role }
@@ -245,6 +246,7 @@ export function DevotionalsApp({ user, csrfToken, onSignOut, onProfileChanged }:
     {tab === 'growth' && user.role !== 'curator' && <GrowthApp user={user} csrfToken={csrfToken} onNavigate={selectTab} />}
     {tab === 'prayers' && <PrayerApp user={user} csrfToken={csrfToken} initialPrayer={linkedPrayer} onInitialPrayerOpened={() => setLinkedPrayer(null)} />}
     {tab === 'sessions' && (user.role === 'mentee' || user.role === 'mentor') && <SessionApp user={{ id: user.id, role: user.role as 'mentee' | 'mentor' }} csrfToken={csrfToken} initialSessionId={linkedSessionId} onInitialSessionOpened={() => setLinkedSessionId(null)} />}
+    {tab === 'security' && user.role === 'administrator' && <SecurityPage />}
     {tab === 'media' && <MediaHubPage role={user.role} csrfToken={csrfToken} />}
     {tab === 'library' && <LibraryPage role={user.role} csrfToken={csrfToken} />}
     {tab === 'profile' && <ProfilePage csrfToken={csrfToken} onNavigate={selectTab} onProfileChanged={onProfileChanged} />}

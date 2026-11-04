@@ -186,6 +186,10 @@ Mentees can maintain goals, milestones, and progress updates across five life sp
 
 Approved members can create and filter their own prayer requests, mark them answered with an optional testimony, or archive them. Private requests remain owner-only. Mentee requests can be shared only with their currently assigned active mentor or deliberately shared with the approved mentee/mentor community. Approved mentors can view mentor-only requests from currently assigned mentees. Community members can register or remove an intercession action on active community requests. Routes and access boundaries are documented in `docs/ARCHITECTURE.md`. Prayer data is not cached. The user confirmed the prayer migration applied to the development PostgreSQL database; automated prayer tests still use test-only SQLite.
 
+## Security & Audit (Stage 22)
+
+Administrators have a **Security & Audit** page: encryption coverage, how many members connected Google Calendar or Drive, a searchable, tamper-proof audit trail (access changes, exports, connections, publications, profile updates), and a matrix of what each role can open. Mentor and curator dashboards show their own measurable workload.
+
 ## Live session room (Stage 21)
 
 From a session, **Open session room** shows a companion panel for the call: Join Meet, a session timer, a shared Scripture passage both participants can edit, live counsel notes that the other person sees within seconds, the agenda, and action items. It refreshes every few seconds and becomes read-only once the session is completed or cancelled.

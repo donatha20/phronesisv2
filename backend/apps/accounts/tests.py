@@ -15,7 +15,7 @@ from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
 from .google_oidc import GoogleLoginError, authorization_url, exchange_code, google_configuration_ready, verified_identity
-from .models import User
+from .models import GovernanceAuditEvent, User
 
 
 class GoogleOidcTests(TestCase):
@@ -889,3 +889,64 @@ class ProfileJourneyTests(TestCase):
         self.assertEqual((lambda d: (d["google_linked"], d["has_password"]))(client.get("/api/v1/profile/").json()), (False, True))
         client.logout()
         self.assertIn(client.get("/api/v1/profile/journey/").status_code, {401, 403})
+
+
+class SecurityAuditTests(TestCase):
+    def setUp(self):
+        from rest_framework.test import APIClient
+
+        self.admin = User.objects.create_user(email="audit-admin@example.org", google_sub="audit-admin", display_name="Grace", role="administrator", account_status="approved")
+        self.member = User.objects.create_user(email="audit-member@example.org", google_sub="audit-member", display_name="Daniel", role="mentee", account_status="approved")
+        self.client = APIClient()
+
+    def test_audit_records_cannot_be_changed_or_deleted(self):
+        from .models import AuditLogImmutable
+
+        event = GovernanceAuditEvent.objects.create(actor=self.admin, action="account_approved", target_type="user", target_id=self.member.pk)
+        event.action = "rewritten"
+        with self.assertRaises(AuditLogImmutable):
+            event.save()
+        with self.assertRaises(AuditLogImmutable):
+            event.delete()
+        with self.assertRaises(AuditLogImmutable):
+            GovernanceAuditEvent.objects.filter(pk=event.pk).update(action="rewritten")
+        with self.assertRaises(AuditLogImmutable):
+            GovernanceAuditEvent.objects.all().delete()
+        self.assertEqual(GovernanceAuditEvent.objects.get(pk=event.pk).action, "account_approved")
+
+    def test_deleting_an_account_keeps_its_audit_trail_anonymised(self):
+        departing = User.objects.create_user(email="leaving@example.org", google_sub="leaving", display_name="Leaving", role="mentee", account_status="approved")
+        event = GovernanceAuditEvent.objects.create(actor=departing, action="profile_updated", target_type="user", target_id=departing.pk)
+        departing.delete()
+        self.assertIsNone(GovernanceAuditEvent.objects.get(pk=event.pk).actor)
+
+    def test_profile_updates_are_audited_with_field_names_only(self):
+        self.client.force_login(self.member)
+        self.client.patch("/api/v1/profile/", {"display_name": "Daniel M."}, format="json")
+        event = GovernanceAuditEvent.objects.get(action="profile_updated")
+        self.assertEqual(event.metadata, {"fields": ["display_name"]})
+        self.client.patch("/api/v1/profile/", {"display_name": "Daniel M."}, format="json")
+        self.assertEqual(GovernanceAuditEvent.objects.filter(action="profile_updated").count(), 1)
+
+    def test_administrators_search_the_audit_log(self):
+        GovernanceAuditEvent.objects.create(actor=self.admin, action="drive_export", target_type="user", target_id=self.member.pk, metadata={"kind": "growth_plan"})
+        GovernanceAuditEvent.objects.create(actor=self.member, action="google_workspace_connected", target_type="user", target_id=self.member.pk)
+        self.client.force_login(self.member)
+        self.assertEqual(self.client.get("/api/v1/admin/audit/").status_code, 403)
+        self.client.force_login(self.admin)
+        everything = self.client.get("/api/v1/admin/audit/").json()
+        self.assertEqual(everything["count"], 2)
+        self.assertEqual([row["action"] for row in self.client.get("/api/v1/admin/audit/?action=drive").json()["results"]], ["drive_export"])
+        self.assertEqual([row["actor"] for row in self.client.get("/api/v1/admin/audit/?actor=daniel").json()["results"]], ["Daniel"])
+        self.assertEqual(self.client.get("/api/v1/admin/audit/?from=2999-01-01").json()["count"], 0)
+        self.assertEqual(self.client.get("/api/v1/admin/audit/?from=not-a-date").status_code, 400)
+
+    def test_google_summary_counts_scopes_without_identities(self):
+        from apps.integrations import google
+        from apps.integrations.models import GoogleConnection
+
+        GoogleConnection.objects.create(user=self.member, google_sub="g-1", google_email="secret@example.org", scopes=[google.SERVICES["calendar"], google.SERVICES["drive"]], refresh_token="r")
+        self.client.force_login(self.admin)
+        data = self.client.get("/api/v1/admin/security/google/").json()
+        self.assertEqual((data["connected_members"], data["by_service"]), (1, {"calendar": 1, "drive": 1}))
+        self.assertNotIn("secret@example.org", str(data))

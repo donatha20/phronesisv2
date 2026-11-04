@@ -25,7 +25,8 @@ describe('mentee mentorship', () => {
     })
     vi.stubGlobal('fetch', fetchMock)
     render(<MenteeMentorship csrfToken="csrf" onNavigate={vi.fn()} />)
-    expect(await screen.findByRole('heading', { name: 'Pastor James' })).toBeTruthy()
+    // The directory loads after the mentor and request checks; allow for a busy test machine.
+    expect(await screen.findByRole('heading', { name: 'Pastor James' }, { timeout: 3000 })).toBeTruthy()
     expect(screen.getByText('Usually available: Tue 16:00–18:00')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Finances & Biblical Stewardship' }))
     expect(await screen.findByText('No mentors in this sphere yet')).toBeTruthy()

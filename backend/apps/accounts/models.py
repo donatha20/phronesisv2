@@ -93,8 +93,24 @@ class User(AbstractBaseUser, PermissionsMixin):
         return self.email
 
 
+class AuditLogImmutable(Exception):
+    """Raised when code tries to change or remove a security audit record (FR-9.2)."""
+
+
+class AppendOnlyQuerySet(models.QuerySet):
+    def update(self, **kwargs):
+        raise AuditLogImmutable("Security audit records cannot be changed.")
+
+    def delete(self):
+        raise AuditLogImmutable("Security audit records cannot be deleted.")
+
+
 class GovernanceAuditEvent(models.Model):
-    """Metadata-only record of platform administration changes."""
+    """Append-only, metadata-only security audit log: access changes, exports, profile updates and administration.
+
+    The application refuses edits and deletes, and on PostgreSQL a trigger does too. The only permitted change is
+    the database clearing ``actor`` when that account is deleted.
+    """
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     actor = models.ForeignKey(User, null=True, on_delete=models.SET_NULL, related_name="governance_actions")
@@ -105,6 +121,16 @@ class GovernanceAuditEvent(models.Model):
     metadata = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
+    objects = AppendOnlyQuerySet.as_manager()
+
     class Meta:
         ordering = ["-created_at"]
         indexes = [models.Index(fields=["created_at", "action"], name="gov_audit_date_action_idx")]
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise AuditLogImmutable("Security audit records cannot be changed.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise AuditLogImmutable("Security audit records cannot be deleted.")

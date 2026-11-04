@@ -1,10 +1,11 @@
 from django.urls import path
 
 from .drive_views import DriveFileDetailView, DriveFilesView, DrivePickerTokenView, GrowthPlanExportView, SessionMinutesExportView
-from .views import GoogleIntegrationCallbackView, GoogleIntegrationConnectView, GoogleIntegrationDisconnectView, GoogleIntegrationStatusView
+from .views import AdminGoogleSummaryView, GoogleIntegrationCallbackView, GoogleIntegrationConnectView, GoogleIntegrationDisconnectView, GoogleIntegrationStatusView
 
 urlpatterns = [
     path("integrations/google/", GoogleIntegrationStatusView.as_view(), name="google-integration-status"),
+    path("admin/security/google/", AdminGoogleSummaryView.as_view(), name="admin-google-summary"),
     path("integrations/google/connect/", GoogleIntegrationConnectView.as_view(), name="google-integration-connect"),
     path("integrations/google/callback/", GoogleIntegrationCallbackView.as_view(), name="google-integration-callback"),
     path("integrations/google/disconnect/", GoogleIntegrationDisconnectView.as_view(), name="google-integration-disconnect"),

@@ -115,6 +115,10 @@ Drive access uses `drive.file`, which limits Phronesis to files it created or th
 
 Access tiers are enforced on the server for every Library route; a resource outside the viewer's tier is not listed and returns 404. Open Public resources are the only content served without signing in. Tiers control who can find a resource in Phronesis; for Drive files, who can open the file is controlled by Drive sharing. The publisher chooses whether to share a Drive file with anyone who has the link, which also makes it reachable outside Phronesis by anyone holding that link; otherwise readers need Drive access granted separately. The Picker token sent to the browser carries only the `drive.file` scope and expires within an hour. Bookmarks are private; reports show reporter names to administrators only.
 
+## Append-only security audit (Stage 22)
+
+Security audit records cannot be edited or removed through the application, and on PostgreSQL a trigger enforces the same rule for direct SQL, allowing only the actor reference to be cleared when an account is deleted. A database superuser can still drop the trigger, so database credentials must stay restricted and backups retained. Audit metadata never holds prayer, note, reflection or goal text, tokens or file contents. Persona switching (FR-1.3) is intentionally not offered; administrators use the read-only role access matrix and demo accounts instead.
+
 ## Not implemented
 
 Ingress rate limiting and automated security monitoring remain deployment work. No live sign-in success is claimed until valid Google/email delivery configuration is supplied and a deployment-level flow is verified.

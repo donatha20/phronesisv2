@@ -9,13 +9,13 @@ import { SectionCard, TextAction } from '../../components/SectionCard'
 import { StatTile } from '../../components/StatTile'
 
 type Assignment = { id: string; mentee_id: string; mentee_name: string }
-type Summary = { mentees: number; upcoming: number; pending: number; completed: number }
+type Summary = { mentees: number; upcoming: number; requests: number; prayers: number }
 
 function sessionTime(value: string) {
   return new Intl.DateTimeFormat(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Dar_es_Salaam' }).format(new Date(value))
 }
 
-export function MentorDashboard({ onNavigate, onOpenSession }: { onNavigate: (tab: 'growth' | 'sessions' | 'prayers' | 'mentorship') => void; onOpenSession: (id: string) => void }) {
+export function MentorDashboard({ onNavigate, onOpenSession }: { onNavigate: (tab: 'growth' | 'sessions' | 'prayers' | 'mentorship' | 'manage') => void; onOpenSession: (id: string) => void }) {
   const [summary, setSummary] = useState<Summary | null>(null)
   const [sessions, setSessions] = useState<MentorshipSession[]>([])
   const [profile, setProfile] = useState<OwnMentorProfile | null>(null)
@@ -27,22 +27,23 @@ export function MentorDashboard({ onNavigate, onOpenSession }: { onNavigate: (ta
     void Promise.all([
       apiRequest<Page<Assignment>>('/growth/mentor/mentees/?page_size=1'),
       apiRequest<Page<MentorshipSession>>('/sessions/?range=upcoming&page_size=5'),
-      apiRequest<Page<MentorshipSession>>('/sessions/?status=reschedule_pending&page_size=1'),
-      apiRequest<Page<MentorshipSession>>('/sessions/?status=completed&page_size=1'),
-    ]).then(([mentees, upcoming, pending, completed]) => {
+      apiRequest<Page<unknown>>('/mentorship-requests/?status=pending&page_size=1'),
+      apiRequest<Page<unknown>>('/prayers/mentor/?status=active&page_size=1'),
+    ]).then(([mentees, upcoming, requests, prayers]) => {
       if (!active) return
       setSessions(upcoming.results)
-      setSummary({ mentees: mentees.count, upcoming: upcoming.count, pending: pending.count, completed: completed.count })
+      setSummary({ mentees: mentees.count, upcoming: upcoming.count, requests: requests.count, prayers: prayers.count })
     }).catch(() => { if (active) setError('Your mentorship overview could not be loaded. Please try again.') })
       .finally(() => { if (active) setLoading(false) })
     void apiRequest<OwnMentorProfile>('/mentor/profile/').then((own) => { if (active) setProfile(own) }).catch(() => undefined)
     return () => { active = false }
   }, [])
 
-  const actions: { label: string; icon: IconName; tab: 'growth' | 'sessions' | 'prayers' }[] = [
+  const actions: { label: string; icon: IconName; tab: 'growth' | 'sessions' | 'prayers' | 'manage' }[] = [
     { label: 'View Mentees', icon: 'users', tab: 'growth' },
     { label: 'Schedule Session', icon: 'calendar', tab: 'sessions' },
     { label: 'Intercede in Prayer', icon: 'heart', tab: 'prayers' },
+    { label: 'Write a Devotion', icon: 'edit', tab: 'manage' },
   ]
   return <section className="grid gap-5" aria-label="Mentor dashboard">
     {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">{error}</p>}
@@ -54,8 +55,8 @@ export function MentorDashboard({ onNavigate, onOpenSession }: { onNavigate: (ta
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatTile icon="users" label="Assigned Mentees" value={summary.mentees} />
         <StatTile icon="calendar" label="Upcoming Sessions" value={summary.upcoming} />
-        <StatTile icon="bell" label="Reschedules Pending" value={summary.pending} />
-        <StatTile icon="check" label="Completed Sessions" value={summary.completed} />
+        <StatTile icon="users" label="New Requests" value={summary.requests} action={summary.requests > 0 ? <p className="mt-2"><TextAction onClick={() => onNavigate('mentorship')}>Respond</TextAction></p> : undefined} />
+        <StatTile icon="heart" label="Prayers Shared" value={summary.prayers} hint="Active mentee requests" action={summary.prayers > 0 ? <p className="mt-2"><TextAction onClick={() => onNavigate('prayers')}>Intercede</TextAction></p> : undefined} />
       </div>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(18rem,.8fr)]">
         <SectionCard title="Upcoming Sessions" description="Your next scheduled conversations." action={<TextAction onClick={() => onNavigate('sessions')}>View all</TextAction>}>

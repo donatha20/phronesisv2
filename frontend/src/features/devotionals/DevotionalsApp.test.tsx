@@ -274,7 +274,7 @@ describe('design shell', () => {
     ['mentee', ['Dashboard', 'Devotion', 'Life Spheres', 'Prayer Vault', 'Mentorship', 'Sessions', 'Media Hub', 'Library', 'Progress', 'Notifications', 'Profile', 'Settings']],
     ['mentor', ['Dashboard', 'Mentees', 'Mentorship', 'Sessions', 'Prayer', 'Devotionals', 'Write Devotions', 'Media Hub', 'Library', 'Reading Progress', 'Notifications', 'Profile', 'Settings']],
     ['curator', ['Dashboard', 'Curator Studio', 'Devotionals', 'Media Hub', 'Library', 'Prayer', 'Reading Progress', 'Notifications', 'Profile', 'Settings']],
-    ['administrator', ['Dashboard', 'Users & Roles', 'Content Moderation', 'Assignments', 'Mentor Verification', 'Devotionals', 'Media Hub', 'Library', 'Reading Progress', 'Prayer', 'Notifications', 'Profile', 'Settings']],
+    ['administrator', ['Dashboard', 'Users & Roles', 'Content Moderation', 'Assignments', 'Mentor Verification', 'Security & Audit', 'Devotionals', 'Media Hub', 'Library', 'Reading Progress', 'Prayer', 'Notifications', 'Profile', 'Settings']],
   ] as const)('shows only the %s destinations in the sidebar', (role, expected) => {
     vi.stubGlobal('fetch', vi.fn(async () => response(emptyPage)))
     render(<DevotionalsApp user={{ ...user, role }} csrfToken="csrf-value" />)
