@@ -45,7 +45,7 @@ export function CuratorDashboard({ onOpenContent, onNavigate }: { onOpenContent:
         <div className="min-w-0"><p className="font-semibold">No devotional is published for today</p><p className="text-sm text-muted">Members see an empty Today page until one is published for this date.</p></div>
         <Button className="min-h-10 px-4 py-2 text-sm" onClick={() => onOpenContent()}>Schedule one</Button>
       </Card>}
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="stagger grid gap-3 sm:grid-cols-3">
         <StatTile icon="bell" label="In review" value={counts.inReview} hint="Waiting for an administrator" onClick={() => onOpenContent()} />
         <StatTile icon="video" label="Media episodes" value={counts.episodes} onClick={() => onNavigate('media')} />
         <StatTile icon="library" label="Library resources" value={counts.resources} onClick={() => onNavigate('library')} />

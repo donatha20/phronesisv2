@@ -15,7 +15,7 @@ const variants: Record<ButtonVariant, string> = {
 export function Button({ children, className = '', type = 'button', variant = 'primary', ...props }: ButtonProps & VariantProps) {
   return (
     <button
-      className={`inline-flex min-h-12 items-center justify-center rounded-xl border px-5 py-3 font-semibold shadow-sm transition hover:shadow-md active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-not-allowed disabled:shadow-none ${variants[variant]} ${variant === 'primary' ? 'disabled:bg-brand-soft disabled:text-brand' : ''} ${className}`}
+      className={`inline-flex min-h-12 items-center justify-center rounded-xl border px-5 py-3 font-semibold shadow-sm transition hover:shadow-md active:scale-[.98] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-not-allowed disabled:shadow-none ${variants[variant]} ${variant === 'primary' ? 'disabled:bg-brand-soft disabled:text-brand' : ''} ${className}`}
       type={type}
       {...props}
     >

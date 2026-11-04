@@ -150,7 +150,7 @@ export function PrayerApp({ user, csrfToken, initialPrayer, onInitialPrayerOpene
           : <ul className="grid gap-4 lg:grid-cols-2">{items.map((item) => <li key={item.id}><Card id={`prayer-${item.id}`} className={`flex h-full flex-col p-5 ${focusedId === item.id ? 'ring-2 ring-brand' : ''}`}>
             <div className="flex flex-wrap items-center gap-2">
               {view === 'mentor' ? <span className="text-sm font-semibold text-accent-ink">{item.mentee_name}</span> : <PrivacyBadge visibility={item.visibility} />}
-              {item.status === 'answered' && <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">Answered</span>}
+              {item.status === 'answered' && <span className="answered-glow rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">Answered</span>}
               <span className="ml-auto text-xs text-muted">{shortDate(item.created_at)}</span>
             </div>
             <h3 className="mt-3 card-title">{item.title}</h3>

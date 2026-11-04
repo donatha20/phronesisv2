@@ -1,3 +1,6 @@
+import { m } from 'motion/react'
+import { durations, easeOut } from '../lib/motion'
+
 type ProgressRingProps = {
   value: number
   label: string
@@ -14,7 +17,7 @@ export function ProgressRing({ value, label, size = 64, stroke = 6, className = 
   return <span role="img" aria-label={`${label}: ${percent}%`} className={`relative inline-grid shrink-0 place-items-center ${className}`} style={{ width: size, height: size }}>
     <svg aria-hidden="true" width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
       <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="var(--line)" strokeWidth={stroke} />
-      <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={circumference * (1 - percent / 100)} />
+      <m.circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeDasharray={circumference} initial={{ strokeDashoffset: circumference }} animate={{ strokeDashoffset: circumference * (1 - percent / 100) }} transition={{ duration: durations.ring, ease: easeOut, delay: 0.15 }} />
     </svg>
     <span aria-hidden="true" className="absolute text-ink" style={{ fontSize: size * 0.22, fontWeight: 700 }}>{percent}%</span>
   </span>

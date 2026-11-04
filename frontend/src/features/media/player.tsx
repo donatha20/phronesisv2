@@ -1,4 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { m } from 'motion/react'
+import { slide } from '../../lib/motion'
 import { apiRequest } from '../../lib/api'
 import { Icon } from '../../components/Icon'
 
@@ -39,7 +41,7 @@ function MiniPlayer({ episode, csrfToken, onClose }: { episode: Episode; csrfTok
   useEffect(() => { if (media.current) media.current.playbackRate = speed }, [speed])
   useEffect(() => () => save(), [save])
   const Element = episode.kind === 'video' ? 'video' : 'audio'
-  return <aside className="mini-player" aria-label={`Now playing: ${episode.title}`}>
+  return <m.aside className="mini-player" aria-label={`Now playing: ${episode.title}`} initial={{ opacity: 0, y: 24, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={slide}>
     <div className="min-w-0 flex-1">
       <p className="truncate text-sm font-semibold">{episode.title}</p>
       <p className="truncate text-xs text-white/70">{[episode.host, episode.series_title].filter(Boolean).join(' · ') || episode.category_label}</p>
@@ -52,7 +54,7 @@ function MiniPlayer({ episode, csrfToken, onClose }: { episode: Episode; csrfTok
       <button className="grid size-8 place-items-center rounded-full text-white/80 hover:bg-white/10" aria-label="Close player" onClick={() => { save(); onClose() }}>✕</button>
       <label className="text-xs text-white/80">Speed <select aria-label="Playback speed" className="rounded bg-white/10 px-1 py-0.5 text-white" value={speed} onChange={(e) => setSpeed(Number(e.target.value))}>{SPEEDS.map((value) => <option key={value} value={value} className="text-ink">{value}×</option>)}</select></label>
     </div>
-  </aside>
+  </m.aside>
 }
 
 export function PlayIcon() {

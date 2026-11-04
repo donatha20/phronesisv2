@@ -107,7 +107,7 @@ function DevotionalReader({ devotional, csrfToken, streak, onCompleted, onBack }
       {devotional.reflection_questions.length > 0 && <section className="mt-8"><h3 className="text-lg font-semibold">For reflection</h3><ol className="mt-3 list-decimal space-y-2 pl-6 leading-7">{devotional.reflection_questions.map((question, index) => <li key={`${index}-${question}`}>{question}</li>)}</ol></section>}
       {devotional.practical_application && <section className="mt-8 rounded-xl bg-canvas p-5"><h3 className="text-lg font-semibold">Practical application</h3><p className="mt-2 whitespace-pre-wrap leading-7">{devotional.practical_application}</p></section>}
       <div className="mt-8 flex flex-wrap items-center gap-3 border-t border-ink/10 pt-5">
-        <Button disabled={saving || done} onClick={markComplete}>{done ? 'Reading completed' : 'Mark as read'}</Button>
+        <Button key={done ? 'done' : 'open'} className={done ? 'celebrate' : ''} disabled={saving || done} onClick={markComplete}>{done ? 'Reading completed' : 'Mark as read'}</Button>
         {streak !== null && <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-50 px-3 py-1.5 text-sm font-semibold text-orange-700"><Icon name="flame" className="size-4" />{streak}-day streak</span>}
       </div>
     </Card>
