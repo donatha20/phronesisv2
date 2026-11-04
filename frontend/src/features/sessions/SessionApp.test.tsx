@@ -42,7 +42,7 @@ describe('mentorship sessions', () => {
     render(<SessionApp user={mentee} csrfToken="csrf" />)
     expect(await screen.findByText('Session scheduling becomes available once you are connected with a mentor. Mentees can find one under Mentorship.')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Schedule session' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'History' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Past' }))
     expect(await screen.findByText('Completed or cancelled sessions will appear here.')).toBeTruthy()
     expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/sessions/?range=past'))).toBe(true)
   })
@@ -100,5 +100,29 @@ describe('booking with mentor availability', () => {
     await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(true))
     const post = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')
     expect(JSON.parse(String(post?.[1]?.body))).toMatchObject({ start_at: start, scripture_focus: 'Colossians 3:23', other_participant_id: participant.id })
+  })
+})
+
+describe('session list', () => {
+  it('offers Join Session only for an upcoming http(s) link and lists reschedule requests', async () => {
+    const soon = new Date(Date.now() + 86400000).toISOString()
+    const online = { ...session, id: 'join-1', start_at: soon, meeting_link: 'https://meet.example.test/abc', scripture_focus: 'Psalm 23' }
+    const unsafe = { ...session, id: 'join-2', start_at: soon, meeting_link: 'javascript:alert(1)' }
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.endsWith('/sessions/participants/')) return response({ results: [participant] })
+      if (url.includes('status=reschedule_pending')) return response(page([{ ...online, id: 'pending-1', status: 'reschedule_pending' }]))
+      if (url.includes('range=upcoming')) return response(page([online, unsafe]))
+      return response(page([]))
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    render(<SessionApp user={mentee} csrfToken="csrf" />)
+    const joins = await screen.findAllByRole('link', { name: 'Join Session' })
+    expect(joins.map((link) => link.getAttribute('href'))).toEqual(['https://meet.example.test/abc'])
+    expect(screen.getByText('Focus: Psalm 23')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Schedule session' })).toBeNull()
+    fireEvent.click(screen.getByRole('tab', { name: 'Requests' }))
+    expect(await screen.findByText('Reschedule pending')).toBeTruthy()
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/sessions/?status=reschedule_pending'))).toBe(true)
   })
 })

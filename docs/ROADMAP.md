@@ -87,8 +87,8 @@ SRS: FR-8.1, FR-8.2, FR-4.1 (scripture focus), UC-ME04
 
 Done 2026-11-03 on `stage-13-mentor-matching`; see `IMPLEMENTATION_PLAN.md`.
 
-### 🟨 Stage 14 — Complete the mentee experience
-Delivered in five parts: ✅ 14a Devotion (2026-11-03) · ✅ 14b Life Spheres (2026-11-03) · ✅ 14c Prayer Vault (2026-11-04) · ✅ 14d Profile & Settings (2026-11-04) · ⬜ 14e restyle Sessions and Notifications.
+### ✅ Stage 14 — Complete the mentee experience
+Delivered in five parts: ✅ 14a Devotion (2026-11-03) · ✅ 14b Life Spheres (2026-11-03) · ✅ 14c Prayer Vault (2026-11-04) · ✅ 14d Profile & Settings (2026-11-04) · ✅ 14e Sessions and Notifications (2026-11-04).
 
 SRS: FR-2.1–2.3, FR-3.2–3.3, FR-5.1–5.3, UC-ME01–03, UC-MR01, UC-MR04
 - Shared tabs and filter chips components.

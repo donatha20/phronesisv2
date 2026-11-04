@@ -45,3 +45,18 @@ describe('notification inbox', () => {
     expect(screen.getByText('New mentorship session')).toBeTruthy()
   })
 })
+
+describe('notification filters', () => {
+  it('filters notifications by area and only offers areas that have items', async () => {
+    const item = (id: string, kind: string, title: string) => ({ id, kind, title, message: 'Open to see more.', target_type: 'session', target_id: null, created_at: '2026-11-01T09:00:00Z', read_at: null, is_read: false })
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => String(input).includes('unread-count')
+      ? response({ unread_count: 2 })
+      : response({ count: 2, next: null, previous: null, results: [item('n1', 'session_reminder', 'Upcoming session'), item('n2', 'prayer_support', 'Prayer support')] })))
+    render(<NotificationInbox onOpen={vi.fn()} onUnreadCount={vi.fn()} />)
+    expect(await screen.findByText('Upcoming session')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Content' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Prayer' }))
+    expect(screen.queryByText('Upcoming session')).toBeNull()
+    expect(screen.getByText('Prayer support')).toBeTruthy()
+  })
+})

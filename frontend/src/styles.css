@@ -110,6 +110,14 @@ textarea { resize: vertical; }
 .stat-tile-icon { display: grid; width: 2.5rem; height: 2.5rem; flex: none; place-items: center; border-radius: .8rem; background: var(--color-brand-soft); color: var(--color-brand); }
 .dashboard-link-card { display: flex; width: 100%; align-items: center; gap: .85rem; border: 1px solid var(--line); border-radius: 1rem; padding: 1rem; background: #fff; text-align: left; box-shadow: var(--shadow-card); transition: border-color 150ms ease, box-shadow 150ms ease; }
 .dashboard-link-card:hover { border-color: rgb(11 107 80 / 30%); box-shadow: 0 12px 28px rgb(7 59 53 / 9%); }
+.session-card { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1rem; border: 1px solid var(--line); border-radius: 1rem; padding: 1rem; background: #fff; box-shadow: var(--shadow-card); }
+.session-date-tile { display: grid; width: 3.75rem; flex: none; justify-items: center; border-radius: .85rem; padding: .45rem 0; background: var(--color-brand-soft); color: var(--color-brand); line-height: 1.1; }
+.session-date-tile span { font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.session-date-tile strong { font-size: 1.5rem; }
+a.session-join { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; border-radius: .75rem; background: var(--color-brand); color: #fff; font-weight: 600; text-decoration: none; }
+a.session-join:hover { background: var(--color-brand-bright); }
+.notification-row { display: flex; align-items: flex-start; gap: .85rem; border: 1px solid var(--line); border-radius: 1rem; padding: 1rem; background: #fff; box-shadow: var(--shadow-card); }
+.notification-row.is-unread { border-left: 4px solid var(--color-accent); }
 .privacy-option { display: flex; cursor: pointer; align-items: flex-start; gap: .65rem; border: 1px solid var(--line); border-radius: .9rem; padding: .75rem; background: #fff; transition: border-color 150ms ease, box-shadow 150ms ease; }
 .privacy-option:hover { border-color: rgb(11 107 80 / 35%); }
 .privacy-option.is-selected { border-color: var(--color-brand); box-shadow: 0 0 0 2px rgb(6 78 59 / 15%); }
