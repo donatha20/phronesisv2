@@ -5,9 +5,9 @@ export function initialsOf(name: string) {
   return name.trim().split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase() || '?'
 }
 
-type AccountMenuProps = { displayName: string; roleLabel: string; onSignOut?: () => void }
+type AccountMenuProps = { displayName: string; roleLabel: string; onSignOut?: () => void; onProfile?: () => void; onSettings?: () => void }
 
-export function AccountMenu({ displayName, roleLabel, onSignOut }: AccountMenuProps) {
+export function AccountMenu({ displayName, roleLabel, onSignOut, onProfile, onSettings }: AccountMenuProps) {
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -25,6 +25,8 @@ export function AccountMenu({ displayName, roleLabel, onSignOut }: AccountMenuPr
     </button>
     {open && <div role="menu" className="account-menu-panel">
       <div className="border-b border-ink/10 px-3 pb-2.5 pt-1"><p className="truncate text-sm font-semibold text-ink">{displayName}</p><p className="text-xs text-muted">{roleLabel}</p></div>
+      {onProfile && <button role="menuitem" className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-ink hover:bg-brand-soft" onClick={() => { setOpen(false); onProfile() }}><Icon name="user" className="size-4" />My profile</button>}
+      {onSettings && <button role="menuitem" className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-ink hover:bg-brand-soft" onClick={() => { setOpen(false); onSettings() }}><Icon name="shield" className="size-4" />Settings</button>}
       {onSignOut && <button role="menuitem" className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-ink hover:bg-brand-soft" onClick={() => { setOpen(false); onSignOut() }}><Icon name="logout" className="size-4" />Sign out</button>}
     </div>}
   </div>

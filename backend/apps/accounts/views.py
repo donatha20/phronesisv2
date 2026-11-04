@@ -229,6 +229,47 @@ class ProfileView(APIView):
         return response
 
 
+class ProfileJourneyView(APIView):
+    """The signed-in member's own growth figures for the My Journey page. Counts only; no private text."""
+
+    permission_classes = [IsApprovedActiveUser]
+
+    def get(self, request):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from apps.devotionals.models import Completion
+        from apps.devotionals.services import reading_statistics
+        from apps.growth.models import Goal, Milestone
+        from apps.prayers.models import PrayerRequest
+        from apps.sessions.models import MentorshipSession
+
+        user = request.user
+        completions = Completion.objects.filter(user=user)
+        stats = reading_statistics(list(completions.values_list("completed_at", flat=True)))
+        goals = Goal.objects.filter(owner=user)
+        prayers = PrayerRequest.objects.filter(owner=user)
+        data = {
+            "member_since": user.date_joined.isoformat(),
+            "devotions_last_30_days": completions.filter(completed_at__gte=timezone.now() - timedelta(days=30)).count(),
+            "devotions_total": stats["totalCompletions"],
+            "current_streak_days": stats["currentStreakDays"],
+            "longest_streak_days": stats["longestStreakDays"],
+            "active_goals": goals.filter(status=Goal.Status.ACTIVE).count(),
+            "completed_goals": goals.filter(status=Goal.Status.COMPLETED).count(),
+            "milestones_completed": Milestone.objects.filter(goal__owner=user, is_completed=True).count(),
+            "sessions_completed": MentorshipSession.objects.filter(
+                Q(assignment__mentee=user) | Q(assignment__mentor=user), status=MentorshipSession.Status.COMPLETED,
+            ).count(),
+            "prayers_active": prayers.filter(status=PrayerRequest.Status.ACTIVE).count(),
+            "prayers_answered": prayers.filter(status=PrayerRequest.Status.ANSWERED).count(),
+        }
+        response = Response(data)
+        patch_cache_control(response, no_store=True, private=True)
+        return response
+
+
 class AdminAccountListView(AdminNoStoreMixin, APIView):
     permission_classes = [IsPlatformAdministrator]
 

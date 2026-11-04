@@ -271,10 +271,10 @@ describe('design shell', () => {
   }
 
   it.each([
-    ['mentee', ['Dashboard', 'Devotion', 'Life Spheres', 'Prayer Vault', 'Mentorship', 'Sessions', 'Progress', 'Notifications']],
-    ['mentor', ['Dashboard', 'Mentees', 'Mentorship', 'Sessions', 'Prayer', 'Devotionals', 'Write Devotions', 'Reading Progress', 'Notifications']],
-    ['curator', ['Dashboard', 'Curator Studio', 'Devotionals', 'Prayer', 'Reading Progress', 'Notifications']],
-    ['administrator', ['Dashboard', 'Users & Roles', 'Content Moderation', 'Assignments', 'Mentor Verification', 'Devotionals', 'Reading Progress', 'Prayer', 'Notifications']],
+    ['mentee', ['Dashboard', 'Devotion', 'Life Spheres', 'Prayer Vault', 'Mentorship', 'Sessions', 'Progress', 'Notifications', 'Profile', 'Settings']],
+    ['mentor', ['Dashboard', 'Mentees', 'Mentorship', 'Sessions', 'Prayer', 'Devotionals', 'Write Devotions', 'Reading Progress', 'Notifications', 'Profile', 'Settings']],
+    ['curator', ['Dashboard', 'Curator Studio', 'Devotionals', 'Prayer', 'Reading Progress', 'Notifications', 'Profile', 'Settings']],
+    ['administrator', ['Dashboard', 'Users & Roles', 'Content Moderation', 'Assignments', 'Mentor Verification', 'Devotionals', 'Reading Progress', 'Prayer', 'Notifications', 'Profile', 'Settings']],
   ] as const)('shows only the %s destinations in the sidebar', (role, expected) => {
     vi.stubGlobal('fetch', vi.fn(async () => response(emptyPage)))
     render(<DevotionalsApp user={{ ...user, role }} csrfToken="csrf-value" />)

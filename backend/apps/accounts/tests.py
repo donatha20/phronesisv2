@@ -823,3 +823,69 @@ class HealthEndpointTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {"status": "ok"})
+
+
+class ProfileJourneyTests(TestCase):
+    def member(self, email, role=User.Role.MENTEE, google=True):
+        user = User.objects.create_user(email=email, google_sub=f"sub-{email}" if google else None, display_name=email.split("@")[0], password=None if google else "A long secure passphrase 2026!")
+        user.role = role
+        user.account_status = User.AccountStatus.APPROVED
+        user.save()
+        return user
+
+    def test_journey_counts_only_the_members_own_records(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+        from rest_framework.test import APIClient
+
+        from apps.devotionals.models import Completion, Devotional
+        from apps.growth.models import Goal, Milestone, MentorAssignment
+        from apps.prayers.models import PrayerRequest
+        from apps.sessions.models import MentorshipSession
+
+        mentee = self.member("journey@example.org")
+        other = self.member("other@example.org")
+        mentor = self.member("guide@example.org", role=User.Role.MENTOR)
+        curator = self.member("curator@example.org", role=User.Role.CURATOR)
+        today = timezone.localdate()
+        for offset in (0, 1, 40):
+            devotional = Devotional.objects.create(title=f"Day {offset}", publication_date=today - timedelta(days=offset), author=curator, status=Devotional.Status.PUBLISHED, body="Read.", scripture_reference="Psalm 1:1")
+            completion = Completion.objects.create(user=mentee, devotional=devotional)
+            Completion.objects.filter(pk=completion.pk).update(completed_at=timezone.now() - timedelta(days=offset))
+        Completion.objects.create(user=other, devotional=Devotional.objects.first())
+        goal = Goal.objects.create(owner=mentee, title="Study", life_sphere="academia_career")
+        Goal.objects.create(owner=mentee, title="Done", life_sphere="academia_career", status=Goal.Status.COMPLETED)
+        Goal.objects.create(owner=other, title="Not mine", life_sphere="academia_career")
+        Milestone.objects.create(goal=goal, title="Step", is_completed=True, completed_at=timezone.now())
+        assignment = MentorAssignment.objects.create(mentor=mentor, mentee=mentee)
+        MentorshipSession.objects.create(assignment=assignment, start_at=timezone.now() - timedelta(days=2), format="online", status=MentorshipSession.Status.COMPLETED)
+        PrayerRequest.objects.create(owner=mentee, title="Help", body="Private detail", status=PrayerRequest.Status.ACTIVE)
+        PrayerRequest.objects.create(owner=mentee, title="Thanks", body="Answered", status=PrayerRequest.Status.ANSWERED)
+
+        client = APIClient()
+        client.force_login(mentee)
+        response = client.get("/api/v1/profile/journey/")
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertEqual(data["devotions_last_30_days"], 2)
+        self.assertEqual(data["devotions_total"], 3)
+        self.assertEqual(data["current_streak_days"], 2)
+        self.assertEqual((data["active_goals"], data["completed_goals"], data["milestones_completed"]), (1, 1, 1))
+        self.assertEqual(data["sessions_completed"], 1)
+        self.assertEqual((data["prayers_active"], data["prayers_answered"]), (1, 1))
+        self.assertNotIn("Private detail", response.content.decode())
+        self.assertEqual(response["Cache-Control"], "no-store, private")
+        client.force_login(mentor)
+        self.assertEqual(client.get("/api/v1/profile/journey/").json()["sessions_completed"], 1)
+
+    def test_profile_reports_sign_in_methods(self):
+        from rest_framework.test import APIClient
+
+        client = APIClient()
+        client.force_login(self.member("google@example.org"))
+        self.assertEqual((lambda d: (d["google_linked"], d["has_password"]))(client.get("/api/v1/profile/").json()), (True, False))
+        client.force_login(self.member("password@example.org", google=False))
+        self.assertEqual((lambda d: (d["google_linked"], d["has_password"]))(client.get("/api/v1/profile/").json()), (False, True))
+        client.logout()
+        self.assertIn(client.get("/api/v1/profile/journey/").status_code, {401, 403})

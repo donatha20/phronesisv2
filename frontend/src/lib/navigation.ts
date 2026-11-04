@@ -1,7 +1,7 @@
 import type { IconName } from '../components/Icon'
 
 export type Role = 'mentee' | 'mentor' | 'curator' | 'administrator'
-export type Tab = 'today' | 'devotion' | 'progress' | 'manage' | 'growth' | 'prayers' | 'sessions' | 'notifications' | 'administration' | 'mentorship'
+export type Tab = 'today' | 'devotion' | 'progress' | 'manage' | 'growth' | 'prayers' | 'sessions' | 'notifications' | 'administration' | 'mentorship' | 'profile' | 'settings'
 
 /** `mobile` marks the destinations shown directly in the phone bottom bar; the rest go under "More". */
 export type NavItem = { key: Tab; label: string; shortLabel?: string; icon: IconName; mobile?: boolean }
@@ -16,6 +16,8 @@ const navigation: Record<Role, NavItem[]> = {
     { key: 'sessions', label: 'Sessions', icon: 'calendar', mobile: true },
     { key: 'progress', label: 'Progress', icon: 'chart' },
     { key: 'notifications', label: 'Notifications', icon: 'bell' },
+    { key: 'profile', label: 'Profile', icon: 'user' },
+    { key: 'settings', label: 'Settings', icon: 'shield' },
   ],
   mentor: [
     { key: 'today', label: 'Dashboard', shortLabel: 'Home', icon: 'home', mobile: true },
@@ -27,6 +29,8 @@ const navigation: Record<Role, NavItem[]> = {
     { key: 'manage', label: 'Write Devotions', icon: 'edit' },
     { key: 'progress', label: 'Reading Progress', icon: 'chart' },
     { key: 'notifications', label: 'Notifications', icon: 'bell' },
+    { key: 'profile', label: 'Profile', icon: 'user' },
+    { key: 'settings', label: 'Settings', icon: 'shield' },
   ],
   curator: [
     { key: 'today', label: 'Dashboard', shortLabel: 'Home', icon: 'home', mobile: true },
@@ -35,6 +39,8 @@ const navigation: Record<Role, NavItem[]> = {
     { key: 'prayers', label: 'Prayer', icon: 'heart', mobile: true },
     { key: 'progress', label: 'Reading Progress', icon: 'chart' },
     { key: 'notifications', label: 'Notifications', icon: 'bell' },
+    { key: 'profile', label: 'Profile', icon: 'user' },
+    { key: 'settings', label: 'Settings', icon: 'shield' },
   ],
   administrator: [
     { key: 'today', label: 'Dashboard', shortLabel: 'Home', icon: 'home', mobile: true },
@@ -46,6 +52,8 @@ const navigation: Record<Role, NavItem[]> = {
     { key: 'progress', label: 'Reading Progress', icon: 'chart' },
     { key: 'prayers', label: 'Prayer', icon: 'heart' },
     { key: 'notifications', label: 'Notifications', icon: 'bell' },
+    { key: 'profile', label: 'Profile', icon: 'user' },
+    { key: 'settings', label: 'Settings', icon: 'shield' },
   ],
 }
 

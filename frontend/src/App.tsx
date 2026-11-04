@@ -297,7 +297,7 @@ function App() {
               </Card>
             ) : approvedUser ? (
               approvedUser.display_name.trim() ? (
-                <DevotionalsApp user={approvedUser} csrfToken={csrfToken} onSignOut={() => void signOut()} />
+                <DevotionalsApp user={approvedUser} csrfToken={csrfToken} onSignOut={() => void signOut()} onProfileChanged={() => void refreshSession()} />
               ) : (
                 <Card className="p-8 sm:p-10">
                   <p className="eyebrow text-sm font-semibold uppercase">Profile completion</p>

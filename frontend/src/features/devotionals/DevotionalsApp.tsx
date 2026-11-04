@@ -22,10 +22,11 @@ import { AdminDashboard } from '../administration/AdminDashboard'
 import { CuratorDashboard } from './CuratorDashboard'
 import { MentorDashboard } from '../sessions/MentorDashboard'
 import { DevotionPage, messageFor } from './DevotionPage'
+import { ProfilePage, SettingsPage } from '../profile/ProfilePages'
 import { AdminMentorVerification, MenteeMentorship, MentorMentorship } from '../mentorship/MentorshipApp'
 
 type User = { id: string; display_name: string; role: Role }
-type Props = { user: User; csrfToken: string; onSignOut?: () => void }
+type Props = { user: User; csrfToken: string; onSignOut?: () => void; onProfileChanged?: () => void }
 const timeZone = 'Africa/Dar_es_Salaam'
 const dashboardSpheres = [
   { key: 'personal_spiritual', label: 'Spiritual Growth', color: 'text-brand-bright' },
@@ -41,7 +42,7 @@ function greeting() {
 }
 const firstNameOf = (user: User) => user.display_name.trim().split(/\s+/)[0] || 'there'
 
-function RoleDashboardHeader({ user, unreadCount, onNotifications, onSignOut }: { user: User; unreadCount: number; onNotifications: () => void; onSignOut?: () => void }) {
+function RoleDashboardHeader({ user, unreadCount, onNotifications, onNavigate, onSignOut }: { user: User; unreadCount: number; onNotifications: () => void; onNavigate: (tab: Tab) => void; onSignOut?: () => void }) {
   const [scrolled, setScrolled] = useState(() => typeof window !== 'undefined' && window.scrollY > 8)
   useEffect(() => {
     const updateScrollState = () => setScrolled(window.scrollY > 8)
@@ -62,7 +63,7 @@ function RoleDashboardHeader({ user, unreadCount, onNotifications, onSignOut }: 
       <button className="mobile-dashboard-notifications" aria-label={unreadCount > 0 ? `Open notifications, ${unreadCount} unread` : 'Open notifications'} onClick={onNotifications}>
         <Icon name="bell" />{unreadCount > 0 && <span className="notification-dot" aria-hidden="true" />}
       </button>
-      <AccountMenu displayName={user.display_name} roleLabel={roleLabels[user.role]} onSignOut={onSignOut} />
+      <AccountMenu displayName={user.display_name} roleLabel={roleLabels[user.role]} onSignOut={onSignOut} onProfile={() => onNavigate('profile')} onSettings={() => onNavigate('settings')} />
     </div>
   </div>
 }
@@ -145,7 +146,7 @@ function MenteeDashboard({ user, daily, onRead, onNavigate }: {
   </section>
 }
 
-export function DevotionalsApp({ user, csrfToken, onSignOut }: Props) {
+export function DevotionalsApp({ user, csrfToken, onSignOut, onProfileChanged }: Props) {
   const [tab, setTab] = useState<Tab>('today')
   const [moreOpen, setMoreOpen] = useState(false)
   const [unreadCount, setUnreadCount] = useState(0)
@@ -209,7 +210,7 @@ export function DevotionalsApp({ user, csrfToken, onSignOut }: Props) {
         : null
   return <div className={`dashboard-app has-sidebar ${user.role}-dashboard-app`}>
     <DashboardSidebar roleLabel={roleLabels[user.role]} activeKey={tab} items={sidebarItems} onNavigate={(key) => selectTab(key as Tab)} />
-    <MobileDashboardLayout header={<RoleDashboardHeader user={user} unreadCount={unreadCount} onNotifications={() => selectTab('notifications')} onSignOut={onSignOut} />}>
+    <MobileDashboardLayout header={<RoleDashboardHeader user={user} unreadCount={unreadCount} onNotifications={() => selectTab('notifications')} onNavigate={selectTab} onSignOut={onSignOut} />}>
     <PageContainer className="app-content sidebar-dashboard-content pb-4 pt-4 sm:pb-7 sm:pt-5">
     {pageHeading && <PageHeader level={1} title={pageHeading.title} description={pageHeading.description} className="mb-5" />}
     <nav aria-label="Mobile main navigation" className="dashboard-bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-ink/10 bg-white/95 shadow-[0_-4px_16px_rgba(41,41,41,0.08)] backdrop-blur lg:hidden" onKeyDown={(event) => { if (event.key === 'Escape') setMoreOpen(false) }}>
@@ -233,6 +234,8 @@ export function DevotionalsApp({ user, csrfToken, onSignOut }: Props) {
     {tab === 'growth' && user.role !== 'curator' && <GrowthApp user={user} csrfToken={csrfToken} onNavigate={selectTab} />}
     {tab === 'prayers' && <PrayerApp user={user} csrfToken={csrfToken} initialPrayer={linkedPrayer} onInitialPrayerOpened={() => setLinkedPrayer(null)} />}
     {tab === 'sessions' && (user.role === 'mentee' || user.role === 'mentor') && <SessionApp user={{ id: user.id, role: user.role as 'mentee' | 'mentor' }} csrfToken={csrfToken} initialSessionId={linkedSessionId} onInitialSessionOpened={() => setLinkedSessionId(null)} />}
+    {tab === 'profile' && <ProfilePage csrfToken={csrfToken} onNavigate={selectTab} onProfileChanged={onProfileChanged} />}
+    {tab === 'settings' && <SettingsPage csrfToken={csrfToken} onSignOut={onSignOut} onProfileChanged={onProfileChanged} />}
     {tab === 'notifications' && <NotificationInbox onOpen={openNotification} onUnreadCount={setUnreadCount} />}
     {tab === 'administration' && user.role === 'administrator' && <AdminGovernance csrfToken={csrfToken} />}
     {tab === 'mentorship' && user.role === 'mentee' && <MenteeMentorship csrfToken={csrfToken} onNavigate={selectTab} />}
