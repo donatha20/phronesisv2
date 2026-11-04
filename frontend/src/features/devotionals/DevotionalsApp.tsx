@@ -23,6 +23,7 @@ import { CuratorDashboard } from './CuratorDashboard'
 import { MentorDashboard } from '../sessions/MentorDashboard'
 import { DevotionPage, messageFor } from './DevotionPage'
 import { ProfilePage, SettingsPage, integrationMessages } from '../profile/ProfilePages'
+import { LibraryPage } from '../library/LibraryPage'
 import { AdminMentorVerification, MenteeMentorship, MentorMentorship } from '../mentorship/MentorshipApp'
 
 type User = { id: string; display_name: string; role: Role }
@@ -242,6 +243,7 @@ export function DevotionalsApp({ user, csrfToken, onSignOut, onProfileChanged }:
     {tab === 'growth' && user.role !== 'curator' && <GrowthApp user={user} csrfToken={csrfToken} onNavigate={selectTab} />}
     {tab === 'prayers' && <PrayerApp user={user} csrfToken={csrfToken} initialPrayer={linkedPrayer} onInitialPrayerOpened={() => setLinkedPrayer(null)} />}
     {tab === 'sessions' && (user.role === 'mentee' || user.role === 'mentor') && <SessionApp user={{ id: user.id, role: user.role as 'mentee' | 'mentor' }} csrfToken={csrfToken} initialSessionId={linkedSessionId} onInitialSessionOpened={() => setLinkedSessionId(null)} />}
+    {tab === 'library' && <LibraryPage role={user.role} csrfToken={csrfToken} />}
     {tab === 'profile' && <ProfilePage csrfToken={csrfToken} onNavigate={selectTab} onProfileChanged={onProfileChanged} />}
     {tab === 'settings' && <SettingsPage csrfToken={csrfToken} onSignOut={onSignOut} onProfileChanged={onProfileChanged} initialNotice={integrationNotice} />}
     {tab === 'notifications' && <NotificationInbox onOpen={openNotification} onUnreadCount={setUnreadCount} />}

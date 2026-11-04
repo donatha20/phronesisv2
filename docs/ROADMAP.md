@@ -144,13 +144,15 @@ Built and tested 2026-11-04 with the Drive API simulated. The Google Picker for 
 
 ## Phase D — Content
 
-### ⬜ Stage 19 — Resource library and cohorts
+### ✅ Stage 19 — Resource library and cohorts
 SRS: FR-7.1, FR-7.3, UC-CU02, UC-MR05, UC-ME06
 - `Cohort` and membership; access tiers Open Public, Registered Disciples, Elders Only and Enrolled Cohort, enforced on the backend.
 - Resources from uploaded files or Drive links, with sphere metadata, categories, search and bookmarks.
 - Curator and mentor publishing goes through the existing review workflow.
 
 **Done when:** each tier is only visible to the right people, and the Library design screen is implemented.
+
+Done 2026-11-04 on `stage-19-library`. Simplified from the plan: Library items publish immediately (authors are already trusted roles) with administrator moderation through reports, rather than the devotional review queue. Drive calls are tested with the API simulated.
 
 ### ⬜ Stage 20 — Media hub
 SRS: FR-6.1–6.3, UC-CU01, UC-CU03, UC-ME06

@@ -120,3 +120,9 @@ def file_metadata(user, file_id):
     """Metadata for a file the member picked or created; used when publishing to the Library."""
     token = _token(user)
     return _json(_request("GET", f"{FILES}/{file_id}", token, params={"fields": FIELDS}), "file_not_found")
+
+
+def share_with_link(user, file_id):
+    """Let anyone with the link view the file, so Library readers can open it. Only done when the publisher asks."""
+    token = _token(user)
+    _json(_request("POST", f"{FILES}/{file_id}/permissions", token, params={"fields": "id"}, json={"role": "reader", "type": "anyone"}), "share_failed")

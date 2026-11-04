@@ -3,7 +3,7 @@ import type { ReactElement, SVGProps } from 'react'
 export type IconName =
   | 'home' | 'book' | 'layers' | 'heart' | 'calendar' | 'chart' | 'bell' | 'users' | 'edit'
   | 'shield' | 'check' | 'link' | 'user' | 'logout' | 'chevron-down' | 'chevron-right' | 'more' | 'flame' | 'video'
-  | 'sprout' | 'briefcase' | 'wallet' | 'activity' | 'plus'
+  | 'sprout' | 'briefcase' | 'wallet' | 'activity' | 'plus' | 'library'
 
 const paths: Record<IconName, ReactElement> = {
   home: <><path d="m3 10 9-7 9 7" /><path d="M5 9.5V21h14V9.5M9 21v-7h6v7" /></>,
@@ -29,6 +29,7 @@ const paths: Record<IconName, ReactElement> = {
   wallet: <><path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5" /><path d="M17 14h.01" /></>,
   activity: <path d="M22 12h-4l-3 8L9 4l-3 8H2" />,
   plus: <path d="M12 5v14M5 12h14" />,
+  library: <><path d="M4 4v16M9 4v16" /><path d="m14 4.5 4.5 15" /><path d="M2 20h20" /></>,
   video: <><rect x="2" y="6" width="14" height="12" rx="2" /><path d="m16 10 6-3.5v11L16 14" /></>,
 }
 

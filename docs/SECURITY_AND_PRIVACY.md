@@ -111,6 +111,10 @@ Calendar events created for sessions contain only a generic title ("Phronesis me
 
 Drive access uses `drive.file`, which limits Phronesis to files it created or the member explicitly picked. Exports go only to the exporting member's own Drive; a session export includes the exporter's private note and never the other participant's. Deletion is restricted to the member's Phronesis folder. Uploads are limited to document and image types up to 10 MB and pass straight to Drive; Phronesis does not store them.
 
+## Resource Library (Stage 19)
+
+Access tiers are enforced on the server for every Library route; a resource outside the viewer's tier is not listed and returns 404. Open Public resources are the only content served without signing in. Tiers control who can find a resource in Phronesis; for Drive files, who can open the file is controlled by Drive sharing. The publisher chooses whether to share a Drive file with anyone who has the link, which also makes it reachable outside Phronesis by anyone holding that link; otherwise readers need Drive access granted separately. The Picker token sent to the browser carries only the `drive.file` scope and expires within an hour. Bookmarks are private; reports show reporter names to administrators only.
+
 ## Not implemented
 
 Ingress rate limiting and automated security monitoring remain deployment work. No live sign-in success is claimed until valid Google/email delivery configuration is supplied and a deployment-level flow is verified.

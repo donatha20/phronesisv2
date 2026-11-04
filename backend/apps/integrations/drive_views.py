@@ -109,3 +109,20 @@ class DriveFileDetailView(APIView):
             return drive_error(error)
         audit(request.user, "drive_delete")
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class DrivePickerTokenView(APIView):
+    """A short-lived drive.file access token for the Google Picker in the browser. Files picked there become
+    visible to Phronesis under drive.file; the token cannot reach anything else in the member's Drive."""
+
+    permission_classes = [IsApprovedActiveUser]
+
+    def get(self, request):
+        from . import google
+
+        try:
+            token = google.access_token_for(request.user, "drive")
+        except google.NotConnected:
+            return drive_error(drive.DriveError("drive_not_connected"))
+        expires = request.user.google_connection.access_token_expires_at
+        return no_store(Response({"access_token": token, "expires_at": expires.isoformat() if expires else None}))

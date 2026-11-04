@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     "apps.notifications",
     "apps.mentorship",
     "apps.integrations",
+    "apps.library",
 ]
 
 MIDDLEWARE = [
