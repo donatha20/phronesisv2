@@ -20,7 +20,7 @@ const navigation: Record<Role, NavItem[]> = {
     { key: 'devotion', label: 'Devotionals', icon: 'book', sections: [{ key: 'devotion', label: 'Readings' }, { key: 'progress', label: 'My progress' }] },
     { key: 'growth', label: 'Life Spheres', shortLabel: 'Spheres', icon: 'layers', mobile: true },
     { key: 'prayers', label: 'Prayer Vault', shortLabel: 'Prayer', icon: 'heart', mobile: true },
-    { key: 'sessions', label: 'Mentorship', icon: 'users', mobile: true, sections: [{ key: 'sessions', label: 'Sessions' }, { key: 'mentorship', label: 'My mentor' }] },
+    { key: 'sessions', label: 'Mentorship', shortLabel: 'Sessions', icon: 'users', mobile: true, sections: [{ key: 'sessions', label: 'Sessions' }, { key: 'mentorship', label: 'My mentor' }] },
     { key: 'media', label: 'Resources', icon: 'library', sections: resources },
   ],
   mentor: [

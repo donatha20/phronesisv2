@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { m, useReducedMotion, useScroll, useTransform } from 'motion/react'
-import { pageEnter, popIn, slide } from '../../lib/motion'
+import { pageEnter, slide } from '../../lib/motion'
+import { BottomSheet } from '../../components/Mobile'
 import { ApiError, apiRequest, formatPublicationDate, type Completion, type Devotional, type InAppNotification, type MentorshipSession, type Page, type ReadingProgress } from '../../lib/api'
 import { groupLabels, navItemFor, navigationFor, roleLabels, type Role, type Tab } from '../../lib/navigation'
 import { AccountMenu } from '../../components/AccountMenu'
@@ -105,6 +106,10 @@ function MenteeDashboard({ user, daily, onRead, onNavigate }: {
     weekday: new Intl.DateTimeFormat(undefined, { weekday: 'short', timeZone }).format(today),
     date: new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', timeZone }).format(today),
   }
+  const startsSoon = nextSession && /^https?:\/\//i.test(nextSession.meeting_link) && new Date(nextSession.start_at).getTime() - Date.now() < 3600000
+  const quickActions: { label: string; icon: 'heart' | 'book' | 'calendar' | 'layers'; tab: Tab }[] = [
+    { label: 'Pray', icon: 'heart', tab: 'prayers' }, { label: 'Reflect', icon: 'book', tab: 'devotion' }, { label: 'Book session', icon: 'calendar', tab: 'sessions' }, { label: 'My goals', icon: 'layers', tab: 'growth' },
+  ]
   const sessionWhen = nextSession && new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone }).format(new Date(nextSession.start_at))
   return <section className="mentee-dashboard stagger grid gap-5" aria-label="Mentee dashboard">
     <div className="mentee-hero">
@@ -125,6 +130,9 @@ function MenteeDashboard({ user, daily, onRead, onNavigate }: {
         <div className="mentee-date-tile" aria-hidden="true"><span>{dayTile.weekday}</span><strong>{dayTile.date}</strong></div>
       </article>
     </div>
+
+    {startsSoon && nextSession && <a className="session-join min-h-12 px-5" href={nextSession.meeting_link} target="_blank" rel="noreferrer"><Icon name="video" className="size-4" />Join session with {nextSession.other_participant_name} · {sessionWhen}</a>}
+    <nav aria-label="Quick actions" className="quick-actions lg:hidden">{quickActions.map((action) => <button key={action.label} type="button" onClick={() => onNavigate(action.tab)}><span><Icon name={action.icon} /></span>{action.label}</button>)}</nav>
 
     <SectionCard title="Your 5 Life Spheres Progress" headingId="spheres-heading" action={<TextAction onClick={() => onNavigate('growth')}>View goals</TextAction>}>
       <div className="grid grid-cols-5 gap-1 sm:gap-3">{dashboardSpheres.map(({ key, label, color }) => <button key={key} className="flex min-w-0 flex-col items-center gap-2 rounded-xl py-2 text-center hover:bg-canvas" onClick={() => onNavigate('growth')}>
@@ -203,6 +211,7 @@ export function DevotionalsApp({ user, csrfToken, onSignOut, onProfileChanged }:
     ...(item.sections ?? []).filter((section) => section.key !== item.key).map((section) => ({ key: section.key, label: section.label, icon: item.icon })),
   ])
   const isMoreTabCurrent = mobileMoreTabs.some(({ key }) => key === activeKey || key === tab)
+  const closeMore = useCallback(() => setMoreOpen(false), [])
   function selectTab(key: Tab) {
     setTab(key); setError(''); setMoreOpen(false); void refreshUnreadCount()
   }
@@ -237,9 +246,15 @@ export function DevotionalsApp({ user, csrfToken, onSignOut, onProfileChanged }:
     <PageContainer id="main-content" tabIndex={-1} className="app-content sidebar-dashboard-content pb-4 pt-4 focus:outline-none sm:pb-7 sm:pt-5">
     {pageHeading && <PageHeader level={1} title={pageHeading.title} description={pageHeading.description} className="mb-5" />}
     <nav aria-label="Mobile main navigation" className="dashboard-bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-ink/10 bg-white/95 shadow-[0_-4px_16px_rgba(41,41,41,0.08)] backdrop-blur lg:hidden" onKeyDown={(event) => { if (event.key === 'Escape') setMoreOpen(false) }}>
-      <m.div id="mobile-more-menu" initial={false} animate={moreOpen ? popIn.animate : { opacity: 0, y: 8 }} transition={popIn.transition} className={`${moreOpen ? 'grid' : 'hidden'} absolute bottom-full left-4 right-4 mb-2 max-h-[60vh] grid-cols-2 gap-1 overflow-y-auto rounded-2xl border border-ink/10 bg-white p-2 shadow-xl`}>
-        {moreOpen && mobileMoreTabs.map(({ key, label, icon }) => <button key={key} aria-current={tab === key || activeKey === key ? 'page' : undefined} className={`flex min-h-11 items-center gap-2 rounded-xl px-3 text-left text-sm font-medium focus-visible:outline-2 focus-visible:outline-ink ${tab === key || activeKey === key ? 'bg-brand text-white' : 'text-muted hover:bg-brand-soft hover:text-brand'}`} onClick={() => selectTab(key)}><Icon name={icon} className="size-4 shrink-0" /><span className="flex-1 truncate">{label}</span></button>)}
-      </m.div>
+      <BottomSheet open={moreOpen} title="More" onClose={closeMore}>
+        <div id="mobile-more-menu" className="sheet-list">
+          {mobileMoreTabs.map(({ key, label, icon }) => <button key={key} type="button" aria-current={tab === key || activeKey === key ? 'page' : undefined} onClick={() => selectTab(key)}><Icon name={icon} className="size-5 shrink-0" /><span className="flex-1 truncate">{label}</span><Icon name="chevron-right" className="size-4 text-muted" /></button>)}
+          <hr />
+          <button type="button" aria-current={tab === 'profile' ? 'page' : undefined} onClick={() => selectTab('profile')}><Icon name="user" className="size-5 shrink-0" /><span className="flex-1">My profile</span><Icon name="chevron-right" className="size-4 text-muted" /></button>
+          <button type="button" aria-current={tab === 'settings' ? 'page' : undefined} onClick={() => selectTab('settings')}><Icon name="settings" className="size-5 shrink-0" /><span className="flex-1">Settings</span><Icon name="chevron-right" className="size-4 text-muted" /></button>
+          {onSignOut && <button type="button" onClick={() => { closeMore(); onSignOut() }}><Icon name="logout" className="size-5 shrink-0" /><span className="flex-1">Sign out</span></button>}
+        </div>
+      </BottomSheet>
       <div className={`mx-auto grid max-w-3xl items-stretch gap-1 px-2 pb-1 pt-2 ${mobilePrimaryTabs.length === 3 ? 'grid-cols-4' : 'grid-cols-5'}`}>
         {mobilePrimaryTabs.map(({ key, label, shortLabel, icon }) => <button key={key} aria-current={activeKey === key ? 'page' : undefined} title={label} className={`flex min-h-[3.75rem] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-1 text-[0.65rem] font-medium leading-tight transition focus-visible:outline-2 focus-visible:outline-ink relative isolate ${activeKey === key ? 'border-transparent text-white' : 'border-transparent text-muted hover:bg-brand-soft hover:text-brand'}`} onClick={() => selectTab(key)}>{activeKey === key && <m.span layoutId="mobile-nav-pill" className="nav-pill" transition={slide} aria-hidden="true" />}<Icon name={icon} /><span className="max-w-full truncate">{shortLabel ?? label}</span></button>)}
         <button aria-label="More destinations" aria-current={isMoreTabCurrent ? 'page' : undefined} aria-expanded={moreOpen} aria-controls="mobile-more-menu" className={`flex min-h-[3.75rem] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-1 text-[0.65rem] font-medium leading-tight transition focus-visible:outline-2 focus-visible:outline-ink relative isolate ${isMoreTabCurrent ? 'border-transparent text-white' : 'border-transparent text-muted hover:bg-brand-soft hover:text-brand'}`} onClick={() => setMoreOpen((open) => !open)}>{isMoreTabCurrent && <m.span layoutId="mobile-nav-pill" className="nav-pill" transition={slide} aria-hidden="true" />}<Icon name="more" /><span>More</span></button>

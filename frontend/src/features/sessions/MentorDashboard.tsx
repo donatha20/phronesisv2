@@ -43,7 +43,7 @@ export function MentorDashboard({ onNavigate, onOpenSession }: { onNavigate: (ta
       <Button className="min-h-10 px-4 py-2 text-sm" onClick={() => onNavigate('mentorship')}>{profile.id ? 'Review profile' : 'Create profile'}</Button>
     </Card>}
     {loading && !summary ? <Card className="p-6" aria-live="polite">Loading your mentorship overview…</Card> : summary && <>
-      <div className="stagger grid gap-3 sm:grid-cols-3">
+      <div className="stat-row stagger grid gap-3 sm:grid-cols-3">
         <StatTile icon="users" label="New requests" value={summary.requests} hint={summary.requests ? 'Waiting for your answer' : 'No one is waiting'} onClick={() => onNavigate('mentorship')} />
         <StatTile icon="calendar" label="Upcoming sessions" value={summary.upcoming} onClick={() => onNavigate('sessions')} />
         <StatTile icon="heart" label="Prayers shared" value={summary.prayers} hint="Active mentee requests" onClick={() => onNavigate('prayers')} />

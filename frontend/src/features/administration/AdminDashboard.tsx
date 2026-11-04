@@ -32,7 +32,7 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (key: 'manage' | 'a
     <PageHeader level={1} headingId="admin-dashboard-title" eyebrow="Platform governance" title="System Overview" description="A clear view of membership, reviews, assignments, and recent platform activity." />
     {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">{error}</p>}
     {loading && !overview ? <Card className="p-6" aria-live="polite">Loading system overview…</Card> : overview && <>
-      <div className="stagger grid gap-3 sm:grid-cols-3">
+      <div className="stat-row stagger grid gap-3 sm:grid-cols-3">
         <StatTile icon="shield" label="Pending approvals" value={overview.pending_approvals} hint={overview.pending_approvals ? 'Review accounts' : 'No one is waiting'} onClick={() => onNavigate('administration')} />
         <StatTile icon="check" label="Content awaiting review" value={overview.content_awaiting_review} hint={overview.content_awaiting_review ? 'Review submitted content' : 'Nothing to review'} onClick={() => onNavigate('manage')} />
         <StatTile icon="link" label="Active mentor assignments" value={overview.active_mentor_assignments} onClick={() => onNavigate('growth')} />

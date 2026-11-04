@@ -198,7 +198,7 @@ function MenteeArea({ csrfToken, onNavigate }: { csrfToken: string; onNavigate?:
   const countFor = (value: string) => overview?.by_sphere.find((entry) => entry.life_sphere === value)?.goal_count ?? 0
   const current = sphere ? sphereFor(sphere) : null
   return <div className="grid gap-5">
-    <PageHeader level={1} headingId="growth-title" title={current ? current.label : 'My 5 Life Spheres'} description={current ? current.description : 'Set goals, track progress and grow in every area of life.'} action={<Button onClick={() => setCreating(true)}><Icon name="plus" className="mr-1.5 size-4" />{current ? 'New goal' : 'Create goal'}</Button>} />
+    <PageHeader fab level={1} headingId="growth-title" title={current ? current.label : 'My 5 Life Spheres'} description={current ? current.description : 'Set goals, track progress and grow in every area of life.'} action={<Button onClick={() => setCreating(true)}><Icon name="plus" className="mr-1.5 size-4" />{current ? 'New goal' : 'Create goal'}</Button>} />
     {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-red-900">{error}</p>}
     {loading ? <Card className="p-6" aria-live="polite">Loading your growth goals…</Card> : current ? <>
       <Button variant="secondary" className="justify-self-start" onClick={() => setSphere('')}>Back to all spheres</Button>

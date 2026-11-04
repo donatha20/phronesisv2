@@ -193,7 +193,7 @@ export function LibraryPage({ role, csrfToken }: { role: Role; csrfToken: string
   useEffect(() => { loadCohorts() }, [loadCohorts])
   const changed = (message: string) => { setNotice(message); void load() }
   return <section className="grid gap-5" aria-labelledby="library-title">
-    <PageHeader level={1} headingId="library-title" title="Library" description="Study materials, guides and growth resources." action={isAuthor && view === 'browse' && !adding ? <Button onClick={() => { setAdding(true); setNotice('') }}><Icon name="plus" className="mr-1.5 size-4" />Add resource</Button> : undefined} />
+    <PageHeader fab level={1} headingId="library-title" title="Library" description="Study materials, guides and growth resources." action={isAuthor && view === 'browse' && !adding ? <Button onClick={() => { setAdding(true); setNotice('') }}><Icon name="plus" className="mr-1.5 size-4" />Add resource</Button> : undefined} />
     {views.length > 1 && <Tabs label="Library sections" idPrefix="library" options={views} value={view} onChange={(next) => { setView(next); setAdding(false) }} />}
     {notice && <p role="status" className="rounded-xl bg-brand-soft p-3 text-sm text-brand">{notice}</p>}
     <div {...tabPanelProps('library', view)} className="grid gap-4 focus-visible:outline-none">
