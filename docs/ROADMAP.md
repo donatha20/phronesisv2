@@ -112,13 +112,15 @@ SRS: FR-9.1, FR-5.1 ("Private (Encrypted)")
 
 Done 2026-11-04 on `stage-15-encryption`. Scope widened to all prayer text, encouragements, reflections and session notes; Google token encryption follows in Stage 16 on the same field.
 
-### ⬜ Stage 16 — Google account connection
+### ✅ Stage 16 — Google account connection
 SRS: FR-1.2
 - Incremental authorisation: request Calendar or Drive scopes only when a feature first needs them.
 - Encrypted refresh-token storage, token refresh, disconnect and revoke.
 - Settings → Integrations shows each service's connected status.
 
 **Done when:** a user can connect and disconnect Calendar and Drive separately, and revoking at Google is handled gracefully.
+
+Built and tested 2026-11-04 on `stage-16-google-connection` with Google's endpoints simulated. A live end-to-end connection still needs the owner's Google Cloud setup (APIs enabled, scopes on the consent screen, second redirect URI) and is not yet verified.
 
 ### ⬜ Stage 17 — Calendar and Meet
 SRS: FR-4.2, FR-4.3, UC-GW02, UC-GW03, UC-MR03

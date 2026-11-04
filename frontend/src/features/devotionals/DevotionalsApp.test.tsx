@@ -339,4 +339,16 @@ describe('design shell', () => {
     expect(screen.getByText('AES-256-GCM')).toBeTruthy()
     expect(screen.getByRole('note').textContent).toContain('development key')
   })
+
+  it('opens Settings with a readable message after returning from Google', async () => {
+    window.history.replaceState({}, '', '/?integration_error=account_mismatch')
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => String(input).endsWith('/profile/')
+      ? response({ id: 'reader-id', email: 'reader@example.org', display_name: 'A Reader', role: 'mentee', date_joined: '2026-01-01T00:00:00Z', google_linked: true, has_password: false })
+      : response(emptyPage)))
+    render(<DevotionalsApp user={user} csrfToken="csrf-value" />)
+    expect(await screen.findByRole('heading', { name: 'Settings' })).toBeTruthy()
+    expect(screen.getByRole('status').textContent).toContain('same Google account')
+    expect(window.location.search).toBe('')
+  })
 })
+

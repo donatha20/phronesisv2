@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { ApiError, apiRequest } from '../../lib/api'
+import { API_BASE_URL, ApiError, apiRequest } from '../../lib/api'
 import { roleLabels, type Role } from '../../lib/navigation'
 import { initialsOf } from '../../components/AccountMenu'
 import { Button } from '../../components/Button'
@@ -14,6 +14,17 @@ export type Profile = { id: string; email: string; display_name: string; role: R
 type Journey = {
   member_since: string; devotions_last_30_days: number; devotions_total: number; current_streak_days: number; longest_streak_days: number
   active_goals: number; completed_goals: number; milestones_completed: number; sessions_completed: number; prayers_active: number; prayers_answered: number
+}
+type GoogleStatus = { available: boolean; connected: boolean; google_email: string | null; services: ('calendar' | 'drive')[]; connected_at: string | null }
+/** Fixed outcome codes from the Google callback, shown as plain guidance. */
+export const integrationMessages: Record<string, string> = {
+  connected: 'Google is connected.',
+  partial: 'Google is connected, but some permissions were not granted. Connect again and allow every permission listed.',
+  consent_declined: 'You chose not to connect Google. Nothing was changed.',
+  account_mismatch: 'Use the same Google account as your Phronesis sign-in email, then try again.',
+  google_account_in_use: 'That Google account is already connected to another Phronesis member.',
+  configuration_missing: 'Google connections are not set up on this server yet.',
+  state_invalid: 'The connection request expired. Please start again from Settings.',
 }
 type Destination = 'growth' | 'devotion' | 'prayers' | 'sessions' | 'mentorship' | 'settings'
 const longDate = (value: string) => new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric', timeZone: 'Africa/Dar_es_Salaam' }).format(new Date(value))
@@ -83,9 +94,17 @@ function SettingRow({ icon, title, children }: { icon: IconName; title: string; 
 }
 
 /** Settings: account and sign-in, privacy, integrations and help. Only working options are offered. */
-export function SettingsPage({ csrfToken, onSignOut, onProfileChanged }: { csrfToken: string; onSignOut?: () => void; onProfileChanged?: () => void }) {
+export function SettingsPage({ csrfToken, onSignOut, onProfileChanged, initialNotice = '' }: { csrfToken: string; onSignOut?: () => void; onProfileChanged?: () => void; initialNotice?: string }) {
   const { profile, setProfile, error } = useProfile()
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState(initialNotice)
+  const [google, setGoogle] = useState<GoogleStatus | null>(null)
+  useEffect(() => { void apiRequest<GoogleStatus>('/integrations/google/').then(setGoogle).catch(() => setGoogle(null)) }, [])
+  async function disconnectGoogle() {
+    setBusy(true); setNotice('')
+    try { setGoogle(await apiRequest<GoogleStatus>('/integrations/google/disconnect/', { method: 'POST' }, csrfToken)); setNotice('Google was disconnected and its access revoked.') }
+    catch { setNotice('Google could not be disconnected. Please try again.') } finally { setBusy(false) }
+  }
+  const connectHref = (service: 'calendar' | 'drive') => `${API_BASE_URL}/integrations/google/connect/?service=${service}`
   const [busy, setBusy] = useState(false)
   async function sendReset() {
     if (!profile) return
@@ -118,10 +137,19 @@ export function SettingsPage({ csrfToken, onSignOut, onProfileChanged }: { csrfT
         <li>Notifications never repeat the text of your prayers, notes or goals.</li>
       </ul>
     </SectionCard>
-    <SectionCard title="Integrations" description="Connections to Google Workspace.">
-      <div className="divide-y divide-ink/10">
-        {([['calendar', 'Google Calendar', 'Add sessions to your calendar automatically.'], ['video', 'Google Meet', 'Create video links for sessions.'], ['book', 'Google Drive', 'Export your growth plan and session notes.']] as const).map(([icon, title, text]) => <SettingRow key={title} icon={icon} title={title}>{text} <span className="font-medium text-accent-ink">Not available yet — planned for a later update.</span></SettingRow>)}
-      </div>
+    <SectionCard title="Integrations" description={google?.connected ? `Connected as ${google.google_email}. Phronesis asks Google only for what each feature needs.` : 'Connect Google when you want these features. You can disconnect at any time.'}>
+      {!google || !google.available ? <p className="text-sm text-muted">Google connections are not set up on this server yet.</p> : <>
+        <div className="divide-y divide-ink/10">
+          {([['calendar', 'calendar', 'Google Calendar', 'Add mentorship sessions to your calendar.'], ['video', 'calendar', 'Google Meet', 'Create video links for sessions. Uses your Calendar connection.'], ['book', 'drive', 'Google Drive', 'Save your growth plan and session notes to files you choose.']] as const).map(([icon, service, title, text]) => <SettingRow key={title} icon={icon} title={title}>
+            <span className="block">{text}</span>
+            {google.services.includes(service)
+              ? <span className="mt-1 inline-flex rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand">Connected</span>
+              : title !== 'Google Meet' && <a className="session-join mt-2 min-h-9 px-3 text-sm" href={connectHref(service)}>Connect {title.replace('Google ', '')}</a>}
+          </SettingRow>)}
+        </div>
+        <p className="mt-3 text-xs text-muted">Features that use these connections arrive in upcoming updates.</p>
+        {google.connected && <Button variant="secondary" className="mt-3 min-h-9 px-3 py-1.5 text-sm" disabled={busy} onClick={() => void disconnectGoogle()}>Disconnect Google</Button>}
+      </>}
     </SectionCard>
     <SectionCard title="Help & support">
       <p className="text-sm text-muted">For help with your account, roles or mentorship, contact your platform administrator. Updates about your requests appear in Notifications.</p>

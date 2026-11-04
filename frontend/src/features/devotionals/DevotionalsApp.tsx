@@ -22,7 +22,7 @@ import { AdminDashboard } from '../administration/AdminDashboard'
 import { CuratorDashboard } from './CuratorDashboard'
 import { MentorDashboard } from '../sessions/MentorDashboard'
 import { DevotionPage, messageFor } from './DevotionPage'
-import { ProfilePage, SettingsPage } from '../profile/ProfilePages'
+import { ProfilePage, SettingsPage, integrationMessages } from '../profile/ProfilePages'
 import { AdminMentorVerification, MenteeMentorship, MentorMentorship } from '../mentorship/MentorshipApp'
 
 type User = { id: string; display_name: string; role: Role }
@@ -147,7 +147,15 @@ function MenteeDashboard({ user, daily, onRead, onNavigate }: {
 }
 
 export function DevotionalsApp({ user, csrfToken, onSignOut, onProfileChanged }: Props) {
-  const [tab, setTab] = useState<Tab>('today')
+  // A Google connection attempt returns here with a fixed outcome code; show it on Settings and clean the URL.
+  const [integrationNotice] = useState(() => {
+    const params = new URLSearchParams(window.location.search)
+    const outcome = params.get('integration') ?? params.get('integration_error')
+    if (!outcome) return ''
+    window.history.replaceState({}, document.title, window.location.pathname)
+    return integrationMessages[outcome] ?? 'Google could not be connected. Please try again.'
+  })
+  const [tab, setTab] = useState<Tab>(integrationNotice ? 'settings' : 'today')
   const [moreOpen, setMoreOpen] = useState(false)
   const [unreadCount, setUnreadCount] = useState(0)
   const [linkedSessionId, setLinkedSessionId] = useState<string | null>(null)
@@ -235,7 +243,7 @@ export function DevotionalsApp({ user, csrfToken, onSignOut, onProfileChanged }:
     {tab === 'prayers' && <PrayerApp user={user} csrfToken={csrfToken} initialPrayer={linkedPrayer} onInitialPrayerOpened={() => setLinkedPrayer(null)} />}
     {tab === 'sessions' && (user.role === 'mentee' || user.role === 'mentor') && <SessionApp user={{ id: user.id, role: user.role as 'mentee' | 'mentor' }} csrfToken={csrfToken} initialSessionId={linkedSessionId} onInitialSessionOpened={() => setLinkedSessionId(null)} />}
     {tab === 'profile' && <ProfilePage csrfToken={csrfToken} onNavigate={selectTab} onProfileChanged={onProfileChanged} />}
-    {tab === 'settings' && <SettingsPage csrfToken={csrfToken} onSignOut={onSignOut} onProfileChanged={onProfileChanged} />}
+    {tab === 'settings' && <SettingsPage csrfToken={csrfToken} onSignOut={onSignOut} onProfileChanged={onProfileChanged} initialNotice={integrationNotice} />}
     {tab === 'notifications' && <NotificationInbox onOpen={openNotification} onUnreadCount={setUnreadCount} />}
     {tab === 'administration' && user.role === 'administrator' && <AdminGovernance csrfToken={csrfToken} />}
     {tab === 'mentorship' && user.role === 'mentee' && <MenteeMentorship csrfToken={csrfToken} onNavigate={selectTab} />}

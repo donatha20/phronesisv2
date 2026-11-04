@@ -99,6 +99,10 @@ What this protects: a database dump, backup, replica or SQL console session with
 
 Keys come only from the `FIELD_ENCRYPTION_KEYS` environment variable. Production refuses to start without it or with the built-in development key. The administrator Security card and `GET /api/v1/admin/security/encryption/` show key IDs and per-column counts (encrypted on the active key, on older keys, still plaintext), never key material. Key generation, backup and rotation are in `OPERATIONS.md`.
 
+## Google Workspace connection (Stage 16)
+
+Sign-in still requests only `openid email profile`. Calendar (`calendar.events`) and Drive (`drive.file`, limited to files the app creates or the member picks) are requested separately, one service at a time, when a member chooses Connect in Settings. The flow uses PKCE, a one-time state bound to the signed-in member, and nonce-checked ID token verification; it refuses a Google account that is not the member's own and a Google account already connected to another member. Refresh and access tokens are encrypted at rest with the Stage 15 field encryption and never returned by any API. Disconnect revokes the grant at Google and deletes the stored tokens; if a member revokes access in their Google account, the next refresh failure removes the stored grant. Callback outcomes and logs carry fixed categories only, never codes, tokens or provider responses.
+
 ## Not implemented
 
 Ingress rate limiting and automated security monitoring remain deployment work. No live sign-in success is claimed until valid Google/email delivery configuration is supplied and a deployment-level flow is verified.

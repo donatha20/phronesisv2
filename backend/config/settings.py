@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "apps.sessions",
     "apps.notifications",
     "apps.mentorship",
+    "apps.integrations",
 ]
 
 MIDDLEWARE = [
@@ -131,6 +132,11 @@ if os.environ.get("DJANGO_TRUST_X_FORWARDED_PROTO", "False").strip().lower() in 
 GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
 GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET", "").strip()
 GOOGLE_REDIRECT_URI = os.environ.get("GOOGLE_REDIRECT_URI", "").strip()
+# Callback for connecting Calendar/Drive (Stage 16). Register it as a second redirect URI on the same OAuth client.
+GOOGLE_INTEGRATION_REDIRECT_URI = os.environ.get(
+    "GOOGLE_INTEGRATION_REDIRECT_URI",
+    "http://localhost:8000/api/v1/integrations/google/callback/" if DEBUG else "",
+).strip()
 GOOGLE_ALLOWED_DOMAINS = {
     domain.strip().casefold().lstrip("@")
     for domain in os.environ.get("GOOGLE_ALLOWED_DOMAINS", "").split(",")
@@ -258,6 +264,8 @@ if not DEBUG:
         raise ImproperlyConfigured("FRONTEND_BASE_URL must be an HTTPS URL in production.")
     if urlsplit(GOOGLE_REDIRECT_URI).scheme != "https" or not urlsplit(GOOGLE_REDIRECT_URI).netloc:
         raise ImproperlyConfigured("GOOGLE_REDIRECT_URI must be an HTTPS URL in production.")
+    if GOOGLE_INTEGRATION_REDIRECT_URI and (urlsplit(GOOGLE_INTEGRATION_REDIRECT_URI).scheme != "https" or not urlsplit(GOOGLE_INTEGRATION_REDIRECT_URI).netloc):
+        raise ImproperlyConfigured("GOOGLE_INTEGRATION_REDIRECT_URI must be an HTTPS URL in production.")
 
 REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],

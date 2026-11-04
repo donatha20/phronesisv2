@@ -186,6 +186,10 @@ Mentees can maintain goals, milestones, and progress updates across five life sp
 
 Approved members can create and filter their own prayer requests, mark them answered with an optional testimony, or archive them. Private requests remain owner-only. Mentee requests can be shared only with their currently assigned active mentor or deliberately shared with the approved mentee/mentor community. Approved mentors can view mentor-only requests from currently assigned mentees. Community members can register or remove an intercession action on active community requests. Routes and access boundaries are documented in `docs/ARCHITECTURE.md`. Prayer data is not cached. The user confirmed the prayer migration applied to the development PostgreSQL database; automated prayer tests still use test-only SQLite.
 
+## Google Workspace connection (Stage 16)
+
+Members connect Google Calendar or Drive separately from sign-in, under **Settings → Integrations**, and can disconnect at any time (access is revoked at Google). Tokens are stored encrypted. To enable it, register `GOOGLE_INTEGRATION_REDIRECT_URI` (local default `http://localhost:8000/api/v1/integrations/google/callback/`) as a second authorized redirect URI on the existing OAuth client, enable the Google Calendar API and Google Drive API on that project, and add the `calendar.events` and `drive.file` scopes to the consent screen. The features that use these connections arrive in Stages 17–18.
+
 ## Field encryption (Stage 15)
 
 Prayer requests, mentor encouragement, reflections and session notes are encrypted at rest with AES-256-GCM. Production requires `FIELD_ENCRYPTION_KEYS`; local development falls back to a public development-only key. **Back up encryption keys separately from the database: data encrypted with a lost key cannot be recovered.** Generation, rotation (`rotate_encryption_keys`) and backup steps are in [operations](docs/OPERATIONS.md); the threat model is in [security and privacy](docs/SECURITY_AND_PRIVACY.md).

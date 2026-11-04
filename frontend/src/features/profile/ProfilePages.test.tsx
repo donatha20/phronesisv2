@@ -46,7 +46,7 @@ describe('profile and settings', () => {
     expect(new Headers(patch?.[1]?.headers).get('X-CSRFToken')).toBe('csrf')
   })
 
-  it('shows sign-in methods, sends a reset link, and marks integrations as not yet available', async () => {
+  it('shows sign-in methods, sends a reset link, and says when Google is not configured', async () => {
     const fetchMock = stub()
     render(<SettingsPage csrfToken="csrf" onSignOut={vi.fn()} />)
     expect(await screen.findByText('Google account: linked')).toBeTruthy()
@@ -54,7 +54,7 @@ describe('profile and settings', () => {
     expect((await screen.findByRole('status')).textContent).toContain('daniel@example.org')
     const reset = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/auth/password/reset/'))
     expect(JSON.parse(String(reset?.[1]?.body))).toEqual({ email: 'daniel@example.org' })
-    expect(screen.getAllByText(/Not available yet/)).toHaveLength(3)
+    expect(screen.getByText('Google connections are not set up on this server yet.')).toBeTruthy()
   })
 
   it('offers no password reset to a Google-only account', async () => {
@@ -62,5 +62,30 @@ describe('profile and settings', () => {
     render(<SettingsPage csrfToken="csrf" />)
     expect(await screen.findByText('Password: not set (you sign in with Google)')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Email me a password reset link' })).toBeNull()
+  })
+
+  it('connects Google services on demand and disconnects with the CSRF token', async () => {
+    let connected = true
+    const fetchMock = stub((url, init) => {
+      if (url.endsWith('/integrations/google/disconnect/') && init?.method === 'POST') { connected = false; return { available: true, connected: false, google_email: null, services: [], connected_at: null } }
+      if (url.endsWith('/integrations/google/')) return connected ? { available: true, connected: true, google_email: 'daniel@gmail.com', services: ['calendar'], connected_at: '2026-11-04T09:00:00Z' } : { available: true, connected: false, google_email: null, services: [], connected_at: null }
+      return undefined
+    })
+    render(<SettingsPage csrfToken="csrf" />)
+    expect(await screen.findByText(/Connected as daniel@gmail.com/)).toBeTruthy()
+    expect(screen.getAllByText('Connected')).toHaveLength(2)
+    expect(screen.getByRole('link', { name: 'Connect Drive' }).getAttribute('href')).toMatch(/\/integrations\/google\/connect\/\?service=drive$/)
+    expect(screen.queryByRole('link', { name: 'Connect Calendar' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Disconnect Google' }))
+    expect((await screen.findByRole('status')).textContent).toContain('disconnected')
+    expect(screen.getByRole('link', { name: 'Connect Calendar' })).toBeTruthy()
+    const post = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/integrations/google/disconnect/'))
+    expect(new Headers(post?.[1]?.headers).get('X-CSRFToken')).toBe('csrf')
+  })
+
+  it('shows the outcome passed back from Google', async () => {
+    stub()
+    render(<SettingsPage csrfToken="csrf" initialNotice="Use the same Google account as your Phronesis sign-in email, then try again." />)
+    expect((await screen.findByRole('status')).textContent).toContain('same Google account')
   })
 })
