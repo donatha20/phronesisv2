@@ -4,6 +4,7 @@ from django.conf import settings
 from django.db import models
 from django.db.models import Q
 from django.utils import timezone
+from apps.core.encryption import EncryptedTextField
 
 
 class PrayerRequest(models.Model):
@@ -19,11 +20,11 @@ class PrayerRequest(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="prayer_requests")
-    title = models.CharField(max_length=200)
-    body = models.TextField(max_length=5000)
+    title = EncryptedTextField(max_length=200)
+    body = EncryptedTextField(max_length=5000)
     visibility = models.CharField(max_length=16, choices=Visibility.choices, default=Visibility.PRIVATE)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.ACTIVE)
-    testimony = models.TextField(max_length=5000, blank=True)
+    testimony = EncryptedTextField(max_length=5000, blank=True)
     answered_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -95,7 +96,7 @@ class PrayerEncouragement(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     prayer = models.ForeignKey(PrayerRequest, on_delete=models.CASCADE, related_name="encouragements")
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="prayer_encouragements")
-    text = models.TextField(max_length=2000)
+    text = EncryptedTextField(max_length=2000)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

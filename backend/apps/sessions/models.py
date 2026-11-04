@@ -6,6 +6,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from apps.growth.models import Goal, MentorAssignment
+from apps.core.encryption import EncryptedTextField
 
 
 class MentorshipSession(models.Model):
@@ -75,8 +76,8 @@ class SessionNote(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     session = models.ForeignKey(MentorshipSession, on_delete=models.CASCADE, related_name="notes")
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="mentorship_session_notes")
-    private_text = models.TextField(max_length=10000, blank=True)
-    shared_text = models.TextField(max_length=10000, blank=True)
+    private_text = EncryptedTextField(max_length=10000, blank=True)
+    shared_text = EncryptedTextField(max_length=10000, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

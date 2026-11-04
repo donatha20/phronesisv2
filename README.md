@@ -186,6 +186,10 @@ Mentees can maintain goals, milestones, and progress updates across five life sp
 
 Approved members can create and filter their own prayer requests, mark them answered with an optional testimony, or archive them. Private requests remain owner-only. Mentee requests can be shared only with their currently assigned active mentor or deliberately shared with the approved mentee/mentor community. Approved mentors can view mentor-only requests from currently assigned mentees. Community members can register or remove an intercession action on active community requests. Routes and access boundaries are documented in `docs/ARCHITECTURE.md`. Prayer data is not cached. The user confirmed the prayer migration applied to the development PostgreSQL database; automated prayer tests still use test-only SQLite.
 
+## Field encryption (Stage 15)
+
+Prayer requests, mentor encouragement, reflections and session notes are encrypted at rest with AES-256-GCM. Production requires `FIELD_ENCRYPTION_KEYS`; local development falls back to a public development-only key. **Back up encryption keys separately from the database: data encrypted with a lost key cannot be recovered.** Generation, rotation (`rotate_encryption_keys`) and backup steps are in [operations](docs/OPERATIONS.md); the threat model is in [security and privacy](docs/SECURITY_AND_PRIVACY.md).
+
 ## Prayer Vault (Stage 14c)
 
 The Prayer Vault groups My Prayers, Answered (praise reports), Shared with Mentor and Community for mentees, and My Prayers, Answered, Mentee Requests and Community for mentors. New requests choose Private, Mentor only or Community intercession explicitly, and every card shows its privacy level. Assigned mentors can mark "Praying with you" and write confidential encouragement that only the mentee can read.

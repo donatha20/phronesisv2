@@ -102,13 +102,15 @@ SRS: FR-2.1–2.3, FR-3.2–3.3, FR-5.1–5.3, UC-ME01–03, UC-MR01, UC-MR04
 
 ## Phase C — Security and Google Workspace
 
-### ⬜ Stage 15 — Encryption foundation
+### ✅ Stage 15 — Encryption foundation
 SRS: FR-9.1, FR-5.1 ("Private (Encrypted)")
 - Field-level AES-256-GCM encryption with versioned keys from the environment, and a key-rotation command.
 - Encrypt private prayer content and, later, stored Google tokens.
 - Admin security view showing the encryption key status, never the key itself.
 
 **Done when:** private prayers are unreadable in the database, readable through the API by their owner only, and rotation is tested.
+
+Done 2026-11-04 on `stage-15-encryption`. Scope widened to all prayer text, encouragements, reflections and session notes; Google token encryption follows in Stage 16 on the same field.
 
 ### ⬜ Stage 16 — Google account connection
 SRS: FR-1.2

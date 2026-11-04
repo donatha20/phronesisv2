@@ -36,7 +36,7 @@ Run these only when the deployment target is confirmed. A deployment orchestrato
 
 ## PostgreSQL backup procedure
 
-No backup job, retention policy, encryption key management, or provider snapshot schedule is configured by this application. Select a backup frequency and retention period based on agreed recovery point and recovery time objectives. Keep backups encrypted at rest, access-restricted, monitored, and stored separately from the database failure domain. A PostgreSQL custom-format dump is not encrypted by itself.
+No backup job, retention policy, or provider snapshot schedule is configured by this application. Field encryption keys are separate from database backups; see Field encryption keys below — a database backup without its keys cannot be read. Select a backup frequency and retention period based on agreed recovery point and recovery time objectives. Keep backups encrypted at rest, access-restricted, monitored, and stored separately from the database failure domain. A PostgreSQL custom-format dump is not encrypted by itself.
 
 With the intended PostgreSQL target confirmed and authentication working, use the PostgreSQL 16 client binaries. They are commonly installed under `C:\Program Files\PostgreSQL\16\bin\` on Windows and may not be on `PATH`. First select an existing access-restricted, encrypted backup folder. The command below writes a uniquely timestamped custom-format dump there and prompts interactively for the database password. It does not place the password in the command line or command history:
 
@@ -78,6 +78,28 @@ if ($LASTEXITCODE -ne 0) { throw 'Restore failed; preserve the isolated database
 ```
 
 Point a separate, non-production application process at the isolated database and verify expected schema, migration history, and representative application behavior. Do not repoint the production service. Record the restore duration and any failures. Agree on an explicit retention and cleanup procedure for the isolated copy before running the exercise; do not delete a database based only on its name.
+
+## Field encryption keys
+
+`FIELD_ENCRYPTION_KEYS` holds comma-separated `key_id:base64key` pairs. The first key encrypts new values; every listed key can decrypt. Each key is 32 random bytes (AES-256).
+
+**Losing every key that encrypted a value makes that value permanently unreadable.** There is no recovery path, including from database backups. Store each production key in the deployment secret store and in a separate, access-restricted backup (for example an offline password manager entry held by two trusted stewards), never in the repository, the database, or `VITE_*` variables. Record which key IDs are in use.
+
+Generate a key:
+
+```powershell
+backend\.venv\Scripts\python.exe -c "import base64, os; print('k1:' + base64.b64encode(os.urandom(32)).decode())"
+```
+
+Check coverage at any time without changing data:
+
+```powershell
+backend\.venv\Scripts\python.exe backend\manage.py rotate_encryption_keys --check
+```
+
+Rotate to a new key: generate `k2`, set `FIELD_ENCRYPTION_KEYS=k2:…,k1:…` (new key first, old key kept), restart, then run `rotate_encryption_keys`. When `--check` shows no rows on older keys, the old key may be removed from the list, but keep its backup until every database backup made before the rotation has expired, because those backups still need it.
+
+Local development without `FIELD_ENCRYPTION_KEYS` uses a built-in development key (`dev`) that is public in the source code. To move a development database to a private key, set `FIELD_ENCRYPTION_KEYS=k1:…,dev:cGhyb25lc2lzLWRldmVsb3BtZW50LW9ubHkta2V5ISE=` and run `rotate_encryption_keys`. Production refuses the development key, so start production from data encrypted with a real key.
 
 ## Scheduled reminders
 

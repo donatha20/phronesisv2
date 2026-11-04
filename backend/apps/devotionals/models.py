@@ -4,6 +4,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Q
+from apps.core.encryption import EncryptedTextField
 
 
 class Devotional(models.Model):
@@ -88,7 +89,7 @@ class Reflection(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="devotional_reflections")
     devotional = models.ForeignKey(Devotional, on_delete=models.PROTECT, related_name="reflections")
-    text = models.TextField(max_length=20000)
+    text = EncryptedTextField(max_length=20000)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

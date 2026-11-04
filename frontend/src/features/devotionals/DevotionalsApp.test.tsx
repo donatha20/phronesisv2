@@ -322,7 +322,21 @@ describe('design shell', () => {
       : response(emptyPage)))
     render(<DevotionalsApp user={{ ...user, role: 'administrator' }} csrfToken="csrf-value" />)
     expect(await screen.findByText('Pending approvals')).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Security' })).toBeNull()
     expect(screen.queryByText('User roles')).toBeNull()
     expect(screen.getByRole('button', { name: 'Review accounts' })).toBeTruthy()
+  })
+
+  it('shows encryption coverage and the development-key warning to administrators', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.endsWith('/admin/security/encryption/')) return response({ algorithm: 'AES-256-GCM', active_key_id: 'dev', key_ids: ['dev'], development_key: true, fields: [{ field: 'prayers.PrayerRequest.body', plaintext_rows: 0, active_key_rows: 3, older_key_rows: 0 }] })
+      if (url.endsWith('/admin/overview/')) return response({ members_by_role: { mentee: 0, mentor: 0, curator: 0, administrator: 1 }, accounts_by_status: { approved: 1 }, pending_approvals: 0, content_awaiting_review: 0, active_mentor_assignments: 0, recent_actions: [] })
+      return response(emptyPage)
+    }))
+    render(<DevotionalsApp user={{ ...user, role: 'administrator' }} csrfToken="csrf-value" />)
+    expect(await screen.findByRole('heading', { name: 'Security' })).toBeTruthy()
+    expect(screen.getByText('AES-256-GCM')).toBeTruthy()
+    expect(screen.getByRole('note').textContent).toContain('development key')
   })
 })

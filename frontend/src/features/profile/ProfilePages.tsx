@@ -114,6 +114,7 @@ export function SettingsPage({ csrfToken, onSignOut, onProfileChanged }: { csrfT
         <li><strong>Growth goals</strong> are visible to you and your assigned mentor, never to administrators.</li>
         <li><strong>Prayer requests</strong> follow the privacy you choose on each one: private, mentor only, or community.</li>
         <li><strong>Session notes</strong> marked private stay with their author; shared notes are visible to both of you.</li>
+        <li>Prayer requests, encouragement, reflections and session notes are <strong>stored encrypted</strong> (AES-256), so they cannot be read straight from the database.</li>
         <li>Notifications never repeat the text of your prayers, notes or goals.</li>
       </ul>
     </SectionCard>

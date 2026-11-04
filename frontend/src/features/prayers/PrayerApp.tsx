@@ -16,7 +16,7 @@ type Props = { user: { role: Role }; csrfToken: string; initialPrayer?: { id: st
 type View = 'mine' | 'answered' | 'shared' | 'mentor' | 'community'
 
 const privacy: Record<Visibility, { label: string; description: string; icon: IconName; tone: string }> = {
-  private: { label: 'Private', description: 'Only you can see it.', icon: 'shield', tone: 'bg-brand-soft text-brand' },
+  private: { label: 'Private', description: 'Only you can see it. Stored encrypted.', icon: 'shield', tone: 'bg-brand-soft text-brand' },
   mentor_only: { label: 'Mentor only', description: 'You and your assigned mentor.', icon: 'user', tone: 'bg-accent-soft text-accent-ink' },
   community: { label: 'Community intercession', description: 'Approved mentees and mentors can pray with you.', icon: 'users', tone: 'bg-sky-50 text-sky-800' },
 }

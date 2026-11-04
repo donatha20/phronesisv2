@@ -133,6 +133,10 @@ The lifecycle is `draft` → `submitted_for_review` → `approved` → `publishe
 
 Approval, return, and publication create generic in-app notifications to the creator, linking back to the permission-checked Studio item. No content text is copied to notification copy. The Studio, review, and reader changes use existing authentication, CSRF, approval, and cache-control behavior. Migration `devotionals.0002` adds fields and status history; `notifications.0002` adds review notification kinds. These migrations have only been checked with test-only SQLite; PostgreSQL remains unverified because credentials and `psql` are unavailable in this environment.
 
+## Field encryption (Stage 15)
+
+`apps.core.encryption.EncryptedTextField` encrypts in `get_prep_value` and decrypts in `from_db_value`; values without the `enc:v1:` prefix are read as legacy plaintext and encrypted on the next write. Migrations `devotionals.0004`, `mentorship_sessions.0005` and `prayers.0003` change the affected columns to `text` and re-write existing rows through the field with `update()` (timestamps untouched); their reverse writes plaintext back with raw SQL before the column reverts. `rotate_encryption_keys` re-writes every encrypted column with the active key; `--check` and `encryption_report()` count values per key with SQL `LIKE` on the prefix without reading plaintext. Settings validate key IDs, base64 and 32-byte length at first use, and refuse missing or development keys when debug is off.
+
 ## Profile and settings (Stage 14d)
 
 `GET /api/v1/profile/journey/` returns the caller's own counts only (devotions in the last 30 days and in total, current and longest streak, active and completed goals, completed milestones, completed sessions as mentee or mentor, active and answered prayers) with private/no-store headers; no text is included. `GET|PATCH /api/v1/profile/` now also reports `google_linked` and `has_password`. Settings offers a password reset email only to accounts with a password, explains visibility rules, and lists Google Workspace integrations as not yet available until Stages 16–18.

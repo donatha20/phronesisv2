@@ -175,6 +175,24 @@ if not 1 <= MENTORSHIP_REQUEST_EXPIRY_DAYS <= 30:
 
     raise ImproperlyConfigured("MENTORSHIP_REQUEST_EXPIRY_DAYS must be an integer from 1 to 30.")
 
+# Field encryption (AES-256-GCM). Comma-separated key_id:base64key pairs; the first encrypts, all decrypt.
+# Generate a key with: python -c "import base64, os; print('k1:' + base64.b64encode(os.urandom(32)).decode())"
+# Losing every key that encrypted stored data makes that data unrecoverable; back keys up separately from the database.
+DEVELOPMENT_FIELD_ENCRYPTION_KEY = "dev:cGhyb25lc2lzLWRldmVsb3BtZW50LW9ubHkta2V5ISE="
+FIELD_ENCRYPTION_KEYS = os.environ.get("FIELD_ENCRYPTION_KEYS", "").strip()
+FIELD_ENCRYPTION_USING_DEVELOPMENT_KEY = False
+if not FIELD_ENCRYPTION_KEYS:
+    if not DEBUG:
+        from django.core.exceptions import ImproperlyConfigured
+
+        raise ImproperlyConfigured("FIELD_ENCRYPTION_KEYS must be set when DJANGO_DEBUG is false.")
+    FIELD_ENCRYPTION_KEYS = DEVELOPMENT_FIELD_ENCRYPTION_KEY
+    FIELD_ENCRYPTION_USING_DEVELOPMENT_KEY = True
+elif not DEBUG and DEVELOPMENT_FIELD_ENCRYPTION_KEY.partition(":")[2] in FIELD_ENCRYPTION_KEYS:
+    from django.core.exceptions import ImproperlyConfigured
+
+    raise ImproperlyConfigured("FIELD_ENCRYPTION_KEYS must not include the development-only key when DJANGO_DEBUG is false.")
+
 EMAIL_BACKEND = os.environ.get(
     "EMAIL_BACKEND",
     "django.core.mail.backends.console.EmailBackend" if DEBUG else "django.core.mail.backends.smtp.EmailBackend",

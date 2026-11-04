@@ -4,6 +4,8 @@ import os
 # Tests opt in to local debug behavior without changing production defaults.
 os.environ["DJANGO_DEBUG"] = "True"
 os.environ.setdefault("DJANGO_SECRET_KEY", "test-only-settings-key")
+# A fixed test key (32 bytes of 0x01); never used outside the test database.
+os.environ["FIELD_ENCRYPTION_KEYS"] = "test1:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="
 
 from .settings import *  # noqa: F403
 
