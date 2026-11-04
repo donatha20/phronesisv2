@@ -24,6 +24,8 @@ import { MentorDashboard } from '../sessions/MentorDashboard'
 import { DevotionPage, messageFor } from './DevotionPage'
 import { ProfilePage, SettingsPage, integrationMessages } from '../profile/ProfilePages'
 import { LibraryPage } from '../library/LibraryPage'
+import { MediaHubPage } from '../media/MediaHubPage'
+import { PlayerProvider } from '../media/player'
 import { AdminMentorVerification, MenteeMentorship, MentorMentorship } from '../mentorship/MentorshipApp'
 
 type User = { id: string; display_name: string; role: Role }
@@ -217,7 +219,7 @@ export function DevotionalsApp({ user, csrfToken, onSignOut, onProfileChanged }:
     : tab === 'progress'
         ? { title: 'My Progress', description: 'Review your reading rhythm and the steps you have completed.' }
         : null
-  return <div className={`dashboard-app has-sidebar ${user.role}-dashboard-app`}>
+  return <PlayerProvider csrfToken={csrfToken}><div className={`dashboard-app has-sidebar ${user.role}-dashboard-app`}>
     <DashboardSidebar roleLabel={roleLabels[user.role]} activeKey={tab} items={sidebarItems} onNavigate={(key) => selectTab(key as Tab)} />
     <MobileDashboardLayout header={<RoleDashboardHeader user={user} unreadCount={unreadCount} onNotifications={() => selectTab('notifications')} onNavigate={selectTab} onSignOut={onSignOut} />}>
     <PageContainer className="app-content sidebar-dashboard-content pb-4 pt-4 sm:pb-7 sm:pt-5">
@@ -243,6 +245,7 @@ export function DevotionalsApp({ user, csrfToken, onSignOut, onProfileChanged }:
     {tab === 'growth' && user.role !== 'curator' && <GrowthApp user={user} csrfToken={csrfToken} onNavigate={selectTab} />}
     {tab === 'prayers' && <PrayerApp user={user} csrfToken={csrfToken} initialPrayer={linkedPrayer} onInitialPrayerOpened={() => setLinkedPrayer(null)} />}
     {tab === 'sessions' && (user.role === 'mentee' || user.role === 'mentor') && <SessionApp user={{ id: user.id, role: user.role as 'mentee' | 'mentor' }} csrfToken={csrfToken} initialSessionId={linkedSessionId} onInitialSessionOpened={() => setLinkedSessionId(null)} />}
+    {tab === 'media' && <MediaHubPage role={user.role} csrfToken={csrfToken} />}
     {tab === 'library' && <LibraryPage role={user.role} csrfToken={csrfToken} />}
     {tab === 'profile' && <ProfilePage csrfToken={csrfToken} onNavigate={selectTab} onProfileChanged={onProfileChanged} />}
     {tab === 'settings' && <SettingsPage csrfToken={csrfToken} onSignOut={onSignOut} onProfileChanged={onProfileChanged} initialNotice={integrationNotice} />}
@@ -253,5 +256,5 @@ export function DevotionalsApp({ user, csrfToken, onSignOut, onProfileChanged }:
     {tab === 'mentorship' && user.role === 'administrator' && <AdminMentorVerification csrfToken={csrfToken} />}
     </PageContainer>
     </MobileDashboardLayout>
-  </div>
+  </div></PlayerProvider>
 }

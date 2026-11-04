@@ -186,6 +186,10 @@ Mentees can maintain goals, milestones, and progress updates across five life sp
 
 Approved members can create and filter their own prayer requests, mark them answered with an optional testimony, or archive them. Private requests remain owner-only. Mentee requests can be shared only with their currently assigned active mentor or deliberately shared with the approved mentee/mentor community. Approved mentors can view mentor-only requests from currently assigned mentees. Community members can register or remove an intercession action on active community requests. Routes and access boundaries are documented in `docs/ARCHITECTURE.md`. Prayer data is not cached. The user confirmed the prayer migration applied to the development PostgreSQL database; automated prayer tests still use test-only SQLite.
 
+## Media Hub (Stage 20)
+
+The **Media Hub** streams podcasts, video teachings and sermons from secure links, grouped into series, with summary, study outline, show notes, Scripture cross-references and a downloadable discussion guide. A mini-player keeps playing while members move around the app, with 0.75×–2.0× speed and resume where they stopped. Curators and administrators publish episodes and start series.
+
 ## Resource Library (Stage 19)
 
 The **Library** offers books, articles, guides, courses and curricula with access tiers (Open Public, Registered Disciples, Elders Only, Enrolled Cohort), search, category filters and private bookmarks. Curators, mentors and administrators publish web links or Drive files (from the Phronesis folder, or from anywhere in Drive via the Google Picker when `VITE_GOOGLE_API_KEY` and `VITE_GOOGLE_APP_ID` are set). Mentors create cohorts for their mentees and share curriculum with them; members can report a resource and administrators keep or remove it under **Moderation**.

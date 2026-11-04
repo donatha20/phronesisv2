@@ -154,13 +154,15 @@ SRS: FR-7.1, FR-7.3, UC-CU02, UC-MR05, UC-ME06
 
 Done 2026-11-04 on `stage-19-library`. Simplified from the plan: Library items publish immediately (authors are already trusted roles) with administrator moderation through reports, rather than the devotional review queue. Drive calls are tested with the API simulated.
 
-### ⬜ Stage 20 — Media hub
+### ✅ Stage 20 — Media hub
 SRS: FR-6.1–6.3, UC-CU01, UC-CU03, UC-ME06
 - Episodes (audio or video URL, host, category, scripture focus, show notes, study outline, discussion guide) and series.
 - Player with 0.75×–2.0× speed and seeking, plus a mini-player that keeps playing while you move between pages.
 - Curator upload and series management with review.
 
 **Done when:** the Media Hub design screen and player work, and a curator can publish an episode into a series.
+
+Done 2026-11-04 on `stage-20-media-hub`. Episodes publish immediately (UC-CU01) rather than through review.
 
 ## Phase E — Live sessions, roles and governance
 

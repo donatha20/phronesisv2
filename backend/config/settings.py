@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     "apps.mentorship",
     "apps.integrations",
     "apps.library",
+    "apps.media",
 ]
 
 MIDDLEWARE = [
