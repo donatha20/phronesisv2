@@ -451,6 +451,39 @@ input[type="checkbox"]:checked { animation: check-pop .32s var(--ease-out); }
 .splash-cross rect:first-child { transform-origin: 50% 100%; animation: cross-rise .6s var(--ease-out) both; }
 .splash-cross rect:last-child { transform-origin: 50% 50%; animation: cross-span .45s var(--ease-out) .4s both; }
 .splash-screen h1, .splash-screen h1 + p { animation: rise-in .6s var(--ease-out) .55s backwards; }
+/* Users & Roles. */
+.account-search { display: flex; min-height: 2.5rem; align-items: center; gap: .5rem; border: 1px solid var(--line); border-radius: 9999px; padding: 0 .9rem; background: #fff; }
+.account-search:focus-within { border-color: var(--color-brand); box-shadow: 0 0 0 3px rgb(6 78 59 / 12%); }
+.account-search input { width: 12rem; min-width: 0; border: 0; background: transparent; font-size: .875rem; outline: none; }
+.account-toolbar { display: flex; justify-content: flex-end; margin: -.25rem 0 .9rem; }
+.account-list { display: grid; }
+.account-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "avatar who status" "role role role" "actions actions actions"; align-items: center; gap: .6rem .85rem; border-top: 1px solid var(--line); padding: .9rem 0; }
+.account-row:first-child { border-top: 0; padding-top: .25rem; }
+.account-row-avatar { grid-area: avatar; display: grid; width: 2.6rem; height: 2.6rem; flex: none; place-items: center; border-radius: 9999px; background: var(--color-brand-soft); color: var(--color-brand); font-size: .8rem; font-weight: 700; }
+.account-row-who { grid-area: who; min-width: 0; }
+.account-row .status-badge { grid-area: status; }
+.account-row-role { grid-area: role; display: grid; gap: .25rem; }
+.account-row-role select { min-height: 2.5rem; border: 1px solid var(--line); border-radius: .7rem; padding: 0 .7rem; background: #fff; font-size: .875rem; }
+.account-row-actions { grid-area: actions; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem; }
+.account-row-actions .action-menu > button { width: 2.5rem; height: 2.5rem; }
+.status-badge { display: inline-flex; align-items: center; gap: .35rem; border-radius: 9999px; padding: .2rem .65rem; font-size: .75rem; font-weight: 700; white-space: nowrap; }
+.status-badge::before { content: ''; width: .45rem; height: .45rem; border-radius: 9999px; background: currentColor; }
+.status-pending { background: #fff7e0; color: #8a6200; }
+.status-approved { background: var(--color-brand-soft); color: var(--color-brand); }
+.status-rejected { background: #f3f1ec; color: #5f625c; }
+.status-disabled { background: #fef2f2; color: #991b1b; }
+@media (min-width: 768px) {
+  .account-row { grid-template-columns: auto minmax(0, 1fr) 7rem 10rem auto; grid-template-areas: "avatar who status role actions"; }
+  .account-row-role { grid-template-columns: auto 1fr; align-items: center; gap: .5rem; }
+  .account-row-actions { min-width: 11rem; }
+}
+@media (max-width: 639px) { .account-toolbar { margin-top: 0; } .account-search { width: 100%; } .account-search input { width: 100%; } }
+/* On large screens a sheet becomes a centred dialog. */
+@media (min-width: 1024px) {
+  .bottom-sheet-layer { align-items: center; }
+  .bottom-sheet { width: min(100% - 2rem, 30rem); border-radius: 1.25rem; padding-top: .5rem; }
+  .bottom-sheet-handle { display: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }

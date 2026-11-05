@@ -3,7 +3,7 @@ import type { ReactElement, SVGProps } from 'react'
 export type IconName =
   | 'home' | 'book' | 'layers' | 'heart' | 'calendar' | 'chart' | 'bell' | 'users' | 'edit'
   | 'shield' | 'check' | 'link' | 'user' | 'logout' | 'chevron-down' | 'chevron-right' | 'more' | 'flame' | 'video'
-  | 'sprout' | 'briefcase' | 'wallet' | 'activity' | 'plus' | 'library' | 'lock' | 'settings'
+  | 'sprout' | 'briefcase' | 'wallet' | 'activity' | 'plus' | 'library' | 'lock' | 'settings' | 'search'
 
 const paths: Record<IconName, ReactElement> = {
   home: <><path d="m3 10 9-7 9 7" /><path d="M5 9.5V21h14V9.5M9 21v-7h6v7" /></>,
@@ -32,6 +32,7 @@ const paths: Record<IconName, ReactElement> = {
   lock: <><rect x="4" y="10" width="16" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></>,
   library: <><path d="M4 4v16M9 4v16" /><path d="m14 4.5 4.5 15" /><path d="M2 20h20" /></>,
   settings: <><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" /></>,
+  search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></>,
   video: <><rect x="2" y="6" width="14" height="12" rx="2" /><path d="m16 10 6-3.5v11L16 14" /></>,
 }
 

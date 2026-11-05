@@ -1,32 +1,62 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ApiError, apiRequest } from '../../lib/api'
+import { usePersistentState } from '../../lib/persist'
+import { initialsOf } from '../../components/AccountMenu'
+import { ActionMenu, type ActionMenuItem } from '../../components/ActionMenu'
+import { ActivityFeed, type ActivityRow } from '../../components/ActivityFeed'
 import { Button } from '../../components/Button'
-import { Card } from '../../components/Card'
+import { EmptyState } from '../../components/EmptyState'
+import { notify } from '../../components/Feedback'
+import { Icon } from '../../components/Icon'
+import { BottomSheet } from '../../components/Mobile'
 import { PageHeader } from '../../components/PageHeader'
+import { SectionCard, TextAction } from '../../components/SectionCard'
 import { LoadingCard } from '../../components/Skeleton'
+import { Tabs, tabPanelProps } from '../../components/Tabs'
 
 type Role = 'mentee' | 'mentor' | 'curator' | 'administrator'
 type Status = 'pending' | 'approved' | 'rejected' | 'disabled'
 type Account = { id: string; email: string; display_name: string; role: Role; account_status: Status; date_joined: string }
-type Audit = { id: string; actor: string; action: string; target_type: string; outcome: string; created_at: string }
-type Overview = { members_by_role: Record<Role, number>; accounts_by_status: Record<Status, number>; pending_approvals: number; content_awaiting_review: number; active_mentor_assignments: number; recent_actions: Audit[] }
+type Overview = { members_by_role: Record<Role, number>; accounts_by_status: Record<Status, number>; pending_approvals: number; content_awaiting_review: number; active_mentor_assignments: number; recent_actions: ActivityRow[] }
+type Decision = { account: Account; status: Status; role: Role }
+
 const roles: Role[] = ['mentee', 'mentor', 'curator', 'administrator']
+const roleLabels: Record<Role, string> = { mentee: 'Mentee', mentor: 'Mentor', curator: 'Curator', administrator: 'Administrator' }
+const statusLabels: Record<Status, string> = { pending: 'Pending', approved: 'Approved', rejected: 'Declined', disabled: 'Disabled' }
+const filters: (Status | 'all')[] = ['pending', 'approved', 'rejected', 'disabled', 'all']
+const joined = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
 
 function failure(error: unknown) {
   if (error instanceof ApiError && error.status === 403) return 'Administrator access is required for this action.'
   if (error instanceof ApiError && error.status === 409) return 'The last active administrator must remain in place. Assign another administrator before changing this account.'
-  return 'We could not load or update platform governance. Please try again.'
+  return 'We could not load or update accounts. Please try again.'
 }
 
-export function AdminGovernance({ csrfToken }: { csrfToken: string }) {
+const nameOf = (account: Account) => account.display_name || account.email
+
+/** What a decision will do, in plain words, before the administrator confirms it. */
+function consequence({ account, status, role }: Decision) {
+  const name = nameOf(account)
+  const endsAssignments = account.account_status === 'approved' && (status !== 'approved' || role !== account.role)
+  const lines = {
+    approved: account.account_status === 'approved' ? `${name} becomes ${roleLabels[role]}. What they can open changes straight away.` : `${name} can sign in as ${roleLabels[role]}.`,
+    rejected: `${name} will not be able to sign in. You can approve the account later.`,
+    disabled: `${name} is signed out and loses access until the account is approved again.`,
+    pending: '',
+  }
+  return { text: lines[status], warning: endsAssignments ? 'Their active mentor assignments will end.' : '' }
+}
+
+export function AdminGovernance({ csrfToken, onViewActivity }: { csrfToken: string; onViewActivity?: () => void }) {
   const [overview, setOverview] = useState<Overview | null>(null)
   const [accounts, setAccounts] = useState<Account[]>([])
-  const [filter, setFilter] = useState<Status | 'all'>('pending')
+  const [filter, setFilter] = usePersistentState<Status | 'all'>('accounts-filter', 'pending', filters)
+  const [search, setSearch] = useState('')
   const [roleChoice, setRoleChoice] = useState<Record<string, Role>>({})
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
+  const [pending, setPending] = useState<Decision | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true); setError('')
@@ -41,29 +71,88 @@ export function AdminGovernance({ csrfToken }: { csrfToken: string }) {
   }, [filter])
   useEffect(() => { void load() }, [load])
 
-  async function decide(account: Account, accountStatus: Status) {
-    const role = roleChoice[account.id] ?? account.role
-    if (!window.confirm(`${accountStatus === 'approved' ? `Approve the account as ${role}` : `${accountStatus} the account`} for ${account.display_name || account.email}?`)) return
-    setBusyId(account.id); setError(''); setNotice('')
+  const visible = useMemo(() => {
+    const term = search.trim().toLowerCase()
+    return term ? accounts.filter((account) => `${account.display_name} ${account.email}`.toLowerCase().includes(term)) : accounts
+  }, [accounts, search])
+
+  async function confirm() {
+    if (!pending) return
+    const { account, status, role } = pending
+    setPending(null); setBusyId(account.id); setError('')
     try {
       await apiRequest(`/admin/accounts/${account.id}/decision/`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ role, account_status: accountStatus }),
+        body: JSON.stringify({ role, account_status: status }),
       }, csrfToken)
-      await load(); setNotice(`Account updated: ${accountStatus} · ${role}.`)
+      await load()
+      notify(status === 'approved' ? (account.account_status === 'approved' ? `${nameOf(account)} is now ${roleLabels[role]}` : `${nameOf(account)} approved as ${roleLabels[role]}`) : `${nameOf(account)}’s account ${statusLabels[status].toLowerCase()}`)
     } catch (cause) { setError(failure(cause)) } finally { setBusyId(null) }
   }
 
+  const counts = overview?.accounts_by_status
+  const tabLabel = (value: Status | 'all') => {
+    const label = value === 'all' ? 'All' : statusLabels[value]
+    const count = !counts ? null : value === 'all' ? Object.values(counts).reduce((sum, n) => sum + n, 0) : counts[value]
+    return count === null ? label : `${label} · ${count}`
+  }
+  const accountActivity = overview?.recent_actions.filter((row) => row.kind === 'account').slice(0, 5) ?? []
+  const detail = pending && consequence(pending)
+
   return <section className="grid gap-6" aria-labelledby="admin-title">
-    <PageHeader level={1} headingId="admin-title" eyebrow="Platform governance" title="Users & Roles" description="Review account status, approve members, and assign platform roles." />
+    <PageHeader level={1} headingId="admin-title" eyebrow="Platform governance" title="Users & Roles" description="Approve new members, choose what each person can do, and pause access when needed." />
     {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">{error}</p>}
-    {notice && <p role="status" className="rounded-xl bg-brand-soft p-3 text-sm text-ink">{notice}</p>}
-    {loading && !overview ? <LoadingCard label="Loading administration data…" /> : overview && <>
-      <Card className="p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="text-lg font-semibold">Account governance</h3><p className="mt-1 text-sm text-muted">Approval and role decisions are recorded in the governance audit trail.</p></div><label className="grid gap-1 text-sm font-medium" htmlFor="admin-account-filter">Status<select id="admin-account-filter" className="min-h-11 rounded-lg border border-muted bg-white px-3" value={filter} onChange={(event) => setFilter(event.target.value as Status | 'all')}><option value="pending">Pending approval</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="disabled">Disabled</option><option value="all">All accounts</option></select></label></div>
-        {loading ? <p className="mt-4 text-sm text-muted" aria-live="polite">Loading accounts…</p> : accounts.length ? <ul className="mt-4 divide-y divide-ink/10">{accounts.map((account) => <li key={account.id} className="grid gap-3 py-4 lg:grid-cols-[minmax(0,1fr)_12rem_auto] lg:items-center"><div><p className="font-medium">{account.display_name || 'Name not provided'}</p><p className="text-sm text-muted">{account.email} · Joined {new Date(account.date_joined).toLocaleDateString()}</p><p className="mt-1 text-xs font-semibold uppercase tracking-wide text-accent-ink">{account.account_status} · {account.role}</p></div><label className="grid gap-1 text-sm font-medium" htmlFor={`account-role-${account.id}`}>Role<select id={`account-role-${account.id}`} className="min-h-11 rounded-lg border border-muted bg-white px-3" value={roleChoice[account.id] ?? account.role} onChange={(event) => setRoleChoice((current) => ({ ...current, [account.id]: event.target.value as Role }))}>{roles.map((role) => <option key={role} value={role}>{role}</option>)}</select></label><div className="flex flex-wrap gap-2">{account.account_status === 'approved' && roleChoice[account.id] !== account.role && <Button disabled={busyId === account.id} onClick={() => void decide(account, 'approved')}>Save role</Button>}{account.account_status !== 'approved' && <Button disabled={busyId === account.id} onClick={() => void decide(account, 'approved')}>Approve</Button>}{account.account_status !== 'rejected' && <Button className="bg-white px-3 text-ink ring-1 ring-ink/30" disabled={busyId === account.id} onClick={() => void decide(account, 'rejected')}>Reject</Button>}{account.account_status !== 'disabled' && <Button className="bg-white px-3 text-ink ring-1 ring-ink/30" disabled={busyId === account.id} onClick={() => void decide(account, 'disabled')}>Disable</Button>}</div></li>)}</ul> : <p className="mt-4 rounded-lg bg-canvas p-4 text-sm text-muted">No accounts match this status.</p>}
-      </Card>
-      <Card className="p-5"><h3 className="text-lg font-semibold">Recent governance actions</h3>{overview.recent_actions.length ? <ul className="mt-3 divide-y divide-ink/10">{overview.recent_actions.map((event) => <li key={event.id} className="flex flex-wrap justify-between gap-2 py-3"><span><strong>{event.actor}</strong> · {event.action.replaceAll('_', ' ')} <span className="text-muted">({event.target_type}, {event.outcome})</span></span><time className="text-sm text-muted" dateTime={event.created_at}>{new Date(event.created_at).toLocaleString()}</time></li>)}</ul> : <p className="mt-3 text-sm text-muted">Governance actions will appear here when recorded.</p>}</Card>
+    {loading && !overview ? <LoadingCard label="Loading accounts…" /> : overview && <>
+      <SectionCard title="Accounts" description="Every decision is recorded in the security audit log.">
+        <div className="account-toolbar"><label className="account-search"><Icon name="search" className="size-4 text-muted" /><span className="sr-only">Search accounts</span><input type="search" placeholder="Search name or email" value={search} onChange={(event) => setSearch(event.target.value)} /></label></div>
+        <Tabs label="Account status" idPrefix="accounts" options={filters.map((value) => ({ value, label: tabLabel(value) }))} value={filter} onChange={setFilter} />
+        <div {...tabPanelProps('accounts', filter)} className="mt-4 focus:outline-none">
+          {loading ? <LoadingCard label="Loading accounts…" rows={2} />
+            : visible.length ? <ul className="account-list stagger">{visible.map((account) => {
+              const choice = roleChoice[account.id] ?? account.role
+              const busy = busyId === account.id
+              const ask = (status: Status) => setPending({ account, status, role: status === 'approved' ? choice : account.role })
+              const menu: ActionMenuItem[] = [
+                ...(account.account_status !== 'rejected' && account.account_status !== 'approved' ? [{ label: 'Decline', onSelect: () => ask('rejected') }] : []),
+                ...(account.account_status !== 'disabled' && account.account_status !== 'pending' ? [{ label: 'Disable account', danger: true, onSelect: () => ask('disabled') }] : []),
+              ]
+              const roleChanged = account.account_status === 'approved' && choice !== account.role
+              return <li key={account.id} className="account-row">
+                <span className="account-row-avatar" aria-hidden="true">{initialsOf(nameOf(account))}</span>
+                <div className="account-row-who">
+                  <p className="truncate font-semibold">{account.display_name || 'Name not provided'}</p>
+                  <p className="truncate text-sm text-muted">{account.email} · Joined {joined.format(new Date(account.date_joined))}</p>
+                </div>
+                <span className={`status-badge status-${account.account_status}`}>{statusLabels[account.account_status]}</span>
+                <div className="account-row-role"><label htmlFor={`account-role-${account.id}`} className="text-xs font-semibold text-muted">Role</label>
+                  <select id={`account-role-${account.id}`} value={choice} disabled={busy} onChange={(event) => setRoleChoice((current) => ({ ...current, [account.id]: event.target.value as Role }))}>{roles.map((role) => <option key={role} value={role}>{roleLabels[role]}</option>)}</select>
+                </div>
+                <div className="account-row-actions">
+                  {account.account_status !== 'approved' && <Button className="min-h-10 px-4 py-2 text-sm" disabled={busy} onClick={() => ask('approved')}>Approve</Button>}
+                  {roleChanged && <Button className="min-h-10 px-4 py-2 text-sm" disabled={busy} onClick={() => ask('approved')}>Save role</Button>}
+                  {account.account_status === 'pending' && <Button variant="secondary" className="min-h-10 px-4 py-2 text-sm" disabled={busy} onClick={() => ask('rejected')}>Decline</Button>}
+                  <ActionMenu label={`More actions for ${nameOf(account)}`} items={account.account_status === 'pending' ? [] : menu} />
+                </div>
+              </li>
+            })}</ul>
+              : <EmptyState icon="users" title={search ? 'No one matches that search' : filter === 'pending' ? 'No one is waiting for approval' : 'No accounts here'} message={search ? 'Try part of a name or email address.' : filter === 'pending' ? 'New sign-ups appear here for you to approve.' : undefined} />}
+        </div>
+      </SectionCard>
+      <SectionCard title="Recent account decisions" description="Approvals, declines and role changes." action={onViewActivity && <TextAction onClick={onViewActivity}>View all</TextAction>}>
+        {accountActivity.length ? <ActivityFeed rows={accountActivity} /> : <EmptyState icon="shield" title="No decisions yet" message="Approvals and role changes will appear here." />}
+      </SectionCard>
     </>}
-    <p className="text-sm text-muted">Mentor assignment management is available in the Assignments section. Changes take effect immediately for access checks.</p>
+    <p className="text-sm text-muted">Pair mentors with mentees under Assignments. Access changes take effect immediately.</p>
+    <BottomSheet open={Boolean(pending)} title={pending ? (pending.status === 'approved' ? (pending.account.account_status === 'approved' ? 'Change role?' : 'Approve account?') : pending.status === 'rejected' ? 'Decline account?' : 'Disable account?') : ''} onClose={() => setPending(null)}>
+      {pending && detail && <div className="grid gap-4 pb-2">
+        <div className="flex items-center gap-3"><span className="account-row-avatar" aria-hidden="true">{initialsOf(nameOf(pending.account))}</span><div className="min-w-0"><p className="truncate font-semibold">{nameOf(pending.account)}</p><p className="truncate text-sm text-muted">{pending.account.email} · Joined {joined.format(new Date(pending.account.date_joined))}</p></div></div>
+        <p>{detail.text}</p>
+        {detail.warning && <p className="rounded-xl bg-accent-soft p-3 text-sm text-accent-ink">{detail.warning}</p>}
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button variant="secondary" onClick={() => setPending(null)}>Cancel</Button>
+          <Button variant={pending.status === 'approved' ? 'primary' : 'destructive'} onClick={() => void confirm()}>{pending.status === 'approved' ? (pending.account.account_status === 'approved' ? `Make ${roleLabels[pending.role]}` : `Approve as ${roleLabels[pending.role]}`) : pending.status === 'rejected' ? 'Decline' : 'Disable'}</Button>
+        </div>
+      </div>}
+    </BottomSheet>
   </section>
 }
