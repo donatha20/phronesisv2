@@ -201,7 +201,7 @@ describe('daily devotionals', () => {
     vi.stubGlobal('fetch', fetchMock)
     render(<DevotionalsApp user={{ ...user, role: 'administrator' }} csrfToken="csrf-value" />)
     fireEvent.click(await screen.findByRole('button', { name: /Content awaiting review/ }))
-    expect(await screen.findByRole('heading', { name: 'Content review' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Content Moderation' })).toBeTruthy()
     expect(await screen.findByRole('button', { name: /A Curator/ })).toBeTruthy()
     fireEvent.click(await screen.findByRole('button', { name: /A Curator/ }))
     expect(await screen.findByRole('heading', { name: 'A Quiet Beginning' }, { timeout: 3000 })).toBeTruthy()

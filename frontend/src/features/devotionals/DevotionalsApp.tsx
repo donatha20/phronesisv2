@@ -240,11 +240,11 @@ export function DevotionalsApp({ user, csrfToken, onSignOut, onProfileChanged }:
     void refreshUnreadCount()
   }
   const pageHeading = tab === 'today'
-    ? user.role === 'mentor' ? { title: 'Mentor Dashboard', description: 'Keep up with your mentees, sessions, and follow-up work.' }
-      : user.role === 'curator' ? { title: 'Curator Dashboard', description: 'Create, review, and keep track of your devotional content.' }
+    ? user.role === 'mentor' ? { title: 'Mentor Dashboard', description: 'Your mentees, sessions and follow-up.' }
+      : user.role === 'curator' ? { title: 'Curator Dashboard', description: 'Your devotionals, media and library.' }
         : null
     : tab === 'progress'
-        ? { title: 'My Progress', description: 'Review your reading rhythm and the steps you have completed.' }
+        ? { title: 'My Progress', description: 'Your reading rhythm and completed readings.' }
         : null
   return <PlayerProvider csrfToken={csrfToken}><div className={`dashboard-app has-sidebar ${user.role}-dashboard-app`}>
     <a href="#main-content" className="skip-link">Skip to main content</a>

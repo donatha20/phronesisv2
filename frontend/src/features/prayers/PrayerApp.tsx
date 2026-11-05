@@ -139,7 +139,7 @@ export function PrayerApp({ user, csrfToken, initialPrayer, onInitialPrayerOpene
   const empty = { mine: showArchived ? 'No archived prayer requests.' : 'No prayer requests match these filters.', answered: 'Answered prayers and praise reports will gather here.', shared: 'Requests you share with your mentor will appear here.', mentor: 'No requests have been shared with you by your assigned mentees.', community: 'No community prayer requests are currently shared.' }[view]
 
   return <section aria-labelledby="prayer-heading" className="grid gap-5">
-    <PageHeader fab level={1} headingId="prayer-heading" title="Prayer Vault" description="A private space for your prayers. Share only what you choose, with whom you choose." action={!formOpen ? <Button onClick={() => { setComposing(true); setNotice('') }}><Icon name="plus" className="mr-1.5 size-4" />New Prayer</Button> : undefined} />
+    <PageHeader fab level={1} headingId="prayer-heading" title="Prayer Vault" description="Private by default. Share only what you choose." action={!formOpen ? <Button onClick={() => { setComposing(true); setNotice('') }}><Icon name="plus" className="mr-1.5 size-4" />New Prayer</Button> : undefined} />
     {formOpen && <PrayerForm key={editing?.id ?? 'new'} editing={editing} isMentee={isMentee} canCommunity={canCommunity} hasMentor={hasMentor} csrfToken={csrfToken}
       onSaved={() => { setComposing(false); setEditing(null); setNotice('Prayer request saved.'); void load() }} onCancel={() => { setComposing(false); setEditing(null) }} />}
     <Tabs label="Prayer sections" idPrefix="prayers" options={views} value={view} onChange={(next) => { setView(next); setError(''); setNotice(''); setAnswering(null) }} />

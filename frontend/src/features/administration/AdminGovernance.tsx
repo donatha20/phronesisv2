@@ -100,7 +100,7 @@ export function AdminGovernance({ csrfToken, onViewActivity }: { csrfToken: stri
   const detail = pending && consequence(pending)
 
   return <section className="grid gap-6" aria-labelledby="admin-title">
-    <PageHeader level={1} headingId="admin-title" eyebrow="Platform governance" title="Users & Roles" description="Approve new members, choose what each person can do, and pause access when needed." />
+    <PageHeader level={1} headingId="admin-title" title="Users & Roles" description="Approve members and choose what each person can do." />
     {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">{error}</p>}
     {loading && !overview ? <LoadingCard label="Loading accounts…" /> : overview && <>
       <SectionCard title="Accounts" description="Every decision is recorded in the security audit log.">

@@ -29,7 +29,7 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (key: 'manage' | 'a
   }, [])
 
   return <section className="grid gap-5" aria-labelledby="admin-dashboard-title">
-    <PageHeader level={1} headingId="admin-dashboard-title" eyebrow="Platform governance" title="System Overview" description="A clear view of membership, reviews, assignments, and recent platform activity." />
+    <PageHeader level={1} headingId="admin-dashboard-title" title="Admin Dashboard" description="What needs your attention across the platform." />
     {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">{error}</p>}
     {loading && !overview ? <LoadingCard label="Loading system overview…" /> : overview && <>
       <div className="stat-row stagger grid gap-3 sm:grid-cols-3">

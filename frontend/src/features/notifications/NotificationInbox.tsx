@@ -82,7 +82,7 @@ export function NotificationInbox({ csrfToken, onOpen, onUnreadCount }: Props) {
   const shown = group === 'all' ? items : items.filter((item) => groupOf(item) === group)
   const present = new Set(items.map(groupOf))
   return <section aria-labelledby="notifications-title" className="grid gap-5">
-    <PageHeader level={1} headingId="notifications-title" title="Notifications" description="Updates, reminders and important activity. Private details always stay on their own page." action={items.some((item) => !item.is_read) ? <Button variant="secondary" disabled={busy} onClick={() => void markAllRead()}>Mark all as read</Button> : undefined} />
+    <PageHeader level={1} headingId="notifications-title" title="Notifications" description="Updates and reminders. Private details stay on their own page." action={items.some((item) => !item.is_read) ? <Button variant="secondary" disabled={busy} onClick={() => void markAllRead()}>Mark all as read</Button> : undefined} />
     {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-red-900">{error}</p>}
     {items.length > 0 && <div role="group" aria-label="Filter notifications" className="flex flex-wrap gap-2">{groups.filter((item) => item.value === 'all' || present.has(item.value)).map((item) => <button key={item.value} aria-pressed={group === item.value} className={`min-h-9 rounded-full border px-3.5 text-sm font-medium transition ${group === item.value ? 'border-brand bg-brand text-white' : 'border-ink/15 bg-white text-ink hover:bg-brand-soft'}`} onClick={() => setGroup(item.value)}>{item.label}</button>)}</div>}
     {loading && items.length === 0 ? <LoadingCard label="Loading notifications…" />

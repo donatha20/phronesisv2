@@ -60,9 +60,8 @@ export function AdminContentReview({ csrfToken }: { csrfToken: string }) {
     <PageHeader
       level={1}
       headingId="content-review-title"
-      eyebrow="Administrator"
-      title="Content review"
-      description="Review curator submissions. Approving and publishing makes a devotional visible to mentees on its publication date."
+      title="Content Moderation"
+      description="Review curator submissions before they reach members."
     />
     {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">{error}</p>}
     {notice && <p role="status" className="rounded-xl bg-brand-soft p-4 text-sm text-ink">{notice}</p>}
@@ -88,7 +87,7 @@ export function AdminContentReview({ csrfToken }: { csrfToken: string }) {
         {selected && <Card className="grid gap-5 p-5 sm:p-7">
           <div>
             <p className="text-sm font-semibold text-accent-ink">{selected.theme} · {selected.life_sphere.replaceAll('_', ' ')}</p>
-            <h2 className="mt-1 text-2xl font-semibold">{selected.title}</h2>
+            <h2 className="mt-1 text-xl font-semibold">{selected.title}</h2>
             <p className="mt-2 text-sm text-muted">Submitted by {selected.author_name || 'Curator'} · Publication date {selected.publication_date}</p>
           </div>
           <section><h3 className="font-semibold">Scripture reference</h3><p className="mt-1">{selected.scripture_reference}</p>

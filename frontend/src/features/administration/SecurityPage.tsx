@@ -43,10 +43,10 @@ function AuditLog() {
   useEffect(() => { const timer = window.setTimeout(load, 250); return () => window.clearTimeout(timer) }, [load])
   const reset = (apply: () => void) => { apply(); setPage(1) }
   return <div className="grid gap-4">
-    <p className="text-sm text-muted">Every access change, export, connection, publication and profile update, newest first. Records cannot be edited or deleted, by the application or directly in the database.</p>
-    <div className="grid gap-3 sm:grid-cols-4">
-      <label className="grid gap-1.5 text-sm font-medium">Area<select className="min-h-10 rounded-lg border border-muted bg-white px-3" value={area} onChange={(e) => reset(() => setArea(e.target.value))}>{areas.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-      <label className="grid gap-1.5 text-sm font-medium">Person<input className="min-h-10 rounded-lg border border-muted px-3" placeholder="Name or email" value={actor} onChange={(e) => reset(() => setActor(e.target.value))} /></label>
+    <p className="text-sm text-muted">Newest first. Records can never be edited or deleted.</p>
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <label className="col-span-2 grid gap-1.5 text-sm font-medium sm:col-span-1">Area<select className="min-h-10 rounded-lg border border-muted bg-white px-3" value={area} onChange={(e) => reset(() => setArea(e.target.value))}>{areas.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+      <label className="col-span-2 grid gap-1.5 text-sm font-medium sm:col-span-1">Person<input className="min-h-10 rounded-lg border border-muted px-3" placeholder="Name or email" value={actor} onChange={(e) => reset(() => setActor(e.target.value))} /></label>
       <label className="grid gap-1.5 text-sm font-medium">From<input type="date" className="min-h-10 rounded-lg border border-muted px-3" value={from} onChange={(e) => reset(() => setFrom(e.target.value))} /></label>
       <label className="grid gap-1.5 text-sm font-medium">To<input type="date" className="min-h-10 rounded-lg border border-muted px-3" value={to} onChange={(e) => reset(() => setTo(e.target.value))} /></label>
     </div>
@@ -96,7 +96,7 @@ export function SecurityPage() {
   }, [])
   const options: { value: View; label: string }[] = [{ value: 'overview', label: 'Overview' }, { value: 'audit', label: 'Audit log' }, { value: 'roles', label: 'Role access' }]
   return <section className="grid gap-5" aria-labelledby="security-title">
-    <PageHeader level={1} headingId="security-title" title="Security & Audit" description="Encryption, Google access, the audit trail and what each role can reach." />
+    <PageHeader level={1} headingId="security-title" title="Security & Audit" description="Encryption, Google access, the audit log and role access." />
     <Tabs label="Security sections" idPrefix="security" options={options} value={view} onChange={setView} />
     <div {...tabPanelProps('security', view)} className="grid gap-5 focus-visible:outline-none">
       {view === 'audit' ? <AuditLog /> : view === 'roles' ? <RoleMatrix /> : <div className="grid gap-5 lg:grid-cols-2">

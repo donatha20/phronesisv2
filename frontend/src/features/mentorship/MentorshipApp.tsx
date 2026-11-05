@@ -93,7 +93,7 @@ export function MenteeMentorship({ csrfToken, onNavigate }: { csrfToken: string;
 
   const latest = requests[0]
   return <section className="grid gap-5" aria-labelledby="mentorship-title">
-    <PageHeader level={1} headingId="mentorship-title" title="Mentorship" description="Grow with guidance, accountability and support from a verified mentor." />
+    <PageHeader level={1} headingId="mentorship-title" title="Mentorship" description="Guidance and support from a verified mentor." />
     <Feedback error={error} notice={notice} />
     {loading ? <LoadingCard label="Loading your mentorship…" />
       : mentor ? <SectionCard title="Your mentor" description="You are connected. Book time together and review your growth plan.">
@@ -171,7 +171,7 @@ export function MentorMentorship({ csrfToken }: { csrfToken: string }) {
   const pending = requests.filter((item) => item.status === 'pending')
   const updateSlot = (index: number, patch: Partial<AvailabilitySlot>) => form && setForm({ ...form, availability: form.availability.map((slot, i) => i === index ? { ...slot, ...patch } : slot) })
   return <section className="grid gap-5" aria-labelledby="mentor-mentorship-title">
-    <PageHeader level={1} headingId="mentor-mentorship-title" title="Mentorship" description="Answer mentorship requests and keep your directory profile up to date." />
+    <PageHeader level={1} headingId="mentor-mentorship-title" title="Mentorship" description="Answer requests and keep your directory profile current." />
     <Feedback error={error} notice={notice} />
     <SectionCard title="Mentorship requests" description="Accepting a request connects you with the mentee straight away.">
       {pending.length ? <ul className="grid gap-3">{pending.map((item) => <li key={item.id} className="rounded-xl border border-ink/10 p-4">
