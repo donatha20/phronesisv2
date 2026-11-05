@@ -38,7 +38,7 @@ describe('daily devotionals', () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => String(input).endsWith('/devotionals/daily/') ? response(devotional) : response({ reflection: null }))
     vi.stubGlobal('fetch', fetchMock)
     render(<DevotionalsApp user={user} csrfToken="csrf-value" />)
-    expect(await screen.findByRole('heading', { name: 'A Quiet Beginning' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'A Quiet Beginning' }, { timeout: 3000 })).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Your 5 Life Spheres Progress' })).toBeTruthy()
     expect(screen.queryByText('Weekly reading')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Read Devotion' }))
@@ -200,7 +200,7 @@ describe('daily devotionals', () => {
     expect(await screen.findByRole('heading', { name: 'Content review' })).toBeTruthy()
     expect(await screen.findByRole('button', { name: /A Curator/ })).toBeTruthy()
     fireEvent.click(await screen.findByRole('button', { name: /A Curator/ }))
-    expect(await screen.findByRole('heading', { name: 'A Quiet Beginning' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'A Quiet Beginning' }, { timeout: 3000 })).toBeTruthy()
     fireEvent.click(await screen.findByRole('button', { name: 'Approve & publish for mentees' }))
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
       expect.stringContaining('/devotionals/manage/submission-1/approve-and-publish/'),

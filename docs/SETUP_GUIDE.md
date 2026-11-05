@@ -91,7 +91,7 @@ Restart both servers.
 
 ### 2.8 Before real members: Google verification
 In *Testing* mode Google allows only your listed test users, and connections expire after 7 days. To open Phronesis to everyone, go to the consent screen → **Publish app**. Because `calendar.events` is a sensitive scope, Google reviews the app first. Prepare:
-- A public home page and a **privacy policy** page on your own domain (Part 5), explaining that Phronesis uses Calendar to add mentorship sessions and Drive to save files the member chooses.
+- A public home page and a **privacy policy** page on your own domain (Part 5). Phronesis already has them: `https://<your-domain>/about`, `/privacy` and `/terms`. They are drafts: open `frontend/src/features/public/PublicPages.tsx`, replace every `[bracketed]` placeholder (church name, contact email, effective date, retention periods) and have someone responsible for data protection review the text. Enter the `/about` and `/privacy` links on the consent screen (Branding).
 - Verified ownership of that domain (Google Search Console).
 - A short screen recording of connecting Calendar and booking a session.
 

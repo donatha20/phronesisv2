@@ -103,7 +103,7 @@ backend\.venv\Scripts\python.exe backend\manage.py run_scheduled_jobs
 2. Set `DJANGO_DEBUG=False`, `DJANGO_ALLOWED_HOSTS`, HTTPS `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS`, `FRONTEND_BASE_URL`, `GOOGLE_REDIRECT_URI`, `GOOGLE_INTEGRATION_REDIRECT_URI`, PostgreSQL and SMTP settings; the app refuses to start if any is missing or insecure.
 3. `migrate` (review `migrate --plan` first), then `createcachetable`.
 4. `check --deploy`: with production-style settings on 2026-11-04 only the two optional HSTS warnings remained (`SECURE_HSTS_INCLUDE_SUBDOMAINS`, `SECURE_HSTS_PRELOAD`). Enable them only if every subdomain is HTTPS-only and you intend to join the browser preload list. Set `SECURE_HSTS_SECONDS` once HTTPS is confirmed.
-5. Build the frontend (`npm run build`) with `VITE_API_BASE_URL` (and optional `VITE_GOOGLE_API_KEY`, `VITE_GOOGLE_APP_ID`) and serve `frontend/dist` over HTTPS on the same site as the API.
+5. Build the frontend (`npm run build`) with `VITE_API_BASE_URL` (and optional `VITE_GOOGLE_API_KEY`, `VITE_GOOGLE_APP_ID`) and serve `frontend/dist` over HTTPS on the same site as the API. Configure the static host to answer unknown paths with `index.html` (single-page fallback) so the public `/about`, `/privacy` and `/terms` pages load directly.
 6. Schedule `run_scheduled_jobs` every 15 minutes and database backups with a tested restore.
 7. Collect logs from standard output; they carry fixed categories and paths only.
 

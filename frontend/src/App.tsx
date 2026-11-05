@@ -7,6 +7,8 @@ import { API_BASE_URL, ApiError, apiRequest } from './lib/api'
 import { DevotionalsApp } from './features/devotionals/DevotionalsApp'
 import { OnboardingScreen, SplashScreen } from './features/auth/WelcomeScreens'
 import { AuthPage, type AuthMode } from './features/auth/AuthPage'
+import { PublicPage, publicPaths, type PublicPath } from './features/public/PublicPages'
+import { m } from 'motion/react'
 
 const googleStartUrl = `${API_BASE_URL}/auth/google/start/`
 
@@ -231,6 +233,10 @@ function App() {
   const showIntro = !session?.authenticated && session?.accountStatus !== 'rejected' && session?.accountStatus !== 'disabled' && !error && !verificationToken && !resetUid && !resetToken && (loading || welcomeStage === 'splash' || welcomeStage === 'onboarding')
   const showAuthPage = !session?.authenticated && welcomeStage === 'auth' && !verificationToken && !resetUid && !resetToken && !(error && !session)
 
+  // About, Privacy and Terms are public pages, reachable signed in or not (Google's review links to them).
+  const publicPath = publicPaths.find((path) => window.location.pathname.replace(/\/$/, '') === path) as PublicPath | undefined
+  if (publicPath) return <PublicPage path={publicPath} />
+
   return (
     <div className={`${showIntro ? 'min-h-screen bg-[#052f2d]' : 'app-surface min-h-screen text-ink'} ${approvedUser ? 'pb-28 lg:pb-0' :showIntro || showAuthPage ? '' : 'pb-8 sm:pb-0'}`}>
       {!showIntro && !showAuthPage && (!approvedUser || !approvedUser.display_name.trim()) && <header className="site-header sticky top-0 z-20 border-b border-ink/10 bg-white/95 backdrop-blur-xl">
@@ -244,7 +250,7 @@ function App() {
       </header>}
 
       <main>
-        {showIntro && welcomeStage === 'splash' ? <SplashScreen /> : showIntro && welcomeStage === 'onboarding' ? <OnboardingScreen onGetStarted={() => { changeAuthMode('login'); setWelcomeStage('auth') }} onSignIn={() => { changeAuthMode('login'); setWelcomeStage('auth') }} /> : <PageContainer className={`${showAuthPage ? 'auth-page-container' : approvedUser?.display_name.trim() ? 'dashboard-root min-h-screen max-w-none px-0 py-0' : 'grid grid-cols-1 min-h-[calc(100svh-5rem)] place-items-center py-4 sm:py-14 lg:py-16'}`}>
+        {showIntro && welcomeStage === 'splash' ? <SplashScreen /> : showIntro && welcomeStage === 'onboarding' ? <m.div key="onboarding" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6 }}><OnboardingScreen onGetStarted={() => { changeAuthMode('login'); setWelcomeStage('auth') }} onSignIn={() => { changeAuthMode('login'); setWelcomeStage('auth') }} /></m.div> : <PageContainer className={`${showAuthPage ? 'auth-page-container' : approvedUser?.display_name.trim() ? 'dashboard-root min-h-screen max-w-none px-0 py-0' : 'grid grid-cols-1 min-h-[calc(100svh-5rem)] place-items-center py-4 sm:py-14 lg:py-16'}`}>
           <div className="w-full min-w-0">
             {loading ? (
               <Card className="p-8 text-center" aria-live="polite">
@@ -312,7 +318,7 @@ function App() {
                 </Card>
               )
             ) : (
-              <div className="mx-auto w-full min-w-0 max-w-md">
+              <div className="auth-wrap mx-auto w-full min-w-0 max-w-md">
                 <AuthPage
                   mode={authMode}
                   name={name}

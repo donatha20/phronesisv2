@@ -207,3 +207,9 @@ Verification on 2026-11-04: type check, production build and all 104 frontend te
 Implemented: below the desktop layout the dark green header bar and the overlapping white sheet are gone. The header now matches the page background and holds only the bell and account menu; once the page scrolls it becomes a frosted bar with a compact page title. Each page keeps its own large title; on Home the mentee sees the date and greeting as the large title, and the Today card is the one richly coloured element. The phone bar marks the current tab with a soft light-green pill, the mentor dashboard Open buttons are tonal, and the browser theme colour matches the page.
 
 Verification on 2026-11-05: type check, production build and all 104 frontend tests passed. Real-time screenshots at 390 px checked mentee home (top and scrolled), sessions and the mentor dashboard.
+
+## Intro, sign-in and public pages
+
+Implemented: one clean cross mark used everywhere, including a new green-and-gold browser icon (the old orange "P" template icon is gone); the imitation phone status and home-indicator bars are removed. Phones keep the full-screen scene, with the welcome screen now three swipeable slides (dots and Skip); tablets and desktops use a landscape scene; desktops show a split screen (brand panel with motto and features on the left, welcome or sign-in on the right). The splash fades into the welcome screen. New public pages `/about`, `/privacy` and `/terms`; Privacy and Terms are drafts with placeholders for the church to complete, and the privacy text states the Google scopes and the Limited Use commitment needed for Google's review.
+
+Verification on 2026-11-05: type check, production build and all 108 frontend tests passed (4 new). Real-time screenshots at 390, 820 and 1440 px checked the splash, welcome, sign-in and About pages.

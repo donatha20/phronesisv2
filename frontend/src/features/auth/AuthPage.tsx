@@ -1,7 +1,7 @@
 import type { FormEvent } from 'react'
 import { Button } from '../../components/Button'
 import { TextField } from '../../components/FormFields'
-import { CrossMark } from './WelcomeScreens'
+import { BrandPanel, CrossMark } from './WelcomeScreens'
 
 export type AuthMode = 'login' | 'register' | 'forgot'
 
@@ -34,8 +34,9 @@ export function AuthPage({
   const isLogin = mode === 'login'
   const isRegister = mode === 'register'
 
-  return <section className="auth-entry-screen mx-auto flex min-h-[calc(100svh-2rem)] w-full max-w-sm flex-col justify-center px-2 py-8 text-center" aria-labelledby="auth-page-title">
-    <div className="mb-8 flex flex-col items-center">
+  // Large screens: the brand panel on the left, the form on the right. Phones: the form alone.
+  return <div className="auth-split"><BrandPanel className="auth-brand" /><section className="auth-entry-screen mx-auto flex min-h-[calc(100svh-2rem)] w-full max-w-sm flex-col justify-center px-2 py-8 text-center" aria-labelledby="auth-page-title">
+    <div className="auth-logo mb-8 flex flex-col items-center">
       <CrossMark className="mb-2 h-12 w-9 text-brand" />
       <p className="font-serif text-2xl tracking-[.13em] text-brand">PHRONESIS</p>
       <p className="mt-1 text-xs leading-5 text-muted">Christian Mentorship &amp;<br />Discipleship Platform</p>
@@ -77,6 +78,6 @@ export function AuthPage({
     {isLogin && <p className="mt-5 text-sm text-muted">Don&apos;t have an account? <button className="font-semibold text-brand underline decoration-brand/40 underline-offset-4 hover:text-brand-bright" onClick={() => onModeChange('register')}>Sign Up</button></p>}
     {isRegister && <p className="mt-4 text-sm text-muted">Already have an account? <button className="font-semibold text-brand underline underline-offset-4" onClick={() => onModeChange('login')}>Sign In</button></p>}
     {mode === 'forgot' && <button className="mt-5 min-h-10 text-sm font-medium text-brand underline underline-offset-4" onClick={() => onModeChange('login')}>Back to sign in</button>}
-    <span className="auth-home-indicator mx-auto mt-10 block h-1 w-32 rounded-full bg-ink" />
-  </section>
+    <nav aria-label="Legal" className="auth-legal"><a href="/about">About Phronesis</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
+  </section></div>
 }
