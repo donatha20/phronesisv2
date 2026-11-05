@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ApiError, apiRequest, type InAppNotification, type Page } from '../../lib/api'
 import { Button } from '../../components/Button'
-import { Card } from '../../components/Card'
 import { EmptyState } from '../../components/EmptyState'
 import { Icon, type IconName } from '../../components/Icon'
 import { PageHeader } from '../../components/PageHeader'
+import { LoadingCard } from '../../components/Skeleton'
+import { usePersistentState } from '../../lib/persist'
 
 type Props = {
   csrfToken: string
@@ -30,7 +31,7 @@ const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', tim
 export function NotificationInbox({ csrfToken, onOpen, onUnreadCount }: Props) {
   const [items, setItems] = useState<InAppNotification[]>([])
   const [nextPage, setNextPage] = useState<string | null>(null)
-  const [group, setGroup] = useState<Group>('all')
+  const [group, setGroup] = usePersistentState<Group>('notification-group', 'all', ['all', 'sessions', 'mentorship', 'prayer', 'content'])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -84,7 +85,7 @@ export function NotificationInbox({ csrfToken, onOpen, onUnreadCount }: Props) {
     <PageHeader level={1} headingId="notifications-title" title="Notifications" description="Updates, reminders and important activity. Private details always stay on their own page." action={items.some((item) => !item.is_read) ? <Button variant="secondary" disabled={busy} onClick={() => void markAllRead()}>Mark all as read</Button> : undefined} />
     {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-red-900">{error}</p>}
     {items.length > 0 && <div role="group" aria-label="Filter notifications" className="flex flex-wrap gap-2">{groups.filter((item) => item.value === 'all' || present.has(item.value)).map((item) => <button key={item.value} aria-pressed={group === item.value} className={`min-h-9 rounded-full border px-3.5 text-sm font-medium transition ${group === item.value ? 'border-brand bg-brand text-white' : 'border-ink/15 bg-white text-ink hover:bg-brand-soft'}`} onClick={() => setGroup(item.value)}>{item.label}</button>)}</div>}
-    {loading && items.length === 0 ? <Card className="p-5" aria-live="polite">Loading notifications…</Card>
+    {loading && items.length === 0 ? <LoadingCard label="Loading notifications…" />
       : items.length === 0 ? <EmptyState icon="check" title="All caught up" message="You’ve read every notification. New updates will appear here." />
         : <>
           <ul className="grid gap-3">{shown.map((item) => { const meta = groups.find((entry) => entry.value === groupOf(item))!; return <li key={item.id}>

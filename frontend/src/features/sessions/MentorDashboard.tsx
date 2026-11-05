@@ -6,6 +6,7 @@ import { Card } from '../../components/Card'
 import { EmptyState } from '../../components/EmptyState'
 import { SectionCard, TextAction } from '../../components/SectionCard'
 import { StatTile } from '../../components/StatTile'
+import { LoadingCard } from '../../components/Skeleton'
 
 type Summary = { upcoming: number; requests: number; prayers: number }
 
@@ -42,14 +43,14 @@ export function MentorDashboard({ onNavigate, onOpenSession }: { onNavigate: (ta
       <div className="min-w-0"><p className="font-semibold">{profile.id ? 'Your directory profile is awaiting verification' : 'Help mentees find you'}</p><p className="text-sm text-muted">{profile.id ? 'An administrator will verify it before mentees can request you.' : 'Add a short bio, your focus spheres and the times you are usually available.'}</p></div>
       <Button className="min-h-10 px-4 py-2 text-sm" onClick={() => onNavigate('mentorship')}>{profile.id ? 'Review profile' : 'Create profile'}</Button>
     </Card>}
-    {loading && !summary ? <Card className="p-6" aria-live="polite">Loading your mentorship overview…</Card> : summary && <>
+    {loading && !summary ? <LoadingCard label="Loading your mentorship overview…" /> : summary && <>
       <div className="stat-row stagger grid gap-3 sm:grid-cols-3">
         <StatTile icon="users" label="New requests" value={summary.requests} hint={summary.requests ? 'Waiting for your answer' : 'No one is waiting'} onClick={() => onNavigate('mentorship')} />
         <StatTile icon="calendar" label="Upcoming sessions" value={summary.upcoming} onClick={() => onNavigate('sessions')} />
         <StatTile icon="heart" label="Prayers shared" value={summary.prayers} hint="Active mentee requests" onClick={() => onNavigate('prayers')} />
       </div>
         <SectionCard title="Upcoming Sessions" description="Your next scheduled conversations." action={<TextAction onClick={() => onNavigate('sessions')}>View all</TextAction>}>
-          {sessions.length ? <ul className="divide-y divide-ink/10">{sessions.slice(0, 4).map((session) => <li key={session.id} className="flex items-center gap-3 py-3"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-soft text-sm font-semibold text-brand" aria-hidden="true">{initialsOf(session.other_participant_name)}</span><span className="min-w-0 flex-1"><strong className="block truncate text-sm">{session.other_participant_name}</strong><small className="block truncate text-muted">{sessionTime(session.start_at)} · {session.duration_minutes} min · {session.format.replace('_', ' ')}</small></span><button className="rounded-full bg-brand-soft px-3.5 py-1.5 text-xs font-semibold text-brand hover:bg-brand hover:text-white" onClick={() => onOpenSession(session.id)}>Open</button></li>)}</ul>
+          {sessions.length ? <ul className="divide-y divide-ink/10">{sessions.slice(0, 5).map((session) => <li key={session.id} className="flex items-center gap-3 py-3"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-soft text-sm font-semibold text-brand" aria-hidden="true">{initialsOf(session.other_participant_name)}</span><span className="min-w-0 flex-1"><strong className="block truncate text-sm">{session.other_participant_name}</strong><small className="block truncate text-muted">{sessionTime(session.start_at)} · {session.duration_minutes} min · {session.format.replace('_', ' ')}</small></span><button className="rounded-full bg-brand-soft px-3.5 py-1.5 text-xs font-semibold text-brand hover:bg-brand hover:text-white" onClick={() => onOpenSession(session.id)}>Open</button></li>)}</ul>
             : <EmptyState icon="calendar" title="No upcoming sessions" message="Sessions you schedule with your mentees will appear here." action={<Button className="min-h-10 px-4 py-2 text-sm" onClick={() => onNavigate('sessions')}>Schedule a session</Button>} />}
         </SectionCard>
     </>}

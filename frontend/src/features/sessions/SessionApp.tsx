@@ -14,6 +14,9 @@ import { ResponsiveSheet } from '../../components/Mobile'
 import { expand, pageEnter } from '../../lib/motion'
 import { ExportToDriveButton } from '../integrations/Drive'
 import { SessionRoom } from './SessionRoom'
+import { LoadingCard } from '../../components/Skeleton'
+import { notify } from '../../components/Feedback'
+import { usePersistentState } from '../../lib/persist'
 
 type Props = { user: { id: string; role: 'mentee' | 'mentor' }; csrfToken: string; initialSessionId?: string | null; onInitialSessionOpened?: () => void; onOpenSettings?: () => void }
 type DetailTab = 'agenda' | 'notes' | 'actions'
@@ -89,7 +92,7 @@ function errorMessage(error: unknown) { return error instanceof ApiError && erro
 const sessionListPath = (view: View) => view === 'requests' ? '/sessions/?status=reschedule_pending' : `/sessions/?range=${view === 'history' ? 'past' : 'upcoming'}`
 
 export function SessionApp({ user, csrfToken, initialSessionId, onInitialSessionOpened, onOpenSettings }: Props) {
-  const [view, setView] = useState<View>('upcoming')
+  const [view, setView] = usePersistentState<View>(`sessions-view:${user.role}`, 'upcoming', ['upcoming', 'history', 'requests'])
   const [participants, setParticipants] = useState<SessionParticipant[]>([])
   const [sessions, setSessions] = useState<MentorshipSession[]>([])
   const [selected, setSelected] = useState<MentorshipSession | null>(null)
@@ -137,7 +140,7 @@ export function SessionApp({ user, csrfToken, initialSessionId, onInitialSession
     event.preventDefault(); setBusy(true); setError(''); setNotice('')
     try {
       const item = await apiRequest<MentorshipSession>('/sessions/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...form, scripture_focus: scriptureFocus, other_participant_id: scheduleParticipant }) }, csrfToken)
-      setSelected(item); setScriptureFocus(''); setComposing(false); setNotice('Session scheduled.'); await loadSessions()
+      setSelected(item); setScriptureFocus(''); setComposing(false); setNotice('Session scheduled.'); notify('Session booked', { celebrate: true, announce: false }); await loadSessions()
     } catch (cause) { setError(errorMessage(cause)) } finally { setBusy(false) }
   }
 
@@ -181,7 +184,7 @@ export function SessionApp({ user, csrfToken, initialSessionId, onInitialSession
         : <>
           {showForm && !composing && scheduleCard}
           <ResponsiveSheet open={showForm && composing} title="New session" onClose={() => setComposing(false)}>{scheduleCard}</ResponsiveSheet>
-          {loading ? <Card className="p-6" aria-live="polite">Loading sessions…</Card>
+          {loading ? <LoadingCard label="Loading sessions…" />
             : sessions.length ? <ul className="stagger grid gap-3">{sessions.map((item) => <li key={item.id}><SessionCard session={item} onOpenSettings={onOpenSettings} onOpen={() => { setSelected(item); setError(''); setNotice('') }} /></li>)}</ul>
               : <EmptyState icon="calendar" title={emptyText} />}
           {view === 'upcoming' && !canSchedule && !loading && <Card className="p-5 text-muted">Session scheduling becomes available once you are connected with a mentor. Mentees can find one under Mentorship.</Card>}
@@ -202,7 +205,6 @@ function SessionDetail({ session, user, csrfToken, busy, onAction, onRefresh, on
   const [goalId, setGoalId] = useState('')
   const [followUpDate, setFollowUpDate] = useState('')
   const [saving, setSaving] = useState(false)
-  const [notice, setNotice] = useState('')
   const isOtherResponder = session.status === 'reschedule_pending' && session.proposed_by_id !== user.id
   const canComplete = session.status === 'scheduled' && new Date(session.start_at).getTime() <= Date.now()
 
@@ -222,7 +224,7 @@ function SessionDetail({ session, user, csrfToken, busy, onAction, onRefresh, on
 
   async function persist(path: string, method: string, body: unknown, message: string) {
     setSaving(true); onError('')
-    try { await apiRequest(path, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, csrfToken); setNotice(message); await loadDetail(); await onRefresh() }
+    try { await apiRequest(path, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, csrfToken); notify(message); await loadDetail(); await onRefresh() }
     catch (cause) { onError(errorMessage(cause)) } finally { setSaving(false) }
   }
   async function submitAction(event: FormEvent) {
@@ -249,9 +251,8 @@ function SessionDetail({ session, user, csrfToken, busy, onAction, onRefresh, on
         <ActionMenu label="More session actions" items={menu} />
       </div></div>{session.scripture_focus && <p className="mt-2">Scripture focus: <span className="scripture">{session.scripture_focus}</span></p>}{session.location && <p className="mt-2">Location: {session.location}</p>}{session.meeting_link && !link && <p className="mt-2 break-all text-sm text-muted">Meeting link: {session.meeting_link}</p>}
       {session.status === 'reschedule_pending' && session.proposed_start_at && <div className="mt-5 rounded-xl bg-canvas p-4"><h4 className="font-semibold">Proposed new time</h4><p className="mt-2">{displayDate(session.proposed_start_at)} · {session.proposed_duration_minutes} minutes · {session.proposed_format?.replace('_', ' ')}</p>{session.proposed_location && <p className="mt-1">{session.proposed_location}</p>}{session.proposed_meeting_link && <p className="mt-1 break-all">{session.proposed_meeting_link}</p>}{isOtherResponder && <div className="mt-4 flex gap-3"><Button disabled={busy} onClick={() => void onAction('accept')}>Accept time</Button><Button variant="secondary" disabled={busy} onClick={() => void onAction('decline')}>Decline</Button></div>}</div>}
-      {notice && <p role="status" className="mt-4 text-ink">{notice}</p>}
     </Card>
-    {rescheduling && session.status === 'scheduled' && <m.div className="overflow-hidden" {...expand}><RescheduleForm session={session} csrfToken={csrfToken} saving={saving} onError={onError} onCancel={() => setRescheduling(false)} onSaved={async () => { setRescheduling(false); setNotice('Reschedule requested.'); await onRefresh() }} /></m.div>}
+    {rescheduling && session.status === 'scheduled' && <m.div className="overflow-hidden" {...expand}><RescheduleForm session={session} csrfToken={csrfToken} saving={saving} onError={onError} onCancel={() => setRescheduling(false)} onSaved={async () => { setRescheduling(false); notify('Reschedule requested.'); await onRefresh() }} /></m.div>}
     <Card className="p-5 sm:p-7">
       <Tabs label="Session details" idPrefix={`session-${session.id}`} options={tabs} value={detailTab} onChange={setDetailTab} />
       <m.div key={detailTab} {...pageEnter} {...tabPanelProps(`session-${session.id}`, detailTab)} className="mt-4 focus:outline-none">

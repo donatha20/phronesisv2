@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { ApiError, apiRequest, type ManagedDevotional, type Page } from '../../lib/api'
 import { Button } from '../../components/Button'
+import { StepForm } from '../../components/StepForm'
 import { Card } from '../../components/Card'
 import { TextAreaField, TextField } from '../../components/FormFields'
 import { PageHeader } from '../../components/PageHeader'
+import { notify } from '../../components/Feedback'
 
 type Props = { csrfToken: string; initialItemId?: string | null; onInitialItemOpened?: () => void }
 const spheres = [
@@ -110,6 +112,7 @@ export function CuratorStudio({ csrfToken, initialItemId, onInitialItemOpened }:
       }, csrfToken)
       if (selected === itemId) setForm(saved)
       await load(); setNotice(`Status updated: ${labels[saved.status]}.`)
+      if (saved.status === 'submitted_for_review' || saved.status === 'published') notify(saved.status === 'published' ? 'Devotional published' : 'Sent for review', { celebrate: true, announce: false })
     } catch (cause) { setError(errText(cause, 'update')) } finally { setBusy(false) }
   }
 
@@ -122,29 +125,32 @@ export function CuratorStudio({ csrfToken, initialItemId, onInitialItemOpened }:
         <ul className="mt-4 grid max-h-[24rem] gap-2 overflow-y-auto pr-1 sm:max-h-[30rem]">{items.map((item) => <li key={item.id}><button aria-current={selected === item.id ? 'true' : undefined} className={`w-full rounded-2xl border p-3.5 text-left transition focus-visible:outline-2 focus-visible:outline-ink ${selected === item.id ? 'border-ink bg-brand-soft' : 'border-transparent hover:border-ink/10 hover:bg-canvas'}`} onClick={() => edit(item)}><span className="block font-semibold">{item.title || 'Untitled draft'}</span><span className="mt-2 inline-flex rounded-full bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent-ink">{labels[item.status]}</span><span className="mt-2 block text-xs text-muted">{item.publication_date}</span></button></li>)}</ul>
         {items.length === 0 && <div className="mt-4 rounded-2xl bg-canvas p-5"><p className="font-medium">No content in this view</p><p className="mt-1 text-sm text-muted">Create a draft to begin building a devotional.</p></div>}
       </Card>
-      <Card variant="featured" className="min-w-0 p-4 sm:p-6 lg:p-7"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="eyebrow text-xs font-bold uppercase">{selected ? 'Content details' : 'Start with a draft'}</p><h3 className="mt-1 text-xl font-semibold sm:text-2xl">{preview ? 'Reader preview' : selected ? 'Edit devotional' : 'Create devotional draft'}</h3>{selected && <p className="mt-2 inline-flex rounded-full bg-accent-soft px-3 py-1 text-sm font-semibold text-accent-ink">{labels[form.status ?? 'draft']}</p>}</div><div className="flex flex-wrap gap-2"><Button className="min-h-10 rounded-xl bg-white px-4 py-2 text-sm text-ink shadow-none ring-1 ring-ink/50 hover:bg-accent-soft hover:shadow-none" onClick={() => setPreview((value) => !value)}>{preview ? 'Back to editor' : 'Preview'}</Button>{selected && form.status === 'approved' && <Button type="button" disabled={busy} onClick={() => void action('publish')}>Publish devotional</Button>}</div></div>
+      <Card variant="featured" className="min-w-0 p-4 sm:p-6 lg:p-7"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="eyebrow text-xs font-bold uppercase">{selected ? 'Content details' : 'Start with a draft'}</p><h3 className="mt-1 text-xl font-semibold sm:text-2xl">{preview ? 'Reader preview' : selected ? 'Edit devotional' : 'Create devotional draft'}</h3>{selected && <p className="mt-2 inline-flex rounded-full bg-accent-soft px-3 py-1 text-sm font-semibold text-accent-ink">{labels[form.status ?? 'draft']}</p>}</div><div className="flex flex-wrap gap-2"><Button variant="secondary" className="min-h-10 rounded-xl px-4 py-2 text-sm" onClick={() => setPreview((value) => !value)}>{preview ? 'Back to editor' : 'Preview'}</Button>{selected && form.status === 'approved' && <Button type="button" disabled={busy} onClick={() => void action('publish')}>Publish devotional</Button>}</div></div>
         {preview ? <article className="mt-5 rounded-2xl border border-ink/10 bg-canvas/60 p-5 sm:p-8"><p className="text-sm font-semibold text-accent-ink">{form.life_sphere && spheres.find(([key]) => key === form.life_sphere)?.[1]}{form.theme ? ` · ${form.theme}` : ''}{form.estimated_reading_minutes ? ` · ${form.estimated_reading_minutes} min read` : ''}</p><h4 className="scripture mt-3 text-3xl font-semibold">{form.title || 'Untitled devotional'}</h4><p className="mt-5 font-semibold">{form.scripture_reference}</p>{form.scripture_text && <blockquote className="scripture mt-3 border-l-4 border-accent pl-5 text-xl leading-relaxed">{form.scripture_text}</blockquote>}<div className="mt-7 whitespace-pre-wrap text-base leading-8">{form.body}</div>{form.reflection_questions?.length ? <section className="mt-7"><h5 className="font-semibold">For reflection</h5><ol className="mt-3 list-decimal space-y-2 pl-6">{form.reflection_questions.map((question, index) => <li key={`${question}-${index}`}>{question}</li>)}</ol></section> : questions.trim() && <section className="mt-7"><h5 className="font-semibold">For reflection</h5><ol className="mt-3 list-decimal space-y-2 pl-6">{questions.split('\n').filter(Boolean).map((question, index) => <li key={`${question}-${index}`}>{question}</li>)}</ol></section>}{form.elder_commentary && <section className="mt-7 border-l-4 border-accent pl-5"><h5 className="font-semibold">Elder commentary</h5><p className="mt-2 whitespace-pre-wrap leading-7">{form.elder_commentary}</p></section>}<section className="mt-7 rounded-2xl bg-white p-5"><h5 className="font-semibold">Practical application</h5><p className="mt-2 whitespace-pre-wrap leading-7">{form.practical_application}</p></section></article> : <form className="mt-6 grid gap-4" onSubmit={save}>
-          <fieldset className="grid gap-4 rounded-2xl border border-ink/10 bg-canvas/60 p-4 sm:p-5"><legend className="px-2 text-sm font-bold">Basic details</legend>
+          <StepForm stepped={!selected} label="New devotional" steps={[
+            { title: 'Basic details', content: <>
           <TextField id="studio-title-field" label="Title" value={form.title ?? ''} onChange={(e) => update('title', e.target.value)} maxLength={200} required disabled={!canEdit} />
           <div className="grid gap-4 sm:grid-cols-2"><TextField id="studio-date" label="Publication date" type="date" value={form.publication_date ?? ''} onChange={(e) => update('publication_date', e.target.value)} required disabled={!canEdit} /><TextField id="studio-theme" label="Theme" value={form.theme ?? ''} onChange={(e) => update('theme', e.target.value)} maxLength={120} required disabled={!canEdit} /></div>
           <label className="grid gap-1.5 text-sm font-medium" htmlFor="studio-sphere">Life sphere<select id="studio-sphere" required disabled={!canEdit} className="min-h-11 rounded-lg border border-muted bg-white px-3 disabled:bg-canvas" value={form.life_sphere ?? ''} onChange={(e) => update('life_sphere', e.target.value)}><option value="">Choose a life sphere</option>{spheres.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
           <TextField id="studio-time" label="Estimated reading time (minutes)" type="number" min={1} max={60} value={form.estimated_reading_minutes ?? ''} onChange={(e) => update('estimated_reading_minutes', e.target.value === '' ? null : Number(e.target.value))} required disabled={!canEdit} />
-          </fieldset>
-          <fieldset className="grid gap-4 rounded-2xl border border-ink/10 p-4 sm:p-5"><legend className="px-2 text-sm font-bold">Scripture and devotional reading</legend>
+            </> },
+            { title: 'Scripture and devotional reading', content: <>
           <TextField id="studio-reference" label="Scripture reference" hint="Required before review. Enter a reference only; Phronesis does not verify references or supply Bible text." value={form.scripture_reference ?? ''} onChange={(e) => update('scripture_reference', e.target.value)} maxLength={255} disabled={!canEdit} />
           <TextAreaField id="studio-scripture" label="Creator-supplied Scripture text (optional)" value={form.scripture_text ?? ''} onChange={(e) => update('scripture_text', e.target.value)} rows={3} maxLength={30000} disabled={!canEdit} />
           <TextAreaField id="studio-reading" label="Devotional reading" value={form.body ?? ''} onChange={(e) => update('body', e.target.value)} rows={8} maxLength={50000} required disabled={!canEdit} />
-          </fieldset>
-          <fieldset className="grid gap-4 rounded-2xl border border-ink/10 p-4 sm:p-5"><legend className="px-2 text-sm font-bold">Reflection and application</legend>
+            </> },
+            { title: 'Reflection and application', content: <>
           <TextAreaField id="studio-questions" label="Reflection questions" hint="One question per line, up to 10." value={questions} onChange={(e) => setQuestions(e.target.value)} rows={4} disabled={!canEdit} />
           <TextAreaField id="studio-application" label="Practical application" value={form.practical_application ?? ''} onChange={(e) => update('practical_application', e.target.value)} rows={4} maxLength={10000} required disabled={!canEdit} />
           <TextAreaField id="studio-commentary" label="Elder commentary" hint="A short word of wisdom from an elder or pastor, shown with the reading." value={form.elder_commentary ?? ''} onChange={(e) => update('elder_commentary', e.target.value)} rows={3} maxLength={10000} disabled={!canEdit} />
           <div className="grid gap-4 sm:grid-cols-2"><TextField id="studio-memory-ref" label="Memory verse reference (optional)" value={form.memory_verse_reference ?? ''} onChange={(e) => update('memory_verse_reference', e.target.value)} maxLength={255} disabled={!canEdit} /><TextField id="studio-memory-text" label="Creator-supplied memory verse text (optional)" value={form.memory_verse ?? ''} onChange={(e) => update('memory_verse', e.target.value)} maxLength={10000} disabled={!canEdit} /></div>
-          </fieldset>
+            </> }
+          ]} footer={<>
           {form.review_note && <p className="rounded-lg bg-canvas p-3 text-sm"><strong>Reviewer note:</strong> {form.review_note}</p>}
           {error && <p role="alert" className="text-sm text-red-800">{error}</p>}{notice && <p role="status" className="text-sm text-ink">{notice}</p>}
           <div className="flex flex-wrap gap-3">{canEdit && <Button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save draft'}</Button>}{selected && ['draft', 'returned_for_revision'].includes(form.status ?? '') && <Button variant="secondary" type="button" disabled={busy} onClick={() => void action('submit')}>Submit for review</Button>}{selected && form.status === 'published' && <Button variant="secondary" type="button" disabled={busy} onClick={() => void action('archive')}>Archive</Button>}</div>
           <p className="text-xs leading-5 text-muted">References are not verified automatically. Enter only Scripture text the platform has permission to publish; no translation text is provided by this tool.</p>
+          </>} />
         </form>}
       </Card>
     </div>

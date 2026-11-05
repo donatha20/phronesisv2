@@ -2,22 +2,22 @@ import { useCallback, useEffect, useState } from 'react'
 import { apiRequest } from '../../lib/api'
 import { navigationFor, roleLabels, type Role } from '../../lib/navigation'
 import { Button } from '../../components/Button'
-import { Card } from '../../components/Card'
 import { EmptyState } from '../../components/EmptyState'
 import { PageHeader } from '../../components/PageHeader'
 import { SectionCard } from '../../components/SectionCard'
 import { Tabs, tabPanelProps } from '../../components/Tabs'
+import { LoadingCard } from '../../components/Skeleton'
 
 type Encryption = { algorithm: string; active_key_id: string; key_ids: string[]; development_key: boolean; fields: { field: string; plaintext_rows: number; active_key_rows: number; older_key_rows: number }[] }
 type GoogleSummary = { configured: boolean; connected_members: number; by_service: Record<string, number>; requested_scopes: Record<string, string> }
-type AuditRow = { id: string; created_at: string; actor: string; action: string; target_type: string; outcome: string; metadata: Record<string, unknown> }
-type AuditPage = { count: number; page: number; has_next: boolean; results: AuditRow[] }
+type AuditRow = { id: string; created_at: string; actor: string; action: string; summary: string; kind: string; target_type: string; outcome: string; metadata: Record<string, unknown> }
+type AuditPage = { count: number; page: number; page_size: number; has_next: boolean; results: AuditRow[] }
 type View = 'overview' | 'audit' | 'roles'
 
 const areas: [string, string][] = [['', 'All activity'], ['account', 'Accounts & roles'], ['mentor', 'Mentorship'], ['google', 'Google connections'], ['drive', 'Drive exports & files'], ['library', 'Library'], ['media', 'Media'], ['cohort', 'Cohorts'], ['profile', 'Profile updates']]
 const roles: Role[] = ['mentee', 'mentor', 'curator', 'administrator']
-const when = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Dar_es_Salaam' })
-const human = (action: string) => action.replaceAll('_', ' ').replace(/^./, (letter) => letter.toUpperCase())
+const clock = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Dar_es_Salaam' })
+const dayLabel = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Dar_es_Salaam' })
 const fieldLabel = (field: string) => field.split('.').slice(1).join(' · ').replace(/([a-z])([A-Z])/g, '$1 $2').replaceAll('_', ' ')
 function details(metadata: Record<string, unknown>) {
   return Object.entries(metadata).filter(([key]) => !key.endsWith('_id')).map(([key, value]) => `${key.replaceAll('_', ' ')}: ${Array.isArray(value) ? value.join(', ') : String(value)}`).join(' · ')
@@ -51,12 +51,20 @@ function AuditLog() {
       <label className="grid gap-1.5 text-sm font-medium">To<input type="date" className="min-h-10 rounded-lg border border-muted px-3" value={to} onChange={(e) => reset(() => setTo(e.target.value))} /></label>
     </div>
     {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
-    {!data ? <Card className="p-5" aria-live="polite">Loading the audit log…</Card> : data.results.length ? <>
-      <div className="overflow-x-auto rounded-xl border border-ink/10 bg-white"><table className="w-full min-w-[40rem] text-left text-sm">
-        <thead className="bg-canvas text-xs uppercase tracking-wide text-muted"><tr><th className="p-3">When</th><th className="p-3">Who</th><th className="p-3">What</th><th className="p-3">Details</th></tr></thead>
-        <tbody>{data.results.map((row) => <tr key={row.id} className="border-t border-ink/10 align-top"><td className="whitespace-nowrap p-3 text-muted">{when.format(new Date(row.created_at))}</td><td className="p-3">{row.actor}</td><td className="p-3 font-medium">{human(row.action)}{row.outcome !== 'success' && <span className="ml-1 text-red-800">({row.outcome})</span>}</td><td className="p-3 text-muted">{details(row.metadata) || row.target_type}</td></tr>)}</tbody>
+    {!data ? <LoadingCard label="Loading the audit log…" /> : data.results.length ? <>
+      {/* Grouped by day; each record reads as a sentence, with extra details underneath. */}
+      <div className="data-table-wrap"><table className="data-table">
+        <thead><tr><th scope="col">Time</th><th scope="col">What happened</th><th scope="col">Result</th></tr></thead>
+        {Object.entries(data.results.reduce<Record<string, AuditRow[]>>((days, row) => { const day = dayLabel.format(new Date(row.created_at)); (days[day] ??= []).push(row); return days }, {})).map(([day, rows]) => <tbody key={day}>
+          <tr className="data-table-group"><th scope="rowgroup" colSpan={3}>{day}</th></tr>
+          {rows.map((row) => <tr key={row.id}>
+            <td className="whitespace-nowrap text-muted" data-label="Time">{clock.format(new Date(row.created_at))}</td>
+            <td data-label="What happened"><span className="font-medium">{row.summary}</span>{details(row.metadata) && <span className="mt-0.5 block text-xs text-muted">{details(row.metadata)}</span>}</td>
+            <td data-label="Result">{row.outcome === 'success' ? <span className="text-muted">Done</span> : <span className="activity-failed">{row.outcome === 'failed' ? 'Failed' : row.outcome}</span>}</td>
+          </tr>)}
+        </tbody>)}
       </table></div>
-      <div className="flex items-center gap-3 text-sm"><Button variant="secondary" className="min-h-9 px-3 py-1.5 text-sm" disabled={page === 1} onClick={() => setPage(page - 1)}>Newer</Button><span className="text-muted">Page {data.page} · {data.count} records</span><Button variant="secondary" className="min-h-9 px-3 py-1.5 text-sm" disabled={!data.has_next} onClick={() => setPage(page + 1)}>Older</Button></div>
+      <div className="data-pager"><span className="text-muted">Showing {(data.page - 1) * data.page_size + 1}–{(data.page - 1) * data.page_size + data.results.length} of {data.count}</span><span className="flex gap-2"><Button variant="secondary" className="min-h-9 px-3 py-1.5 text-sm" disabled={page === 1} onClick={() => setPage(page - 1)}>Newer</Button><Button variant="secondary" className="min-h-9 px-3 py-1.5 text-sm" disabled={!data.has_next} onClick={() => setPage(page + 1)}>Older</Button></span></div>
     </> : <EmptyState icon="shield" title="No matching records" message="Try another area, person or date range." />}
   </div>
 }
@@ -64,9 +72,10 @@ function AuditLog() {
 function RoleMatrix() {
   // One area can carry a different name per role (e.g. Curator Studio / Write Devotions); show every name.
   const labels = new Map<string, Set<string>>()
-  roles.flatMap((role) => navigationFor(role)).forEach((item) => labels.set(item.key, (labels.get(item.key) ?? new Set()).add(item.label)))
+  const areasOf = (role: Role) => navigationFor(role).flatMap((item) => [item, ...(item.sections ?? []).filter((section) => section.key !== item.key)])
+  roles.flatMap(areasOf).forEach((item) => labels.set(item.key, (labels.get(item.key) ?? new Set()).add(item.label)))
   const features = Array.from(labels, ([key, names]) => [key, Array.from(names).join(' / ')] as const)
-  const can = (role: Role, key: string) => navigationFor(role).find((item) => item.key === key)
+  const can = (role: Role, key: string) => areasOf(role).find((item) => item.key === key)
   return <div className="grid gap-3">
     <p className="text-sm text-muted">What each role can open. Data inside each area is further limited on the server: mentors see only their assigned mentees, prayers follow each request's privacy, and private reflections and notes stay with their author.</p>
     <div className="overflow-x-auto rounded-xl border border-ink/10 bg-white"><table className="w-full min-w-[36rem] text-left text-sm">

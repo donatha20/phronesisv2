@@ -7,6 +7,9 @@ import { TextAreaField, TextField } from '../../components/FormFields'
 import { Icon, type IconName } from '../../components/Icon'
 import { PageHeader } from '../../components/PageHeader'
 import { Tabs, tabPanelProps } from '../../components/Tabs'
+import { LoadingCard } from '../../components/Skeleton'
+import { notify } from '../../components/Feedback'
+import { usePersistentState } from '../../lib/persist'
 
 type Role = 'mentee' | 'mentor' | 'curator' | 'administrator'
 type Visibility = 'private' | 'mentor_only' | 'community'
@@ -78,7 +81,7 @@ export function PrayerApp({ user, csrfToken, initialPrayer, onInitialPrayerOpene
     ...(user.role === 'mentor' ? [{ value: 'mentor' as const, label: 'Mentee Requests' }] : []),
     ...(canCommunity ? [{ value: 'community' as const, label: 'Community' }] : []),
   ]
-  const [view, setView] = useState<View>('mine')
+  const [view, setView] = usePersistentState<View>(`prayer-view:${user.role}`, 'mine', ['mine', 'answered', 'shared', 'mentor', 'community'])
   const [showArchived, setShowArchived] = useState(false)
   const [items, setItems] = useState<Prayer[]>([])
   const [composing, setComposing] = useState(false)
@@ -125,7 +128,7 @@ export function PrayerApp({ user, csrfToken, initialPrayer, onInitialPrayerOpene
     setBusy(true); setError(''); setNotice('')
     try { await work(); setNotice(success); await load() } catch (cause) { setError(safeMessage(cause)) } finally { setBusy(false) }
   }
-  const answer = (id: string) => run(async () => { await apiRequest(`/prayers/${id}/answer/`, { method: 'POST', ...json({ testimony }) }, csrfToken); setAnswering(null); setTestimony('') }, 'Marked as answered. Praise God!')
+  const answer = (id: string) => run(async () => { await apiRequest(`/prayers/${id}/answer/`, { method: 'POST', ...json({ testimony }) }, csrfToken); setAnswering(null); setTestimony(''); notify('Prayer answered — praise God', { celebrate: true, announce: false }) }, 'Marked as answered. Praise God!')
   const archive = (id: string) => run(() => apiRequest(`/prayers/${id}/archive/`, { method: 'POST' }, csrfToken), 'Prayer request archived.')
   const pray = (item: Prayer) => run(() => apiRequest(`/prayers/${view === 'mentor' ? 'mentor' : 'community'}/${item.id}/pray/`, { method: item.has_prayed ? 'DELETE' : 'POST' }, csrfToken), item.has_prayed ? 'You are no longer marked as praying.' : 'Thank you for praying.')
   const encourage = (event: FormEvent, item: Prayer) => {
@@ -145,7 +148,7 @@ export function PrayerApp({ user, csrfToken, initialPrayer, onInitialPrayerOpene
       {view === 'mine' && <label className="flex items-center gap-2 justify-self-end text-sm text-muted"><input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />Show archived</label>}
       {view === 'community' && <p className="rounded-xl bg-canvas p-4 text-sm leading-6">These requests were deliberately shared with approved mentees and mentors. Please treat them with care.</p>}
       {view === 'mentor' && <p className="rounded-xl bg-canvas p-4 text-sm leading-6">Your mentees chose to share these with you alone. Encouragement you write is visible only to that mentee.</p>}
-      {loading ? <Card className="p-6" aria-live="polite">Loading prayer requests…</Card>
+      {loading ? <LoadingCard label="Loading prayer requests…" />
         : items.length === 0 ? <EmptyState icon="heart" title={empty} />
           : <ul className="grid gap-4 lg:grid-cols-2">{items.map((item) => <li key={item.id}><Card id={`prayer-${item.id}`} className={`flex h-full flex-col p-5 ${focusedId === item.id ? 'ring-2 ring-brand' : ''}`}>
             <div className="flex flex-wrap items-center gap-2">

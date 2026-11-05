@@ -4,6 +4,7 @@ import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
 import { TextAreaField } from '../../components/FormFields'
 import { PageHeader } from '../../components/PageHeader'
+import { LoadingCard } from '../../components/Skeleton'
 
 export function AdminContentReview({ csrfToken }: { csrfToken: string }) {
   const [items, setItems] = useState<ManagedDevotional[]>([])
@@ -65,7 +66,7 @@ export function AdminContentReview({ csrfToken }: { csrfToken: string }) {
     />
     {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">{error}</p>}
     {notice && <p role="status" className="rounded-xl bg-brand-soft p-4 text-sm text-ink">{notice}</p>}
-    {loading ? <Card className="p-6" aria-live="polite">Loading submitted content…</Card> : items.length === 0
+    {loading ? <LoadingCard label="Loading submitted content…" /> : items.length === 0
       ? <Card className="p-6"><h2 className="text-lg font-semibold">No submissions awaiting review</h2><p className="mt-2 text-sm text-muted">Curators’ submitted devotionals will appear here.</p></Card>
       : <div className="grid items-start gap-5 lg:grid-cols-[minmax(17rem,.75fr)_minmax(0,1.4fr)]">
         <Card className="p-4 sm:p-5">

@@ -7,6 +7,9 @@ import { TextAreaField } from '../../components/FormFields'
 import { Icon } from '../../components/Icon'
 import { PageHeader } from '../../components/PageHeader'
 import { Tabs, tabPanelProps } from '../../components/Tabs'
+import { LoadingCard } from '../../components/Skeleton'
+import { notify } from '../../components/Feedback'
+import { usePersistentState } from '../../lib/persist'
 
 export const lifeSpheres = [
   ['personal_growth', 'Personal Growth & Spiritual Disciplines'], ['calling', 'Academia, Career & Calling'],
@@ -76,7 +79,7 @@ function DevotionalReader({ devotional, csrfToken, streak, onCompleted, onBack }
     setSaving(true); setError('')
     try {
       await apiRequest(`/devotionals/${devotional.id}/complete/`, { method: 'POST' }, csrfToken)
-      setDone(true); onCompleted()
+      setDone(true); onCompleted(); notify('Reading completed', { celebrate: true })
     } catch (cause) { setError(messageFor(cause)) } finally { setSaving(false) }
   }
   async function toggleSaved() {
@@ -139,7 +142,7 @@ function DevotionList({ items, emptyTitle, emptyMessage, onOpen }: { items: Devo
 
 /** The Devotion area: today's reading, this week's, saved readings, private reflections, and the full archive. */
 export function DevotionPage({ csrfToken, onCompleted }: { csrfToken: string; onCompleted?: () => void }) {
-  const [view, setView] = useState<View>('today')
+  const [view, setView] = usePersistentState<View>('devotion-view', 'today', ['today', 'week', 'saved', 'reflections'])
   const [daily, setDaily] = useState<Devotional | null>(null)
   const [dailyState, setDailyState] = useState<'loading' | 'ready' | 'none'>('loading')
   const [items, setItems] = useState<Devotional[]>([])
@@ -187,7 +190,7 @@ export function DevotionPage({ csrfToken, onCompleted }: { csrfToken: string; on
     {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">{error}</p>}
     <div {...tabPanelProps('devotion', view)} className="grid gap-4 focus-visible:outline-none">
       {selected ? <DevotionalReader key={selected.id} devotional={selected} csrfToken={csrfToken} streak={streak} onCompleted={completed} onBack={() => setSelected(null)} />
-        : view === 'today' ? (dailyState === 'loading' ? <Card className="p-7" aria-live="polite">Loading today’s devotional…</Card>
+        : view === 'today' ? (dailyState === 'loading' ? <LoadingCard label="Loading today’s devotional…" />
           : daily ? <DevotionalReader devotional={daily} csrfToken={csrfToken} streak={streak} onCompleted={completed} />
             : <EmptyState icon="book" title="Today’s devotional is not available yet" message="Please check again later, or read one from this week." />)
           : view === 'week' ? <>

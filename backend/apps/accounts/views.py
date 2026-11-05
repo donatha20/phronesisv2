@@ -280,10 +280,12 @@ class AdminAuditLogView(AdminNoStoreMixin, APIView):
     """FR-9.2 / UC-AD02: the security audit trail, newest first. Filters: action (prefix), actor (name or email), from, to (YYYY-MM-DD)."""
 
     permission_classes = [IsPlatformAdministrator]
-    PAGE_SIZE = 50
+    PAGE_SIZE = 25
 
     def get(self, request):
         from datetime import date
+
+        from .activity import describe
 
         events = GovernanceAuditEvent.objects.select_related("actor")
         params = request.query_params
@@ -305,12 +307,8 @@ class AdminAuditLogView(AdminNoStoreMixin, APIView):
         total = events.count()
         rows = events[(page - 1) * self.PAGE_SIZE: page * self.PAGE_SIZE]
         return Response({
-            "count": total, "page": page, "has_next": page * self.PAGE_SIZE < total,
-            "results": [{
-                "id": str(event.pk), "created_at": event.created_at.isoformat(), "action": event.action, "target_type": event.target_type,
-                "target_id": str(event.target_id), "outcome": event.outcome, "metadata": event.metadata,
-                "actor": (event.actor.display_name or event.actor.email) if event.actor else "Deleted account",
-            } for event in rows],
+            "count": total, "page": page, "page_size": self.PAGE_SIZE, "has_next": page * self.PAGE_SIZE < total,
+            "results": describe(rows),
         })
 
 
@@ -401,19 +399,15 @@ class AdminOverviewView(AdminNoStoreMixin, APIView):
         status_counts = User.objects.values("account_status").annotate(total=Count("id"))
         for row in status_counts:
             by_status[row["account_status"]] += row["total"]
-        events = GovernanceAuditEvent.objects.select_related("actor").all()[:20]
+        from .activity import dashboard_events, describe
         response = Response({
             "members_by_role": by_role,
             "accounts_by_status": by_status,
             "pending_approvals": by_status[User.AccountStatus.PENDING],
             "content_awaiting_review": Devotional.objects.filter(status=Devotional.Status.SUBMITTED).count(),
             "active_mentor_assignments": MentorAssignment.objects.filter(status=MentorAssignment.Status.ACTIVE).count(),
-            "recent_actions": [{
-                "id": str(event.pk), "actor": event.actor.display_name if event.actor_id else "Former administrator",
-                "action": event.action, "target_type": event.target_type,
-                "target_id": str(event.target_id), "outcome": event.outcome,
-                "metadata": event.metadata, "created_at": event.created_at,
-            } for event in events],
+            # Only the five latest important or failed events; the full trail is on Security & Audit.
+            "recent_actions": describe(dashboard_events(5)),
         })
         patch_cache_control(response, no_store=True, private=True)
         return response

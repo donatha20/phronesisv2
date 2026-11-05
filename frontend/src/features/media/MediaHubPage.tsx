@@ -2,13 +2,14 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { ApiError, apiRequest, type Page } from '../../lib/api'
 import type { Role } from '../../lib/navigation'
 import { Button } from '../../components/Button'
-import { Card } from '../../components/Card'
+import { StepForm } from '../../components/StepForm'
 import { EmptyState } from '../../components/EmptyState'
 import { TextAreaField, TextField } from '../../components/FormFields'
 import { Icon } from '../../components/Icon'
 import { PageHeader } from '../../components/PageHeader'
 import { SectionCard } from '../../components/SectionCard'
 import { PlayIcon, usePlayer, type Episode } from './player'
+import { LoadingCard } from '../../components/Skeleton'
 
 type Series = { id: string; title: string; description: string; episode_count: number }
 type Filter = '' | 'podcast' | 'video' | 'sermon' | 'series' | 'saved'
@@ -78,6 +79,8 @@ function NewEpisode({ csrfToken, series, onSaved, onCancel }: { csrfToken: strin
   }
   return <SectionCard title="Publish an episode" description="Link to an MP3 or MP4 file hosted on a secure https:// address. It is published straight away.">
     <form className="grid gap-4" onSubmit={save}>
+      <StepForm stepped onCancel={onCancel} label="New episode" steps={[
+        { title: 'The recording', content: <>
       <TextField id="episode-title" label="Title" required maxLength={200} value={form.title} onChange={set('title')} />
       <div className="grid gap-4 sm:grid-cols-3">
         <label className="grid gap-1.5 text-sm font-medium">Type<select className="min-h-11 rounded-lg border border-muted bg-white px-3" value={form.kind} onChange={set('kind')}><option value="audio">Audio</option><option value="video">Video</option></select></label>
@@ -85,6 +88,8 @@ function NewEpisode({ csrfToken, series, onSaved, onCancel }: { csrfToken: strin
         <TextField id="episode-duration" label="Length (minutes)" type="number" min={1} max={600} value={form.duration_minutes} onChange={set('duration_minutes')} />
       </div>
       <TextField id="episode-url" label="Media file address" type="url" required placeholder="https://…/episode.mp3" value={form.media_url} onChange={set('media_url')} />
+        </> },
+        { title: 'Details and series', content: <>
       <div className="grid gap-4 sm:grid-cols-2"><TextField id="episode-host" label="Host" maxLength={200} value={form.host} onChange={set('host')} /><TextField id="episode-scripture" label="Scripture focus" maxLength={255} value={form.scripture_focus} onChange={set('scripture_focus')} /></div>
       <div className="grid gap-4 sm:grid-cols-3">
         <label className="grid gap-1.5 text-sm font-medium">Series<select className="min-h-11 rounded-lg border border-muted bg-white px-3" value={form.series_id} onChange={set('series_id')}><option value="">No series</option>{series.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
@@ -92,12 +97,17 @@ function NewEpisode({ csrfToken, series, onSaved, onCancel }: { csrfToken: strin
         <TextField id="episode-number" label="Episode number" type="number" min={1} value={form.episode_number} onChange={set('episode_number')} />
       </div>
       <TextAreaField id="episode-summary" label="Summary" rows={2} maxLength={3000} value={form.summary} onChange={set('summary')} />
+        </> },
+        { title: 'Study materials', content: <>
       <TextAreaField id="episode-outline" label="Study outline" rows={3} maxLength={20000} value={form.study_outline} onChange={set('study_outline')} />
       <TextAreaField id="episode-notes" label="Show notes" rows={3} maxLength={20000} value={form.show_notes} onChange={set('show_notes')} />
       <TextAreaField id="episode-references" label="Scripture cross-references" rows={2} maxLength={5000} value={form.scripture_references} onChange={set('scripture_references')} />
       <TextField id="episode-guide" label="Discussion guide address" type="url" placeholder="https://…/guide.pdf" value={form.discussion_guide_url} onChange={set('discussion_guide_url')} />
+        </> }
+      ]} footer={<>
       {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
       <div className="flex gap-2"><Button type="submit" disabled={busy}>{busy ? 'Publishing…' : 'Publish episode'}</Button><Button variant="secondary" onClick={onCancel}>Cancel</Button></div>
+      </>} />
     </form>
   </SectionCard>
 }
@@ -134,7 +144,7 @@ export function MediaHubPage({ role, csrfToken }: { role: Role; csrfToken: strin
       : <div role="group" aria-label="Filter media" className="flex flex-wrap gap-2">{filters.map(([value, label]) => <button key={value} aria-pressed={filter === value} className={`min-h-9 rounded-full border px-3.5 text-sm font-medium ${filter === value ? 'border-brand bg-brand text-white' : 'border-ink/15 bg-white hover:bg-brand-soft'}`} onClick={() => setFilter(value)}>{label}</button>)}</div>}
     {filter === 'series' && !openSeries
       ? series.length ? <ul className="swipe-row grid gap-3 sm:grid-cols-2">{series.map((item) => <li key={item.id}><button className="dashboard-link-card" onClick={() => setOpenSeries(item)}><span className="dashboard-link-card-icon bg-accent-soft text-accent-ink"><Icon name="layers" /></span><span className="min-w-0 flex-1"><span className="block font-semibold">{item.title}</span><span className="block text-xs text-muted">{item.episode_count} {item.episode_count === 1 ? 'episode' : 'episodes'}</span></span><Icon name="chevron-right" className="size-4 text-muted" /></button></li>)}</ul> : <EmptyState icon="layers" title="No series yet" />
-      : episodes === null ? <Card className="p-5" aria-live="polite">Loading media…</Card>
+      : episodes === null ? <LoadingCard label="Loading media…" />
         : episodes.length ? <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{episodes.map((episode) => <li key={episode.id}><EpisodeCard episode={episode} onOpen={() => void open(episode.id)} /></li>)}</ul>
           : <EmptyState icon="video" title={filter === 'saved' ? 'No saved episodes' : 'No media yet'} message={filter === 'saved' ? 'Use Save on an episode to keep it here.' : 'Published teachings will appear here.'} />}
   </section>

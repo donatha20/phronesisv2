@@ -1,18 +1,18 @@
 import { useEffect, useState } from 'react'
 import { apiRequest } from '../../lib/api'
-import { Card } from '../../components/Card'
 import { EmptyState } from '../../components/EmptyState'
+import { ActivityFeed, type ActivityRow } from '../../components/ActivityFeed'
 import { PageHeader } from '../../components/PageHeader'
-import { SectionCard } from '../../components/SectionCard'
+import { SectionCard, TextAction } from '../../components/SectionCard'
 import { StatTile } from '../../components/StatTile'
+import { LoadingCard } from '../../components/Skeleton'
 
 type Role = 'mentee' | 'mentor' | 'curator' | 'administrator'
-type Audit = { id: string; actor: string; action: string; target_type: string; outcome: string; created_at: string }
 type EncryptionStatus = { algorithm: string; active_key_id: string; key_ids: string[]; development_key: boolean; fields: { field: string; plaintext_rows: number; active_key_rows: number; older_key_rows: number }[] }
-type Overview = { members_by_role: Record<Role, number>; accounts_by_status: Record<string, number>; pending_approvals: number; content_awaiting_review: number; active_mentor_assignments: number; recent_actions: Audit[] }
+type Overview = { members_by_role: Record<Role, number>; accounts_by_status: Record<string, number>; pending_approvals: number; content_awaiting_review: number; active_mentor_assignments: number; recent_actions: ActivityRow[] }
 const roles: Role[] = ['mentee', 'mentor', 'curator', 'administrator']
 
-export function AdminDashboard({ onNavigate }: { onNavigate: (key: 'manage' | 'administration' | 'growth') => void }) {
+export function AdminDashboard({ onNavigate }: { onNavigate: (key: 'manage' | 'administration' | 'growth' | 'security') => void }) {
   const [overview, setOverview] = useState<Overview | null>(null)
   const [encryption, setEncryption] = useState<EncryptionStatus | null>(null)
   const [error, setError] = useState('')
@@ -31,16 +31,16 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (key: 'manage' | 'a
   return <section className="grid gap-5" aria-labelledby="admin-dashboard-title">
     <PageHeader level={1} headingId="admin-dashboard-title" eyebrow="Platform governance" title="System Overview" description="A clear view of membership, reviews, assignments, and recent platform activity." />
     {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">{error}</p>}
-    {loading && !overview ? <Card className="p-6" aria-live="polite">Loading system overview…</Card> : overview && <>
+    {loading && !overview ? <LoadingCard label="Loading system overview…" /> : overview && <>
       <div className="stat-row stagger grid gap-3 sm:grid-cols-3">
         <StatTile icon="shield" label="Pending approvals" value={overview.pending_approvals} hint={overview.pending_approvals ? 'Review accounts' : 'No one is waiting'} onClick={() => onNavigate('administration')} />
         <StatTile icon="check" label="Content awaiting review" value={overview.content_awaiting_review} hint={overview.content_awaiting_review ? 'Review submitted content' : 'Nothing to review'} onClick={() => onNavigate('manage')} />
         <StatTile icon="link" label="Active mentor assignments" value={overview.active_mentor_assignments} onClick={() => onNavigate('growth')} />
       </div>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(18rem,.8fr)]">
-        <SectionCard title="Recent Activity" description="Latest governance actions recorded by the platform.">
-          {overview.recent_actions.length ? <ul className="divide-y divide-ink/10">{overview.recent_actions.slice(0, 6).map((event) => <li key={event.id} className="flex flex-wrap items-center justify-between gap-2 py-3"><div className="min-w-0"><p className="font-medium">{event.action.replaceAll('_', ' ')}</p><p className="text-sm text-muted">{event.actor} · {event.target_type} · {event.outcome}</p></div><time className="text-xs text-muted" dateTime={event.created_at}>{new Date(event.created_at).toLocaleString()}</time></li>)}</ul>
-            : <EmptyState icon="shield" title="No activity yet" message="Platform governance actions will appear here when recorded." />}
+        <SectionCard title="Recent activity" description="The latest approvals, role changes, reviews and anything that failed." action={<TextAction onClick={() => onNavigate('security')}>View all</TextAction>}>
+          {overview.recent_actions.length ? <ActivityFeed rows={overview.recent_actions.slice(0, 5)} />
+            : <EmptyState icon="shield" title="No activity yet" message="Approvals, role changes and reviews will appear here." />}
         </SectionCard>
         {encryption && <SectionCard title="Security" description="Private member text is encrypted at rest.">
           {(() => { const sum = (key: 'plaintext_rows' | 'active_key_rows' | 'older_key_rows') => encryption.fields.reduce((total, row) => total + row[key], 0); return <dl className="grid gap-2 text-sm">
@@ -52,8 +52,8 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (key: 'manage' | 'a
             {encryption.development_key && <p role="note" className="rounded-lg bg-accent-soft p-2 text-xs text-accent-ink">Using the built-in development key. Set FIELD_ENCRYPTION_KEYS before storing real member data.</p>}
           </dl> })()}
         </SectionCard>}
-        <SectionCard title="Membership by Role" description="Approved accounts across the platform.">
-          <dl className="grid grid-cols-2 gap-2">{roles.map((role) => <div key={role} className="rounded-xl bg-canvas p-3"><dt className="text-sm capitalize text-muted">{role}</dt><dd className="mt-1 text-xl font-semibold text-brand">{overview.members_by_role[role]}</dd></div>)}</dl>
+        <SectionCard title="Members" description="Approved accounts by role.">
+          <dl className="membership-row">{roles.map((role) => <div key={role}><dd>{overview.members_by_role[role]}</dd><dt className="capitalize">{role === 'administrator' ? 'Admins' : `${role}s`}</dt></div>)}</dl>
         </SectionCard>
       </div>
     </>}

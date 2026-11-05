@@ -9,6 +9,8 @@ import { PageHeader } from '../../components/PageHeader'
 import { SectionCard } from '../../components/SectionCard'
 import { StatTile } from '../../components/StatTile'
 import { ExportToDriveButton } from '../integrations/Drive'
+import { LoadingCard } from '../../components/Skeleton'
+import { notify } from '../../components/Feedback'
 
 type Role = 'mentee' | 'mentor' | 'curator' | 'administrator'
 type Props = { user: { id: string; display_name: string; role: Role }; csrfToken: string; onNavigate?: (tab: 'mentorship' | 'sessions') => void }
@@ -137,7 +139,7 @@ function GoalDetail({ goal, csrfToken, onChanged, mentorMode = false, menteeId }
       {milestones.length ? <ul className="divide-y divide-ink/10">{milestones.map((milestone) => <li key={milestone.id} className="flex flex-wrap items-start gap-3 py-3">
         {mentorMode
           ? <span className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded border ${milestone.is_completed ? 'border-brand bg-brand text-white' : 'border-muted'}`} aria-label={milestone.is_completed ? 'Completed' : 'Not completed'}>{milestone.is_completed && '✓'}</span>
-          : <input type="checkbox" className="mt-1 size-4 shrink-0" aria-label={milestone.title} checked={milestone.is_completed} disabled={busy} onChange={() => void run(() => post(`/growth/goals/${goal.id}/milestones/${milestone.id}/`, { is_completed: !milestone.is_completed }, 'PATCH'))} />}
+          : <input type="checkbox" className="mt-1 size-4 shrink-0" aria-label={milestone.title} checked={milestone.is_completed} disabled={busy} onChange={() => void run(async () => { await post(`/growth/goals/${goal.id}/milestones/${milestone.id}/`, { is_completed: !milestone.is_completed }, 'PATCH'); if (!milestone.is_completed) notify('Milestone completed', { celebrate: true }) })} />}
         <div className="min-w-0 flex-1">
           <p className={`font-medium ${milestone.is_completed ? 'text-muted line-through' : ''}`}>{milestone.title}</p>
           {milestone.description && <p className="mt-1 text-sm text-muted">{milestone.description}</p>}
@@ -200,7 +202,7 @@ function MenteeArea({ csrfToken, onNavigate }: { csrfToken: string; onNavigate?:
   return <div className="grid gap-5">
     <PageHeader fab level={1} headingId="growth-title" title={current ? current.label : 'My 5 Life Spheres'} description={current ? current.description : 'Set goals, track progress and grow in every area of life.'} action={<Button onClick={() => setCreating(true)}><Icon name="plus" className="mr-1.5 size-4" />{current ? 'New goal' : 'Create goal'}</Button>} />
     {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-red-900">{error}</p>}
-    {loading ? <Card className="p-6" aria-live="polite">Loading your growth goals…</Card> : current ? <>
+    {loading ? <LoadingCard label="Loading your growth goals…" /> : current ? <>
       <Button variant="secondary" className="justify-self-start" onClick={() => setSphere('')}>Back to all spheres</Button>
       {goals.length ? <ul className="grid gap-4 md:grid-cols-2">{goals.map((goal) => { const value = goalPercent(goal); return <li key={goal.id}>
         <button className="goal-card" aria-label={`Open: ${goal.title}`} onClick={() => openGoal(goal.id)}>
@@ -258,7 +260,7 @@ function MentorArea({ csrfToken }: { csrfToken: string }) {
   }
   return <div className="grid gap-5"><div><h2 className="text-2xl font-semibold">Assigned mentees</h2><p className="mt-1 text-sm text-muted">Mentees you are connected with appear here, whether they requested you or an administrator assigned them.</p></div>
     {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-900">{error}</p>}
-    {loading ? <Card className="p-6">Loading assigned mentees…</Card> : assignments.length === 0 ? <Card className="p-6">There are no active mentee assignments.</Card> : <div className="grid gap-5 md:grid-cols-[minmax(14rem,0.7fr)_minmax(0,1.5fr)]"><Card className="p-5"><label htmlFor="assigned-mentee" className="text-sm font-semibold">Choose a mentee</label><select id="assigned-mentee" className="mt-2 min-h-12 w-full rounded-lg border border-muted bg-white px-3" value={menteeId} onChange={(e) => void chooseMentee(e.target.value)}><option value="">Select assigned mentee</option>{assignments.map((assignment) => <option key={assignment.id} value={assignment.mentee_id}>{assignment.mentee_name}</option>)}</select>{menteeId && <ul className="mt-4 grid gap-2">{goals.map((goal) => <li key={goal.id}><button className="w-full rounded-lg bg-canvas p-3 text-left" onClick={() => void apiRequest<Goal>(`/growth/mentor/mentees/${menteeId}/goals/${goal.id}/`).then(setSelected).catch((cause) => setError(errorText(cause)))}>{goal.title}<span className="mt-1 block text-xs text-muted">{goal.life_sphere_label}</span></button></li>)}</ul>}{menteeId && goals.length === 0 && <p className="mt-3 text-sm text-muted">This mentee has no shared goals yet.</p>}</Card>{selected ? <GoalDetail goal={selected} csrfToken={csrfToken} onChanged={setSelected} mentorMode menteeId={menteeId} /> : <Card className="grid min-h-40 place-items-center p-6 text-center text-muted">Select a goal to review progress and provide feedback.</Card>}</div>}
+    {loading ? <LoadingCard label="Loading assigned mentees…" /> : assignments.length === 0 ? <Card className="p-6">There are no active mentee assignments.</Card> : <div className="grid gap-5 md:grid-cols-[minmax(14rem,0.7fr)_minmax(0,1.5fr)]"><Card className="p-5"><label htmlFor="assigned-mentee" className="text-sm font-semibold">Choose a mentee</label><select id="assigned-mentee" className="mt-2 min-h-12 w-full rounded-lg border border-muted bg-white px-3" value={menteeId} onChange={(e) => void chooseMentee(e.target.value)}><option value="">Select assigned mentee</option>{assignments.map((assignment) => <option key={assignment.id} value={assignment.mentee_id}>{assignment.mentee_name}</option>)}</select>{menteeId && <ul className="mt-4 grid gap-2">{goals.map((goal) => <li key={goal.id}><button className="w-full rounded-lg bg-canvas p-3 text-left" onClick={() => void apiRequest<Goal>(`/growth/mentor/mentees/${menteeId}/goals/${goal.id}/`).then(setSelected).catch((cause) => setError(errorText(cause)))}>{goal.title}<span className="mt-1 block text-xs text-muted">{goal.life_sphere_label}</span></button></li>)}</ul>}{menteeId && goals.length === 0 && <p className="mt-3 text-sm text-muted">This mentee has no shared goals yet.</p>}</Card>{selected ? <GoalDetail goal={selected} csrfToken={csrfToken} onChanged={setSelected} mentorMode menteeId={menteeId} /> : <Card className="grid min-h-40 place-items-center p-6 text-center text-muted">Select a goal to review progress and provide feedback.</Card>}</div>}
   </div>
 }
 

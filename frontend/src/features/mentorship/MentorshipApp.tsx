@@ -7,6 +7,7 @@ import { EmptyState } from '../../components/EmptyState'
 import { TextAreaField, TextField } from '../../components/FormFields'
 import { PageHeader } from '../../components/PageHeader'
 import { SectionCard } from '../../components/SectionCard'
+import { LoadingCard } from '../../components/Skeleton'
 
 const spheres = [
   ['personal_spiritual', 'Personal Growth & Spiritual Disciplines'], ['academia_career', 'Academia, Career & Calling'],
@@ -94,7 +95,7 @@ export function MenteeMentorship({ csrfToken, onNavigate }: { csrfToken: string;
   return <section className="grid gap-5" aria-labelledby="mentorship-title">
     <PageHeader level={1} headingId="mentorship-title" title="Mentorship" description="Grow with guidance, accountability and support from a verified mentor." />
     <Feedback error={error} notice={notice} />
-    {loading ? <Card className="p-6" aria-live="polite">Loading your mentorship…</Card>
+    {loading ? <LoadingCard label="Loading your mentorship…" />
       : mentor ? <SectionCard title="Your mentor" description="You are connected. Book time together and review your growth plan.">
         <div className="flex flex-wrap items-center gap-4"><span className="grid size-14 place-items-center rounded-full bg-accent-soft text-lg font-semibold text-accent-ink" aria-hidden="true">{initialsOf(mentor.mentor_name)}</span><div className="min-w-0 flex-1"><p className="text-lg font-semibold">{mentor.mentor_name}</p><p className="text-sm text-muted">Mentor</p></div>
           <div className="flex flex-wrap gap-2"><Button variant="secondary" onClick={() => onNavigate('growth')}>Growth plan</Button><Button onClick={() => onNavigate('sessions')}>Book a session</Button></div></div>
@@ -223,7 +224,7 @@ export function AdminMentorVerification({ csrfToken }: { csrfToken: string }) {
     <PageHeader level={1} headingId="mentor-verification-title" title="Mentor verification" description="Only verified mentors appear in the directory that mentees choose from." />
     <Feedback error={error} notice={notice} />
     <div role="group" aria-label="Filter mentor profiles" className="flex flex-wrap gap-2">{([['false', 'Awaiting verification'], ['true', 'Verified'], ['', 'All']] as const).map(([value, label]) => <button key={value} aria-pressed={filter === value} className={`min-h-9 rounded-full border px-3.5 text-sm font-medium ${filter === value ? 'border-brand bg-brand text-white' : 'border-ink/15 bg-white hover:bg-brand-soft'}`} onClick={() => setFilter(value)}>{label}</button>)}</div>
-    {loading ? <Card className="p-6" aria-live="polite">Loading mentor profiles…</Card>
+    {loading ? <LoadingCard label="Loading mentor profiles…" />
       : profiles.length ? <ul className="grid gap-4 md:grid-cols-2">{profiles.map((profile) => <li key={profile.mentor_id}><MentorCard profile={profile}>
         {!profile.has_profile && <p className="mb-2 rounded-lg bg-accent-soft px-3 py-2 text-xs text-accent-ink">No directory profile yet. Verifying lists this mentor by name; they can add a bio and available times from their Mentorship page.</p>}
         <p className="mb-3 text-xs text-muted">{profile.email}{profile.accepting_requests ? '' : ' · not accepting new mentees'}</p>

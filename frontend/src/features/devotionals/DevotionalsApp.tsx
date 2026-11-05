@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { m, useReducedMotion, useScroll, useTransform } from 'motion/react'
 import { pageEnter, slide } from '../../lib/motion'
 import { BottomSheet } from '../../components/Mobile'
+import { Toaster } from '../../components/Feedback'
 import { ApiError, apiRequest, formatPublicationDate, type Completion, type Devotional, type InAppNotification, type MentorshipSession, type Page, type ReadingProgress } from '../../lib/api'
 import { groupLabels, navItemFor, navigationFor, roleLabels, type Role, type Tab } from '../../lib/navigation'
 import { AccountMenu } from '../../components/AccountMenu'
@@ -31,6 +32,8 @@ import { MediaHubPage } from '../media/MediaHubPage'
 import { PlayerProvider } from '../media/player'
 import { SecurityPage } from '../administration/SecurityPage'
 import { AdminMentorVerification, MenteeMentorship, MentorMentorship } from '../mentorship/MentorshipApp'
+import { LoadingCard } from '../../components/Skeleton'
+import { usePersistentState } from '../../lib/persist'
 
 type User = { id: string; display_name: string; role: Role }
 type Props = { user: User; csrfToken: string; onSignOut?: () => void; onProfileChanged?: () => void }
@@ -168,7 +171,11 @@ export function DevotionalsApp({ user, csrfToken, onSignOut, onProfileChanged }:
     window.history.replaceState({}, document.title, window.location.pathname)
     return integrationMessages[outcome] ?? 'Google could not be connected. Please try again.'
   })
-  const [tab, setTab] = useState<Tab>(integrationNotice ? 'settings' : 'today')
+  const allowedTabs = [...navigationFor(user.role).flatMap((item) => [item.key, ...(item.sections ?? []).map((section) => section.key)]), 'profile', 'settings', 'notifications'] as Tab[]
+  const [tab, setTab] = usePersistentState<Tab>(`page:${user.id}`, 'today', allowedTabs)
+  // Returning from Google always opens Settings, where the outcome is shown.
+  const [arrivedFromGoogle] = useState(() => Boolean(integrationNotice))
+  useEffect(() => { if (arrivedFromGoogle) setTab('settings') }, [arrivedFromGoogle, setTab])
   const [moreOpen, setMoreOpen] = useState(false)
   const [unreadCount, setUnreadCount] = useState(0)
   const [linkedSessionId, setLinkedSessionId] = useState<string | null>(null)
@@ -212,6 +219,7 @@ export function DevotionalsApp({ user, csrfToken, onSignOut, onProfileChanged }:
   const headerTitle = ({ today: 'Home', profile: 'My profile', settings: 'Settings', notifications: 'Notifications' } as Partial<Record<Tab, string>>)[tab]
     ?? ownerItem?.sections?.find((section) => section.key === tab && section.key !== ownerItem.key)?.label ?? ownerItem?.label ?? ''
   function selectTab(key: Tab) {
+    if (key !== tab) { try { window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior }) } catch { /* Not available in every environment. */ } }
     setTab(key); setError(''); setMoreOpen(false); void refreshUnreadCount()
   }
   function openNotification(notification: InAppNotification) {
@@ -240,6 +248,7 @@ export function DevotionalsApp({ user, csrfToken, onSignOut, onProfileChanged }:
         : null
   return <PlayerProvider csrfToken={csrfToken}><div className={`dashboard-app has-sidebar ${user.role}-dashboard-app`}>
     <a href="#main-content" className="skip-link">Skip to main content</a>
+    <Toaster />
     <DashboardSidebar roleLabel={roleLabels[user.role]} activeKey={tab} items={sidebarItems} groupLabels={groupLabels} collapsible={['member']} onNavigate={(key) => selectTab(key as Tab)} />
     <MobileDashboardLayout header={<RoleDashboardHeader user={user} title={headerTitle} unreadCount={unreadCount} onNotifications={() => selectTab('notifications')} onNavigate={selectTab} onSignOut={onSignOut} />}>
     <PageContainer id="main-content" tabIndex={-1} className="app-content sidebar-dashboard-content pb-4 pt-4 focus:outline-none sm:pb-7 sm:pt-5">
@@ -266,7 +275,7 @@ export function DevotionalsApp({ user, csrfToken, onSignOut, onProfileChanged }:
     {tab === 'today' && user.role === 'administrator' && <AdminDashboard onNavigate={selectTab} />}
     {tab === 'today' && user.role === 'curator' && <CuratorDashboard onNavigate={selectTab} onOpenContent={(itemId) => { setLinkedDevotionalId(itemId ?? null); selectTab('manage') }} />}
     {tab === 'devotion' && <DevotionPage csrfToken={csrfToken} onCompleted={() => void refresh()} />}
-    {tab === 'progress' && <section aria-labelledby="progress-title"><h2 id="progress-title" className="sr-only">My reading progress</h2>{!progress ? <Card className="p-7" aria-live="polite">Loading your progress…</Card> : <><div className="grid gap-4 sm:grid-cols-3"><Card className="p-5"><p className="text-sm text-muted">Completed readings</p><p className="mt-2 text-3xl font-semibold">{progress.stats.totalCompletions}</p></Card><Card className="p-5"><p className="text-sm text-muted">Current streak</p><p className="mt-2 text-3xl font-semibold">{progress.stats.currentStreakDays} days</p></Card><Card className="p-5"><p className="text-sm text-muted">Longest streak</p><p className="mt-2 text-3xl font-semibold">{progress.stats.longestStreakDays} days</p></Card></div><p className="mt-4 text-sm text-muted">A current streak continues when you have completed a reading today or yesterday. A missed full day resets it.</p><Card className="mt-5 p-5"><h3 className="text-lg font-semibold">Reading history</h3>{progress.results.length ? <ul className="mt-3 divide-y divide-ink/10">{progress.results.map((entry: Completion) => <li key={entry.id} className="flex flex-wrap justify-between gap-2 py-3"><span>{entry.devotional.title}</span><span className="text-sm text-muted">{formatPublicationDate(entry.devotional.publication_date)}</span></li>)}</ul> : <p className="mt-3 text-muted">Completed readings will appear here.</p>}</Card></>}</section>}
+    {tab === 'progress' && <section aria-labelledby="progress-title"><h2 id="progress-title" className="sr-only">My reading progress</h2>{!progress ? <LoadingCard label="Loading your progress…" /> : <><div className="grid gap-4 sm:grid-cols-3"><Card className="p-5"><p className="text-sm text-muted">Completed readings</p><p className="mt-2 text-3xl font-semibold">{progress.stats.totalCompletions}</p></Card><Card className="p-5"><p className="text-sm text-muted">Current streak</p><p className="mt-2 text-3xl font-semibold">{progress.stats.currentStreakDays} days</p></Card><Card className="p-5"><p className="text-sm text-muted">Longest streak</p><p className="mt-2 text-3xl font-semibold">{progress.stats.longestStreakDays} days</p></Card></div><p className="mt-4 text-sm text-muted">A current streak continues when you have completed a reading today or yesterday. A missed full day resets it.</p><Card className="mt-5 p-5"><h3 className="text-lg font-semibold">Reading history</h3>{progress.results.length ? <ul className="mt-3 divide-y divide-ink/10">{progress.results.map((entry: Completion) => <li key={entry.id} className="flex flex-wrap justify-between gap-2 py-3"><span>{entry.devotional.title}</span><span className="text-sm text-muted">{formatPublicationDate(entry.devotional.publication_date)}</span></li>)}</ul> : <p className="mt-3 text-muted">Completed readings will appear here.</p>}</Card></>}</section>}
     {tab === 'manage' && (user.role === 'curator' || user.role === 'mentor') && <CuratorStudio csrfToken={csrfToken} initialItemId={linkedDevotionalId} onInitialItemOpened={() => setLinkedDevotionalId(null)} />}
     {tab === 'manage' && user.role === 'administrator' && <AdminContentReview csrfToken={csrfToken} />}
     {tab === 'growth' && user.role !== 'curator' && <GrowthApp user={user} csrfToken={csrfToken} onNavigate={selectTab} />}

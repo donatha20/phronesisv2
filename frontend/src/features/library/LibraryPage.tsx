@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { ApiError, apiRequest, type Page } from '../../lib/api'
 import type { Role } from '../../lib/navigation'
 import { Button } from '../../components/Button'
+import { StepForm } from '../../components/StepForm'
 import { Card } from '../../components/Card'
 import { EmptyState } from '../../components/EmptyState'
 import { TextAreaField, TextField } from '../../components/FormFields'
@@ -11,6 +12,8 @@ import { SectionCard } from '../../components/SectionCard'
 import { Tabs, tabPanelProps } from '../../components/Tabs'
 import type { DriveFile } from '../integrations/Drive'
 import { pickDriveFile, pickerAvailable } from '../integrations/picker'
+import { LoadingCard } from '../../components/Skeleton'
+import { usePersistentState } from '../../lib/persist'
 
 type Tier = 'public' | 'registered' | 'elders' | 'cohort'
 type Category = 'book' | 'article' | 'guide' | 'course' | 'curriculum'
@@ -92,18 +95,21 @@ function AddResource({ role, csrfToken, cohorts, onSaved, onCancel }: { role: Ro
   const allowedTiers = tiers.filter(([value]) => value !== 'cohort' || cohorts.length > 0)
   return <SectionCard title="Add a resource" description="Readers see it according to the access tier you choose.">
     <form className="grid gap-4" onSubmit={save}>
+      <StepForm stepped onCancel={onCancel} label="New resource" steps={[
+        { title: 'About the resource', content: <>
       <TextField id="resource-title" label="Title" required maxLength={200} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
       <TextAreaField id="resource-description" label="Description" rows={2} maxLength={3000} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="grid gap-1.5 text-sm font-medium">Category<select className="min-h-11 rounded-lg border border-muted bg-white px-3" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value as Category })}>{categories.slice(1).map(([value, label]) => <option key={value} value={value}>{label.replace(/s$/, '').replace('Curricula', 'Curriculum')}</option>)}</select></label>
         <label className="grid gap-1.5 text-sm font-medium">Life sphere<select className="min-h-11 rounded-lg border border-muted bg-white px-3" value={form.life_sphere} onChange={(e) => setForm({ ...form, life_sphere: e.target.value })}>{spheres.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
       </div>
-      <fieldset className="grid gap-2"><legend className="mb-1 text-sm font-medium">Who can see it?</legend>
+        </> },
+        { title: 'Who can see it', content: <>
         <div className="grid gap-2 sm:grid-cols-2">{allowedTiers.map(([value, label, hint]) => <label key={value} className={`privacy-option ${form.tier === value ? 'is-selected' : ''}`}><input type="radio" className="sr-only" name="resource-tier" checked={form.tier === value} onChange={() => setForm({ ...form, tier: value })} /><span><span className="block text-sm font-semibold">{label}</span><span className="block text-xs text-muted">{hint}</span></span></label>)}</div>
         {form.tier === 'cohort' && <label className="grid gap-1.5 text-sm font-medium">Cohort<select required className="min-h-11 rounded-lg border border-muted bg-white px-3" value={form.cohort_id} onChange={(e) => setForm({ ...form, cohort_id: e.target.value })}><option value="">Choose a cohort</option>{cohorts.map((cohort) => <option key={cohort.id} value={cohort.id}>{cohort.name}</option>)}</select></label>}
         {role === 'curator' && <p className="text-xs text-muted">Enrolled Cohort is available to cohort leaders and administrators.</p>}
-      </fieldset>
-      <fieldset className="grid gap-2"><legend className="mb-1 text-sm font-medium">Source</legend>
+        </> },
+        { title: 'Source', content: <>
         <div className="flex flex-wrap gap-4 text-sm"><label className="flex items-center gap-2"><input type="radio" name="resource-source" checked={form.source === 'link'} onChange={() => setForm({ ...form, source: 'link' })} />Web link</label><label className="flex items-center gap-2"><input type="radio" name="resource-source" checked={form.source === 'drive'} onChange={() => setForm({ ...form, source: 'drive' })} />Google Drive file</label></div>
         {form.source === 'link'
           ? <TextField id="resource-url" label="Web address" type="url" required placeholder="https://" value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} />
@@ -112,9 +118,11 @@ function AddResource({ role, csrfToken, cohorts, onSaved, onCancel }: { role: Ro
             {pickerAvailable() && <div className="flex flex-wrap items-center gap-2"><Button variant="secondary" className="min-h-9 px-3 py-1.5 text-sm" onClick={() => void pick()}>Choose from anywhere in Google Drive</Button>{pickedName && <span className="text-sm">Selected: {pickedName}</span>}</div>}
             <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={form.share_with_link} onChange={(e) => setForm({ ...form, share_with_link: e.target.checked })} /><span>Let anyone with the link view this file in Drive, so readers can open it. Otherwise make sure the file is shared with the people who should read it.</span></label>
           </div>}
-      </fieldset>
+        </> }
+      ]} footer={<>
       {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
       <div className="flex gap-2"><Button type="submit" disabled={busy || (form.source === 'drive' && !form.drive_file_id)}>{busy ? 'Publishing…' : 'Publish to Library'}</Button><Button variant="secondary" onClick={onCancel}>Cancel</Button></div>
+      </>} />
     </form>
   </SectionCard>
 }
@@ -160,7 +168,7 @@ function Moderation({ csrfToken }: { csrfToken: string }) {
   }
   return <div className="grid gap-3">
     {notice && <p role="status" className="rounded-xl bg-brand-soft p-3 text-sm text-brand">{notice}</p>}
-    {flags === null ? <Card className="p-5">Loading reports…</Card> : flags.length ? <ul className="grid gap-3">{flags.map((flag) => <li key={flag.id}><Card className="p-4">
+    {flags === null ? <LoadingCard label="Loading reports…" /> : flags.length ? <ul className="grid gap-3">{flags.map((flag) => <li key={flag.id}><Card className="p-4">
       <p className="font-semibold">{flag.resource.title}</p><p className="text-xs text-muted">{flag.resource.tier_label} · by {flag.resource.author_name} · reported by {flag.reporter_name}</p>
       <p className="mt-2 rounded-lg bg-canvas p-2 text-sm">{flag.reason}</p>
       <div className="mt-3 flex flex-wrap gap-2"><a className="session-join min-h-9 px-3 text-sm" href={flag.resource.url} target="_blank" rel="noreferrer">Open</a><Button variant="secondary" className="min-h-9 px-3 py-1.5 text-sm" onClick={() => void resolve(flag, 'keep')}>Keep</Button><Button variant="destructive" className="min-h-9 px-3 py-1.5 text-sm" onClick={() => void resolve(flag, 'remove')}>Remove resource</Button></div>
@@ -173,7 +181,7 @@ export function LibraryPage({ role, csrfToken }: { role: Role; csrfToken: string
   const isAuthor = role === 'curator' || role === 'mentor' || role === 'administrator'
   const canCohort = role === 'mentor' || role === 'administrator'
   const views: { value: View; label: string }[] = [{ value: 'browse', label: 'Browse' }, ...(canCohort ? [{ value: 'cohorts' as const, label: 'Cohorts' }] : []), ...(role === 'administrator' ? [{ value: 'moderation' as const, label: 'Moderation' }] : [])]
-  const [view, setView] = useState<View>('browse')
+  const [view, setView] = usePersistentState<View>(`library-view:${role}`, 'browse', ['browse', 'cohorts', 'moderation'])
   const [items, setItems] = useState<Resource[] | null>(null)
   const [cohorts, setCohorts] = useState<Cohort[]>([])
   const [query, setQuery] = useState('')
@@ -206,7 +214,7 @@ export function LibraryPage({ role, csrfToken }: { role: Role; csrfToken: string
               <div role="group" aria-label="Filter by category" className="flex flex-wrap gap-2">{categories.map(([value, label]) => <button key={value} aria-pressed={category === value} className={`min-h-9 rounded-full border px-3.5 text-sm font-medium ${category === value ? 'border-brand bg-brand text-white' : 'border-ink/15 bg-white hover:bg-brand-soft'}`} onClick={() => setCategory(value)}>{label}</button>)}</div>
               <label className="ml-auto flex items-center gap-2 text-sm text-muted"><input type="checkbox" checked={savedOnly} onChange={(e) => setSavedOnly(e.target.checked)} />Saved only</label>
             </div>
-            {items === null ? <Card className="p-5" aria-live="polite">Loading the Library…</Card>
+            {items === null ? <LoadingCard label="Loading the Library…" />
               : items.length ? <ul className="grid gap-3">{items.map((resource) => <ResourceRow key={resource.id} resource={resource} signedIn csrfToken={csrfToken} onChanged={changed} />)}</ul>
                 : <EmptyState icon="book" title={savedOnly ? 'No saved resources' : 'No resources found'} message={savedOnly ? 'Use Save on any resource to keep it here.' : 'Try another search or category.'} />}
           </>}

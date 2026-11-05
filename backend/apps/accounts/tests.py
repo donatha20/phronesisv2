@@ -941,6 +941,32 @@ class SecurityAuditTests(TestCase):
         self.assertEqual(self.client.get("/api/v1/admin/audit/?from=2999-01-01").json()["count"], 0)
         self.assertEqual(self.client.get("/api/v1/admin/audit/?from=not-a-date").status_code, 400)
 
+    def test_activity_reads_as_plain_sentences(self):
+        GovernanceAuditEvent.objects.create(actor=self.admin, action="account_updated", target_type="account", target_id=self.member.pk,
+                                            metadata={"from_role": "mentee", "to_role": "mentor", "from_status": "approved", "to_status": "approved"})
+        GovernanceAuditEvent.objects.create(actor=self.admin, action="mentor_assignment_created", target_type="assignment", target_id=self.member.pk,
+                                            metadata={"mentor_id": str(self.admin.pk), "mentee_id": str(self.member.pk)})
+        self.client.force_login(self.admin)
+        rows = self.client.get("/api/v1/admin/audit/").json()["results"]
+        admin_name = self.admin.display_name or self.admin.email
+        self.assertEqual(rows[1]["summary"], f"{admin_name} changed Daniel’s role to Mentor")
+        self.assertEqual(rows[0]["summary"], f"{admin_name} paired Daniel with mentor {admin_name}")
+        self.assertEqual(rows[0]["kind"], "assignment")
+
+    def test_dashboard_shows_only_the_five_latest_important_or_failed_events(self):
+        for _ in range(3):
+            GovernanceAuditEvent.objects.create(actor=self.member, action="profile_updated", target_type="user", target_id=self.member.pk)
+        for _ in range(6):
+            GovernanceAuditEvent.objects.create(actor=self.admin, action="mentor_profile_verified", target_type="mentor_profile", target_id=self.member.pk, metadata={"mentor_id": str(self.member.pk)})
+        GovernanceAuditEvent.objects.create(actor=self.member, action="drive_export", target_type="user", target_id=self.member.pk, outcome="failed")
+        self.client.force_login(self.admin)
+        recent = self.client.get("/api/v1/admin/overview/").json()["recent_actions"]
+        self.assertEqual(len(recent), 5)
+        # Rows created in the same instant tie on time, so check membership rather than position.
+        self.assertIn("failed", [row["outcome"] for row in recent])
+        self.assertNotIn("profile_updated", [row["action"] for row in recent])
+        self.assertTrue(any("verified mentor Daniel" in row["summary"] for row in recent))
+
     def test_google_summary_counts_scopes_without_identities(self):
         from apps.integrations import google
         from apps.integrations.models import GoogleConnection
