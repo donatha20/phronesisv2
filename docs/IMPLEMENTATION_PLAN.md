@@ -201,3 +201,9 @@ Verification on 2026-11-04: type check, production build and all 102 frontend te
 Implemented: phones get their own arrangement rather than a squeezed desktop. Slimmer header; dashboard figures in one row of three small tiles; session list as compact two-line rows (tap the row to open, Join as an icon); each page's create action floats above the bottom bar (`PageHeader fab`); session detail actions sit in a sticky bar above the navigation; Instant Meet and the New session form open as bottom sheets (`ResponsiveSheet`); the More menu is a bottom sheet with large rows plus profile, settings and sign out; the mentee dashboard adds a Join strip when a session starts within the hour and a row of quick actions (Pray, Reflect, Book session, My goals); media series scroll sideways.
 
 Verification on 2026-11-04: type check, production build and all 104 frontend tests passed (2 new). Real-time screenshots at 390 px width checked the mentee dashboard, session list, session detail, mentor dashboard and More sheet.
+
+## Light phone header
+
+Implemented: below the desktop layout the dark green header bar and the overlapping white sheet are gone. The header now matches the page background and holds only the bell and account menu; once the page scrolls it becomes a frosted bar with a compact page title. Each page keeps its own large title; on Home the mentee sees the date and greeting as the large title, and the Today card is the one richly coloured element. The phone bar marks the current tab with a soft light-green pill, the mentor dashboard Open buttons are tonal, and the browser theme colour matches the page.
+
+Verification on 2026-11-05: type check, production build and all 104 frontend tests passed. Real-time screenshots at 390 px checked mentee home (top and scrolled), sessions and the mentor dashboard.

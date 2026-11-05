@@ -14,12 +14,7 @@ const user = { id: 'reader-id', display_name: 'A Reader', role: 'mentee' as cons
 function response(data: unknown, status = 200) { return { ok: status >= 200 && status < 300, status, json: async () => data } }
 
 describe('daily devotionals', () => {
-  it.each([
-    ['mentee', 'Grow · Learn · Serve'],
-    ['mentor', 'Mentor · Guide · Pray'],
-    ['curator', 'Create · Teach · Inspire'],
-    ['administrator', 'Manage · Secure · Support'],
-  ] as const)('uses the shared mobile header and white surface for %s screens', async (role, subtitle) => {
+  it.each(['mentee', 'mentor', 'curator', 'administrator'] as const)('uses the light shared header for %s screens', async (role) => {
     vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
       if (String(input).endsWith('/devotionals/daily/')) return response({}, 404)
       if (String(input).endsWith('/admin/overview/')) return response({ members_by_role: { mentee: 0, mentor: 0, curator: 0, administrator: 1 }, accounts_by_status: { pending: 0, approved: 1, rejected: 0, disabled: 0 }, pending_approvals: 0, content_awaiting_review: 0, active_mentor_assignments: 0, recent_actions: [] })
@@ -30,7 +25,10 @@ describe('daily devotionals', () => {
     expect(shell).toBeTruthy()
     const mobileHeader = shell?.querySelector('.mobile-dashboard-header')
     expect(mobileHeader).toBeTruthy()
-    expect(mobileHeader?.textContent).toContain(subtitle)
+    // No greeting or tagline in the bar: it holds a compact page title (shown once scrolled), the bell and the account menu.
+    expect(mobileHeader?.querySelector('.mobile-header-title')?.textContent).toBe('Home')
+    expect(mobileHeader?.textContent).not.toMatch(/Grow · Learn · Serve|Mentor · Guide · Pray|Welcome,/)
+    expect(mobileHeader?.querySelector('button[aria-label^="Open notifications"]')).toBeTruthy()
     expect(shell?.querySelector('.mobile-dashboard-surface')).toBeTruthy()
     expect(mobileHeader?.querySelector('.mobile-dashboard-status')).toBeNull()
     expect(mobileHeader?.textContent).not.toMatch(/\b\d{1,2}:\d{2}\b/)

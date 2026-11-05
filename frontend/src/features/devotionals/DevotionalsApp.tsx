@@ -49,7 +49,7 @@ function greeting() {
 }
 const firstNameOf = (user: User) => user.display_name.trim().split(/\s+/)[0] || 'there'
 
-function RoleDashboardHeader({ user, unreadCount, onNotifications, onNavigate, onSignOut }: { user: User; unreadCount: number; onNotifications: () => void; onNavigate: (tab: Tab) => void; onSignOut?: () => void }) {
+function RoleDashboardHeader({ user, title, unreadCount, onNotifications, onNavigate, onSignOut }: { user: User; title: string; unreadCount: number; onNotifications: () => void; onNavigate: (tab: Tab) => void; onSignOut?: () => void }) {
   const [scrolled, setScrolled] = useState(() => typeof window !== 'undefined' && window.scrollY > 8)
   useEffect(() => {
     const updateScrollState = () => setScrolled(window.scrollY > 8)
@@ -57,16 +57,10 @@ function RoleDashboardHeader({ user, unreadCount, onNotifications, onNavigate, o
     window.addEventListener('scroll', updateScrollState, { passive: true })
     return () => window.removeEventListener('scroll', updateScrollState)
   }, [])
-  const roleHeader = {
-    mentee: { title: `${greeting()}, ${firstNameOf(user)}`, subtitle: 'Grow · Learn · Serve' },
-    mentor: { title: `Welcome, ${user.display_name}`, subtitle: 'Mentor · Guide · Pray' },
-    curator: { title: `Hi, ${firstNameOf(user)}`, subtitle: 'Create · Teach · Inspire' },
-    administrator: { title: 'Admin Panel', subtitle: 'Manage · Secure · Support' },
-  }[user.role]
   return <div className="mobile-dashboard-header-inner" data-scrolled={scrolled}>
     <a className="dashboard-header-brand" href="/" aria-label="Phronesis dashboard home"><span aria-hidden="true">✝</span><strong>Phronesis</strong></a>
     <div className="mobile-dashboard-identity">
-      <span className="mobile-dashboard-greeting"><strong>{roleHeader.title}</strong><small>{roleHeader.subtitle}</small></span>
+      <span className="mobile-header-title" aria-hidden="true">{title}</span>
       <button className="mobile-dashboard-notifications" aria-label={unreadCount > 0 ? `Open notifications, ${unreadCount} unread` : 'Open notifications'} onClick={onNotifications}>
         <Icon name="bell" />{unreadCount > 0 && <span key={unreadCount} className="notification-dot" aria-hidden="true" />}
       </button>
@@ -111,10 +105,12 @@ function MenteeDashboard({ user, daily, onRead, onNavigate }: {
     { label: 'Pray', icon: 'heart', tab: 'prayers' }, { label: 'Reflect', icon: 'book', tab: 'devotion' }, { label: 'Book session', icon: 'calendar', tab: 'sessions' }, { label: 'My goals', icon: 'layers', tab: 'growth' },
   ]
   const sessionWhen = nextSession && new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone }).format(new Date(nextSession.start_at))
+  const longDate = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'long', timeZone }).format(today)
   return <section className="mentee-dashboard stagger grid gap-5" aria-label="Mentee dashboard">
+    <div className="phone-greeting lg:hidden"><p>{longDate}</p><h1>{greeting()}, {firstNameOf(user)}</h1></div>
     <div className="mentee-hero">
       <m.div style={{ y: artDrift }} className="devotion-art absolute inset-0" aria-hidden="true"><span className="devotion-art-cross">✝</span><span className="devotion-art-hill devotion-art-hill-one" /><span className="devotion-art-hill devotion-art-hill-two" /></m.div>
-      <div className="sr-only lg:not-sr-only">
+      <div className="hidden lg:block">
         <h1 className="text-2xl font-semibold tracking-tight text-white">{greeting()}, {firstNameOf(user)}</h1>
         <p className="mt-1 text-sm text-white/80">Your growth journey continues.</p>
         {daily?.memory_verse && <p className="scripture mt-1 text-sm italic text-white/85">{daily.memory_verse}{daily.memory_verse_reference ? ` — ${daily.memory_verse_reference}` : ''}</p>}
@@ -212,6 +208,9 @@ export function DevotionalsApp({ user, csrfToken, onSignOut, onProfileChanged }:
   ])
   const isMoreTabCurrent = mobileMoreTabs.some(({ key }) => key === activeKey || key === tab)
   const closeMore = useCallback(() => setMoreOpen(false), [])
+  const ownerItem = navItemFor(user.role, tab)
+  const headerTitle = ({ today: 'Home', profile: 'My profile', settings: 'Settings', notifications: 'Notifications' } as Partial<Record<Tab, string>>)[tab]
+    ?? ownerItem?.sections?.find((section) => section.key === tab && section.key !== ownerItem.key)?.label ?? ownerItem?.label ?? ''
   function selectTab(key: Tab) {
     setTab(key); setError(''); setMoreOpen(false); void refreshUnreadCount()
   }
@@ -242,7 +241,7 @@ export function DevotionalsApp({ user, csrfToken, onSignOut, onProfileChanged }:
   return <PlayerProvider csrfToken={csrfToken}><div className={`dashboard-app has-sidebar ${user.role}-dashboard-app`}>
     <a href="#main-content" className="skip-link">Skip to main content</a>
     <DashboardSidebar roleLabel={roleLabels[user.role]} activeKey={tab} items={sidebarItems} groupLabels={groupLabels} collapsible={['member']} onNavigate={(key) => selectTab(key as Tab)} />
-    <MobileDashboardLayout header={<RoleDashboardHeader user={user} unreadCount={unreadCount} onNotifications={() => selectTab('notifications')} onNavigate={selectTab} onSignOut={onSignOut} />}>
+    <MobileDashboardLayout header={<RoleDashboardHeader user={user} title={headerTitle} unreadCount={unreadCount} onNotifications={() => selectTab('notifications')} onNavigate={selectTab} onSignOut={onSignOut} />}>
     <PageContainer id="main-content" tabIndex={-1} className="app-content sidebar-dashboard-content pb-4 pt-4 focus:outline-none sm:pb-7 sm:pt-5">
     {pageHeading && <PageHeader level={1} title={pageHeading.title} description={pageHeading.description} className="mb-5" />}
     <nav aria-label="Mobile main navigation" className="dashboard-bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-ink/10 bg-white/95 shadow-[0_-4px_16px_rgba(41,41,41,0.08)] backdrop-blur lg:hidden" onKeyDown={(event) => { if (event.key === 'Escape') setMoreOpen(false) }}>
@@ -256,8 +255,8 @@ export function DevotionalsApp({ user, csrfToken, onSignOut, onProfileChanged }:
         </div>
       </BottomSheet>
       <div className={`mx-auto grid max-w-3xl items-stretch gap-1 px-2 pb-1 pt-2 ${mobilePrimaryTabs.length === 3 ? 'grid-cols-4' : 'grid-cols-5'}`}>
-        {mobilePrimaryTabs.map(({ key, label, shortLabel, icon }) => <button key={key} aria-current={activeKey === key ? 'page' : undefined} title={label} className={`flex min-h-[3.75rem] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-1 text-[0.65rem] font-medium leading-tight transition focus-visible:outline-2 focus-visible:outline-ink relative isolate ${activeKey === key ? 'border-transparent text-white' : 'border-transparent text-muted hover:bg-brand-soft hover:text-brand'}`} onClick={() => selectTab(key)}>{activeKey === key && <m.span layoutId="mobile-nav-pill" className="nav-pill" transition={slide} aria-hidden="true" />}<Icon name={icon} /><span className="max-w-full truncate">{shortLabel ?? label}</span></button>)}
-        <button aria-label="More destinations" aria-current={isMoreTabCurrent ? 'page' : undefined} aria-expanded={moreOpen} aria-controls="mobile-more-menu" className={`flex min-h-[3.75rem] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-1 text-[0.65rem] font-medium leading-tight transition focus-visible:outline-2 focus-visible:outline-ink relative isolate ${isMoreTabCurrent ? 'border-transparent text-white' : 'border-transparent text-muted hover:bg-brand-soft hover:text-brand'}`} onClick={() => setMoreOpen((open) => !open)}>{isMoreTabCurrent && <m.span layoutId="mobile-nav-pill" className="nav-pill" transition={slide} aria-hidden="true" />}<Icon name="more" /><span>More</span></button>
+        {mobilePrimaryTabs.map(({ key, label, shortLabel, icon }) => <button key={key} aria-current={activeKey === key ? 'page' : undefined} title={label} className={`flex min-h-[3.75rem] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-1 text-[0.65rem] font-medium leading-tight transition focus-visible:outline-2 focus-visible:outline-ink relative isolate ${activeKey === key ? 'border-transparent font-semibold text-brand' : 'border-transparent text-muted hover:text-brand'}`} onClick={() => selectTab(key)}>{activeKey === key && <m.span layoutId="mobile-nav-pill" className="nav-pill nav-pill-soft" transition={slide} aria-hidden="true" />}<Icon name={icon} /><span className="max-w-full truncate">{shortLabel ?? label}</span></button>)}
+        <button aria-label="More destinations" aria-current={isMoreTabCurrent ? 'page' : undefined} aria-expanded={moreOpen} aria-controls="mobile-more-menu" className={`flex min-h-[3.75rem] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-1 text-[0.65rem] font-medium leading-tight transition focus-visible:outline-2 focus-visible:outline-ink relative isolate ${isMoreTabCurrent ? 'border-transparent font-semibold text-brand' : 'border-transparent text-muted hover:text-brand'}`} onClick={() => setMoreOpen((open) => !open)}>{isMoreTabCurrent && <m.span layoutId="mobile-nav-pill" className="nav-pill nav-pill-soft" transition={slide} aria-hidden="true" />}<Icon name="more" /><span>More</span></button>
       </div>
     </nav>
     {error && <p role="alert" className="mb-5 rounded-2xl border border-red-200 bg-red-50 p-4 text-red-900">{error}</p>}
