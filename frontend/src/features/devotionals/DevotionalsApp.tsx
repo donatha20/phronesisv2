@@ -215,9 +215,6 @@ export function DevotionalsApp({ user, csrfToken, onSignOut, onProfileChanged }:
   ])
   const isMoreTabCurrent = mobileMoreTabs.some(({ key }) => key === activeKey || key === tab)
   const closeMore = useCallback(() => setMoreOpen(false), [])
-  // Tables get more room; reading and settings pages keep a comfortable line length. Everything else uses the standard width.
-  const wideTabs: Tab[] = user.role === 'administrator' ? ['administration', 'security', 'manage', 'mentorship', 'growth'] : []
-  const contentWidth = wideTabs.includes(tab) ? 'wide' : (['devotion', 'progress', 'profile', 'settings'] as Tab[]).includes(tab) ? 'reading' : 'standard'
   const ownerItem = navItemFor(user.role, tab)
   const headerTitle = ({ today: 'Home', profile: 'My profile', settings: 'Settings', notifications: 'Notifications' } as Partial<Record<Tab, string>>)[tab]
     ?? ownerItem?.sections?.find((section) => section.key === tab && section.key !== ownerItem.key)?.label ?? ownerItem?.label ?? ''
@@ -254,7 +251,7 @@ export function DevotionalsApp({ user, csrfToken, onSignOut, onProfileChanged }:
     <Toaster />
     <DashboardSidebar roleLabel={roleLabels[user.role]} activeKey={tab} items={sidebarItems} groupLabels={groupLabels} collapsible={['member']} onNavigate={(key) => selectTab(key as Tab)} />
     <MobileDashboardLayout header={<RoleDashboardHeader user={user} title={headerTitle} unreadCount={unreadCount} onNotifications={() => selectTab('notifications')} onNavigate={selectTab} onSignOut={onSignOut} />}>
-    <PageContainer id="main-content" tabIndex={-1} data-width={contentWidth} className="app-content sidebar-dashboard-content pb-4 pt-4 focus:outline-none sm:pb-7 sm:pt-5">
+    <PageContainer id="main-content" tabIndex={-1} className="app-content sidebar-dashboard-content pb-4 pt-4 focus:outline-none sm:pb-7 sm:pt-5">
     {pageHeading && <PageHeader level={1} title={pageHeading.title} description={pageHeading.description} className="mb-5" />}
     <nav aria-label="Mobile main navigation" className="dashboard-bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-ink/10 bg-white/95 shadow-[0_-4px_16px_rgba(41,41,41,0.08)] backdrop-blur lg:hidden" onKeyDown={(event) => { if (event.key === 'Escape') setMoreOpen(false) }}>
       <BottomSheet open={moreOpen} title="More" onClose={closeMore}>
@@ -287,7 +284,7 @@ export function DevotionalsApp({ user, csrfToken, onSignOut, onProfileChanged }:
     {tab === 'security' && user.role === 'administrator' && <SecurityPage />}
     {tab === 'media' && <MediaHubPage role={user.role} csrfToken={csrfToken} />}
     {tab === 'library' && <LibraryPage role={user.role} csrfToken={csrfToken} />}
-    {tab === 'profile' && <ProfilePage csrfToken={csrfToken} onNavigate={selectTab} onProfileChanged={onProfileChanged} />}
+    {tab === 'profile' && <ProfilePage csrfToken={csrfToken} onProfileChanged={onProfileChanged} />}
     {tab === 'settings' && <SettingsPage csrfToken={csrfToken} onSignOut={onSignOut} onProfileChanged={onProfileChanged} initialNotice={integrationNotice} />}
     {tab === 'notifications' && <NotificationInbox csrfToken={csrfToken} onOpen={openNotification} onUnreadCount={setUnreadCount} />}
     {tab === 'administration' && user.role === 'administrator' && <AdminGovernance csrfToken={csrfToken} onViewActivity={() => selectTab('security')} />}

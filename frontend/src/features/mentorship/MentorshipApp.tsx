@@ -8,6 +8,7 @@ import { TextAreaField, TextField } from '../../components/FormFields'
 import { PageHeader } from '../../components/PageHeader'
 import { SectionCard } from '../../components/SectionCard'
 import { LoadingCard } from '../../components/Skeleton'
+import { FormDialog } from '../../components/Mobile'
 
 const spheres = [
   ['personal_spiritual', 'Personal Growth & Spiritual Disciplines'], ['academia_career', 'Academia, Career & Calling'],
@@ -57,6 +58,7 @@ export function MenteeMentorship({ csrfToken, onNavigate }: { csrfToken: string;
   const [directory, setDirectory] = useState<MentorDirectoryProfile[]>([])
   const [sphere, setSphere] = useState('')
   const [requesting, setRequesting] = useState<string | null>(null)
+  const [formError, setFormError] = useState('')
   const [message, setMessage] = useState('')
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -78,12 +80,13 @@ export function MenteeMentorship({ csrfToken, onNavigate }: { csrfToken: string;
     void apiRequest<Page<MentorDirectoryProfile>>(`/mentors/${sphere ? `?sphere=${sphere}` : ''}`).then((page) => setDirectory(page.results)).catch(() => setError('The mentor directory could not be loaded. Please try again.'))
   }, [showDirectory, sphere])
 
+  const requestTarget = directory.find((profile) => profile.id === requesting)
   async function send(event: FormEvent, profile: MentorDirectoryProfile) {
-    event.preventDefault(); setBusy(true); setError(''); setNotice('')
+    event.preventDefault(); setBusy(true); setFormError(''); setNotice('')
     try {
       await apiRequest('/mentorship-requests/', { method: 'POST', ...json({ mentor_id: profile.mentor_id, message }) }, csrfToken)
       setRequesting(null); setMessage(''); setNotice(`Your request was sent to ${profile.display_name}.`); await load()
-    } catch (cause) { setError(errorText(cause, 'We could not send your request. Please try again.')) } finally { setBusy(false) }
+    } catch (cause) { setFormError(errorText(cause, 'We could not send your request. Please try again.')) } finally { setBusy(false) }
   }
   async function withdraw(item: MentorshipRequest) {
     setBusy(true); setError(''); setNotice('')
@@ -112,15 +115,17 @@ export function MenteeMentorship({ csrfToken, onNavigate }: { csrfToken: string;
             {[['', 'All spheres'] as const, ...spheres].map(([value, label]) => <button key={value} aria-pressed={sphere === value} className={`min-h-9 rounded-full border px-3.5 text-sm font-medium transition ${sphere === value ? 'border-brand bg-brand text-white' : 'border-ink/15 bg-white text-ink hover:bg-brand-soft'}`} onClick={() => setSphere(value)}>{label}</button>)}
           </div>
           {directory.length ? <ul className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">{directory.map((profile) => <li key={profile.id}><MentorCard profile={profile}>
-            {requesting === profile.id
-              ? <form className="grid gap-3" onSubmit={(event) => void send(event, profile)}>
-                <TextAreaField id={`request-message-${profile.id}`} label={`Message to ${profile.display_name}`} hint="Share what you hope to grow in. Only this mentor will see it." rows={3} maxLength={1000} value={message} onChange={(event) => setMessage(event.target.value)} />
-                <div className="flex flex-wrap gap-2"><Button type="submit" disabled={busy}>{busy ? 'Sending…' : 'Send request'}</Button><Button variant="tertiary" onClick={() => { setRequesting(null); setMessage('') }}>Cancel</Button></div>
-              </form>
-              : <Button className="w-full" onClick={() => { setRequesting(profile.id); setMessage(''); setNotice('') }}>Request mentorship</Button>}
+            <Button className="w-full" onClick={() => { setFormError(''); setRequesting(profile.id); setMessage(''); setNotice('') }}>Request mentorship</Button>
           </MentorCard></li>)}</ul>
             : <div className="mt-5"><EmptyState icon="users" title={sphere ? 'No mentors in this sphere yet' : 'No mentors available yet'} message="Verified mentors who are accepting requests will appear here." /></div>}
         </SectionCard>
+        {requestTarget && <FormDialog title={`Request mentorship from ${requestTarget.display_name}`} description="Only this mentor will see your message." onClose={() => { setRequesting(null); setMessage(''); setFormError('') }}>
+          <form className="grid gap-4" onSubmit={(event) => void send(event, requestTarget)}>
+            <TextAreaField id={`request-message-${requestTarget.id}`} label={`Message to ${requestTarget.display_name}`} hint="Share what you hope to grow in." rows={4} maxLength={1000} value={message} onChange={(event) => setMessage(event.target.value)} />
+            {formError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-900">{formError}</p>}
+            <div className="flex flex-wrap gap-2"><Button type="submit" disabled={busy}>{busy ? 'Sending…' : 'Send request'}</Button><Button variant="tertiary" onClick={() => { setRequesting(null); setMessage(''); setFormError('') }}>Cancel</Button></div>
+          </form>
+        </FormDialog>}
       </>}
   </section>
 }

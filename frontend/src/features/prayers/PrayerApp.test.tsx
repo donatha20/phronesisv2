@@ -20,6 +20,8 @@ describe('prayer requests', () => {
     render(<PrayerApp user={{ role: 'mentee' }} csrfToken="csrf" />)
     expect(await screen.findByText('No prayer requests match these filters.')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'New Prayer' }))
+    // The form is a pop-up over the page, not a different page.
+    expect(screen.getByRole('dialog', { name: 'New prayer request' })).toBeTruthy()
     fireEvent.change(screen.getByRole('textbox', { name: 'Title' }), { target: { value: 'Wisdom for this week' } })
     fireEvent.change(screen.getByRole('textbox', { name: 'Prayer request' }), { target: { value: 'Help me make a wise decision.' } })
     expect((screen.getByRole('radio', { name: /Private/ }) as HTMLInputElement).checked).toBe(true)
@@ -27,6 +29,8 @@ describe('prayer requests', () => {
     expect(screen.getByText(/not connected with a mentor yet/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Save prayer' }))
     expect((await screen.findByRole('status')).textContent).toContain('Prayer request saved.')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Prayer Vault' })).toBeTruthy()
     const post = fetchMock.mock.calls.find(([url, init]) => String(url).endsWith('/prayers/') && init?.method === 'POST')
     expect(JSON.parse(String(post?.[1]?.body))).toEqual({ title: 'Wisdom for this week', body: 'Help me make a wise decision.', visibility: 'mentor_only' })
   })

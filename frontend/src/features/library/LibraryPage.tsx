@@ -8,12 +8,12 @@ import { EmptyState } from '../../components/EmptyState'
 import { TextAreaField, TextField } from '../../components/FormFields'
 import { Icon } from '../../components/Icon'
 import { PageHeader } from '../../components/PageHeader'
-import { SectionCard } from '../../components/SectionCard'
 import { Tabs, tabPanelProps } from '../../components/Tabs'
 import type { DriveFile } from '../integrations/Drive'
 import { pickDriveFile, pickerAvailable } from '../integrations/picker'
 import { LoadingCard } from '../../components/Skeleton'
 import { usePersistentState } from '../../lib/persist'
+import { FormDialog } from '../../components/Mobile'
 
 type Tier = 'public' | 'registered' | 'elders' | 'cohort'
 type Category = 'book' | 'article' | 'guide' | 'course' | 'curriculum'
@@ -93,7 +93,7 @@ function AddResource({ role, csrfToken, cohorts, onSaved, onCancel }: { role: Ro
     catch (cause) { setError(errorText(cause)) } finally { setBusy(false) }
   }
   const allowedTiers = tiers.filter(([value]) => value !== 'cohort' || cohorts.length > 0)
-  return <SectionCard title="Add a resource" description="Readers see it according to the access tier you choose.">
+  return <FormDialog title="Add a resource" description="Readers see it according to the access tier you choose." onClose={onCancel}>
     <form className="grid gap-4" onSubmit={save}>
       <StepForm stepped onCancel={onCancel} label="New resource" steps={[
         { title: 'About the resource', content: <>
@@ -124,7 +124,7 @@ function AddResource({ role, csrfToken, cohorts, onSaved, onCancel }: { role: Ro
       <div className="flex gap-2"><Button type="submit" disabled={busy || (form.source === 'drive' && !form.drive_file_id)}>{busy ? 'Publishing…' : 'Publish to Library'}</Button><Button variant="secondary" onClick={onCancel}>Cancel</Button></div>
       </>} />
     </form>
-  </SectionCard>
+  </FormDialog>
 }
 
 function CohortManager({ role, csrfToken, cohorts, onChanged }: { role: Role; csrfToken: string; cohorts: Cohort[]; onChanged: () => void }) {
@@ -201,7 +201,7 @@ export function LibraryPage({ role, csrfToken }: { role: Role; csrfToken: string
   useEffect(() => { loadCohorts() }, [loadCohorts])
   const changed = (message: string) => { setNotice(message); void load() }
   return <section className="grid gap-5" aria-labelledby="library-title">
-    <PageHeader fab level={1} headingId="library-title" title="Library" description="Study materials, guides and growth resources." action={isAuthor && view === 'browse' && !adding ? <Button onClick={() => { setAdding(true); setNotice('') }}><Icon name="plus" className="mr-1.5 size-4" />Add resource</Button> : undefined} />
+    <PageHeader fab level={1} headingId="library-title" title="Library" description="Study materials, guides and growth resources." action={isAuthor && view === 'browse' ? <Button onClick={() => { setAdding(true); setNotice('') }}><Icon name="plus" className="mr-1.5 size-4" />Add resource</Button> : undefined} />
     {views.length > 1 && <Tabs label="Library sections" idPrefix="library" options={views} value={view} onChange={(next) => { setView(next); setAdding(false) }} />}
     {notice && <p role="status" className="rounded-xl bg-brand-soft p-3 text-sm text-brand">{notice}</p>}
     <div {...tabPanelProps('library', view)} className="grid gap-4 focus-visible:outline-none">

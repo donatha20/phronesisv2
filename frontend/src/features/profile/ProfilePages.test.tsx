@@ -21,22 +21,21 @@ function stub(extra: (url: string, init?: RequestInit) => unknown = () => undefi
 }
 
 describe('profile and settings', () => {
-  it('shows the member’s own journey figures and opens their areas', async () => {
+  it('shows the member’s own journey figures without navigation shortcuts', async () => {
     stub()
-    const onNavigate = vi.fn()
-    render(<ProfilePage csrfToken="csrf" onNavigate={onNavigate} />)
+    render(<ProfilePage csrfToken="csrf" />)
     expect(await screen.findByRole('heading', { name: 'Daniel Mwangi' })).toBeTruthy()
     expect(screen.getByText(/Mentee · Member since/)).toBeTruthy()
     expect(await screen.findByText('Day streak')).toBeTruthy()
     expect(screen.getByText('Longest 20 days')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: /Sessions completed/ }))
-    expect(onNavigate).toHaveBeenCalledWith('sessions')
+    // The profile is for who you are; the sidebar and account menu are the ways to move around.
+    expect(screen.queryByRole('button', { name: /Open Life Spheres|Settings|Mentorship|Sessions completed/ })).toBeNull()
   })
 
   it('edits the display name and tells the shell to refresh', async () => {
     const fetchMock = stub((url, init) => url.endsWith('/profile/') && init?.method === 'PATCH' ? { ...profile, display_name: JSON.parse(String(init.body)).display_name } : undefined)
     const onProfileChanged = vi.fn()
-    render(<ProfilePage csrfToken="csrf" onNavigate={vi.fn()} onProfileChanged={onProfileChanged} />)
+    render(<ProfilePage csrfToken="csrf" onProfileChanged={onProfileChanged} />)
     fireEvent.click(await screen.findByRole('button', { name: 'Edit profile' }))
     fireEvent.change(screen.getByRole('textbox', { name: 'Display name' }), { target: { value: 'Daniel M.' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save name' }))

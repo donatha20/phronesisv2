@@ -11,6 +11,7 @@ import { StatTile } from '../../components/StatTile'
 import { ExportToDriveButton } from '../integrations/Drive'
 import { LoadingCard } from '../../components/Skeleton'
 import { notify } from '../../components/Feedback'
+import { FormDialog } from '../../components/Mobile'
 
 type Role = 'mentee' | 'mentor' | 'curator' | 'administrator'
 type Props = { user: { id: string; display_name: string; role: Role }; csrfToken: string; onNavigate?: (tab: 'mentorship' | 'sessions') => void }
@@ -70,7 +71,7 @@ function GoalEditor({ goal, initialSphere, csrfToken, onSaved, onCancel }: { goa
       onSaved(saved)
     } catch (cause) { setError(errorText(cause)) } finally { setBusy(false) }
   }
-  return <SectionCard title={goal ? 'Edit growth goal' : 'Create a growth goal'} description="Anchor the goal in Scripture and break it into milestones you can tick off.">
+  return <FormDialog title={goal ? 'Edit growth goal' : 'Create a growth goal'} description="Anchor the goal in Scripture and break it into milestones you can tick off." onClose={onCancel}>
     <form className="grid gap-4" onSubmit={submit}>
       <TextField id="goal-title" label="Goal title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} required />
       <TextAreaField id="goal-description" label="Description" value={description} onChange={(e) => setDescription(e.target.value)} rows={3} maxLength={5000} />
@@ -83,7 +84,7 @@ function GoalEditor({ goal, initialSphere, csrfToken, onSaved, onCancel }: { goa
       {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
       <div className="flex gap-3"><Button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save goal'}</Button><Button variant="secondary" onClick={onCancel}>Cancel</Button></div>
     </form>
-  </SectionCard>
+  </FormDialog>
 }
 
 function GoalDetail({ goal, csrfToken, onChanged, mentorMode = false, menteeId }: { goal: Goal; csrfToken: string; onChanged: (goal: Goal) => void; mentorMode?: boolean; menteeId?: string }) {
@@ -178,6 +179,7 @@ function MenteeArea({ csrfToken, onNavigate }: { csrfToken: string; onNavigate?:
   const [sphere, setSphere] = useState('')
   const [selected, setSelected] = useState<Goal | null>(null)
   const [creating, setCreating] = useState(false)
+  const [notice, setNotice] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const load = useCallback(async () => {
@@ -195,13 +197,13 @@ function MenteeArea({ csrfToken, onNavigate }: { csrfToken: string; onNavigate?:
   const openGoal = (id: string) => void apiRequest<Goal>(`/growth/goals/${id}/`).then(setSelected).catch((cause) => setError(errorText(cause)))
 
   if (selected) return <div className="grid gap-4"><Button variant="secondary" className="justify-self-start" onClick={() => { setSelected(null); void load() }}>{sphere ? `Back to ${sphereFor(sphere).label}` : 'Back to Life Spheres'}</Button><GoalDetail goal={selected} csrfToken={csrfToken} onChanged={setSelected} /></div>
-  if (creating) return <GoalEditor initialSphere={sphere || undefined} csrfToken={csrfToken} onSaved={(goal) => { setSelected(goal); setCreating(false) }} onCancel={() => setCreating(false)} />
   const percentFor = (value: string) => overview?.by_sphere.find((entry) => entry.life_sphere === value)?.percent ?? 0
   const countFor = (value: string) => overview?.by_sphere.find((entry) => entry.life_sphere === value)?.goal_count ?? 0
   const current = sphere ? sphereFor(sphere) : null
   return <div className="grid gap-5">
+    {creating && <GoalEditor initialSphere={sphere || undefined} csrfToken={csrfToken} onSaved={() => { setCreating(false); setNotice('Goal created. Open it to add milestones.'); void load() }} onCancel={() => setCreating(false)} />}
     <PageHeader fab level={1} headingId="growth-title" title={current ? current.label : 'My 5 Life Spheres'} description={current ? current.description : 'Set goals, track progress and grow in every area of life.'} action={<Button onClick={() => setCreating(true)}><Icon name="plus" className="mr-1.5 size-4" />{current ? 'New goal' : 'Create goal'}</Button>} />
-    {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-red-900">{error}</p>}
+    {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-red-900">{error}</p>}{notice && <p role="status" className="rounded-xl bg-brand-soft p-3 text-sm text-brand">{notice}</p>}
     {loading ? <LoadingCard label="Loading your growth goals…" /> : current ? <>
       <Button variant="secondary" className="justify-self-start" onClick={() => setSphere('')}>Back to all spheres</Button>
       {goals.length ? <ul className="grid gap-4 md:grid-cols-2">{goals.map((goal) => { const value = goalPercent(goal); return <li key={goal.id}>
@@ -266,6 +268,8 @@ function MentorArea({ csrfToken }: { csrfToken: string }) {
 
 function AssignmentAdmin({ csrfToken }: { csrfToken: string }) {
   const [assignments, setAssignments] = useState<Assignment[]>([])
+  const [creating, setCreating] = useState(false)
+  const [formError, setFormError] = useState('')
   const [eligibleAccounts, setEligibleAccounts] = useState<AssignmentAccount[]>([])
   const [mentorId, setMentorId] = useState('')
   const [menteeId, setMenteeId] = useState('')
@@ -281,9 +285,9 @@ function AssignmentAdmin({ csrfToken }: { csrfToken: string }) {
   }, [])
   useEffect(() => { void load().catch((cause) => setError(errorText(cause))) }, [load])
   async function create(event: FormEvent) {
-    event.preventDefault(); setBusy(true); setError(''); setNotice('')
-    try { await apiRequest('/admin/mentor-assignments/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mentor_id: mentorId, mentee_id: menteeId }) }, csrfToken); setMentorId(''); setMenteeId(''); await load(); setNotice('Assignment created.') }
-    catch (cause) { setError(cause instanceof ApiError && cause.status === 409 ? 'This mentee already has an active mentor.' : errorText(cause)) } finally { setBusy(false) }
+    event.preventDefault(); setBusy(true); setFormError(''); setNotice('')
+    try { await apiRequest('/admin/mentor-assignments/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mentor_id: mentorId, mentee_id: menteeId }) }, csrfToken); setMentorId(''); setMenteeId(''); setCreating(false); await load(); setNotice('Assignment created.') }
+    catch (cause) { setFormError(cause instanceof ApiError && cause.status === 409 ? 'This mentee already has an active mentor.' : errorText(cause)) } finally { setBusy(false) }
   }
   async function revoke(id: string) {
     if (!window.confirm('Revoke this mentor assignment? The mentor will immediately lose access to the mentee’s shared information.')) return
@@ -291,8 +295,10 @@ function AssignmentAdmin({ csrfToken }: { csrfToken: string }) {
     try { await apiRequest(`/admin/mentor-assignments/${id}/revoke/`, { method: 'POST' }, csrfToken); await load(); setNotice('Assignment revoked.') }
     catch (cause) { setError(errorText(cause)) } finally { setBusy(false) }
   }
-  return <div className="grid gap-5"><div><h2 className="section-title">Mentor assignments</h2><p className="mt-1 text-sm text-muted">Assignments control mentor access. This screen does not show goal descriptions or progress notes.</p></div>
-    <Card className="p-5"><h3 className="text-lg font-semibold">Create an assignment</h3><form className="mt-4 grid gap-3 sm:grid-cols-2" onSubmit={create}><label className="grid gap-1.5 text-sm font-medium" htmlFor="assignment-mentor">Approved mentor<select id="assignment-mentor" className="min-h-12 rounded-lg border border-muted bg-white px-3" value={mentorId} onChange={(e) => setMentorId(e.target.value)} required><option value="">Choose mentor</option>{eligibleAccounts.filter((account) => account.role === 'mentor').map((account) => <option key={account.id} value={account.id}>{account.display_name || account.email}</option>)}</select></label><label className="grid gap-1.5 text-sm font-medium" htmlFor="assignment-mentee">Approved mentee<select id="assignment-mentee" className="min-h-12 rounded-lg border border-muted bg-white px-3" value={menteeId} onChange={(e) => setMenteeId(e.target.value)} required><option value="">Choose mentee</option>{eligibleAccounts.filter((account) => account.role === 'mentee').map((account) => <option key={account.id} value={account.id}>{account.display_name || account.email}</option>)}</select></label><Button type="submit" className="sm:col-span-2 sm:justify-self-start" disabled={busy || !mentorId || !menteeId}>Assign mentor</Button></form><p className="mt-3 text-xs leading-5 text-muted">Only approved active accounts with mentor and mentee roles appear. Each mentee can have one active assignment.</p></Card>
+  return <div className="grid gap-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="section-title">Mentor assignments</h2><p className="mt-1 text-sm text-muted">Assignments control mentor access. Goal descriptions and progress notes are never shown here.</p></div><Button onClick={() => { setFormError(''); setCreating(true); setNotice('') }}><Icon name="plus" className="mr-1.5 size-4" />New assignment</Button></div>
+    {creating && <FormDialog title="Create an assignment" description="Only approved mentors and mentees appear. Each mentee can have one active mentor." onClose={() => { setCreating(false); setFormError('') }}>
+      <form className="grid gap-4 sm:grid-cols-2" onSubmit={create}><label className="grid gap-1.5 text-sm font-medium" htmlFor="assignment-mentor">Approved mentor<select id="assignment-mentor" className="min-h-12 rounded-lg border border-muted bg-white px-3" value={mentorId} onChange={(e) => setMentorId(e.target.value)} required><option value="">Choose mentor</option>{eligibleAccounts.filter((account) => account.role === 'mentor').map((account) => <option key={account.id} value={account.id}>{account.display_name || account.email}</option>)}</select></label><label className="grid gap-1.5 text-sm font-medium" htmlFor="assignment-mentee">Approved mentee<select id="assignment-mentee" className="min-h-12 rounded-lg border border-muted bg-white px-3" value={menteeId} onChange={(e) => setMenteeId(e.target.value)} required><option value="">Choose mentee</option>{eligibleAccounts.filter((account) => account.role === 'mentee').map((account) => <option key={account.id} value={account.id}>{account.display_name || account.email}</option>)}</select></label>{formError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-900 sm:col-span-2">{formError}</p>}<div className="flex flex-wrap gap-2 sm:col-span-2"><Button type="submit" disabled={busy || !mentorId || !menteeId}>Assign mentor</Button><Button variant="tertiary" onClick={() => { setCreating(false); setFormError('') }}>Cancel</Button></div></form>
+    </FormDialog>}
     {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-900">{error}</p>}{notice && <p role="status" className="text-sm text-ink">{notice}</p>}
     <Card className="p-5"><h3 className="text-lg font-semibold">Assignment history</h3>{assignments.length ? <ul className="mt-3 divide-y divide-ink/10">{assignments.map((item) => <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p className="font-medium">{item.mentor_name} → {item.mentee_name}</p><p className="text-sm text-muted">{item.status}{item.revoked_at ? ` · Revoked ${new Date(item.revoked_at).toLocaleDateString()}` : ''}</p></div>{item.status === 'active' && <Button className="bg-white px-3 text-ink ring-1 ring-ink/50" disabled={busy} onClick={() => void revoke(item.id)}>Revoke</Button>}</li>)}</ul> : <p className="mt-3 text-sm text-muted">No assignments recorded.</p>}</Card>
   </div>

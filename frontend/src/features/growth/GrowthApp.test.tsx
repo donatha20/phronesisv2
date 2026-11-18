@@ -39,7 +39,10 @@ describe('personal growth', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Goal title' }), { target: { value: 'Build a study routine' } })
     fireEvent.change(screen.getByRole('textbox', { name: 'Description' }), { target: { value: 'Set aside focused study time.' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save goal' }))
-    expect(await screen.findByRole('heading', { name: 'Build a study routine' })).toBeTruthy()
+    // The form was a pop-up: it closes and the member stays on the page they were on.
+    expect((await screen.findByRole('status')).textContent).toContain('Goal created')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Academia, Career & Calling' })).toBeTruthy()
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining('/growth/goals/'), expect.objectContaining({ method: 'POST' })))
   })
 

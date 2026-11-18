@@ -27,7 +27,6 @@ export const integrationMessages: Record<string, string> = {
   configuration_missing: 'Google connections are not set up on this server yet.',
   state_invalid: 'The connection request expired. Please start again from Settings.',
 }
-type Destination = 'growth' | 'devotion' | 'prayers' | 'sessions' | 'mentorship' | 'settings'
 const longDate = (value: string) => new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric', timeZone: 'Africa/Dar_es_Salaam' }).format(new Date(value))
 
 function useProfile() {
@@ -54,17 +53,16 @@ function NameEditor({ profile, csrfToken, onSaved, onCancel }: { profile: Profil
 }
 
 /** My Profile / My Journey: the member's own figures, counted on the server. */
-export function ProfilePage({ csrfToken, onNavigate, onProfileChanged }: { csrfToken: string; onNavigate: (tab: Destination) => void; onProfileChanged?: () => void }) {
+export function ProfilePage({ csrfToken, onProfileChanged }: { csrfToken: string; onProfileChanged?: () => void }) {
   const { profile, setProfile, error } = useProfile()
   const [journey, setJourney] = useState<Journey | null>(null)
   const [editing, setEditing] = useState(false)
   useEffect(() => { void apiRequest<Journey>('/profile/journey/').then(setJourney).catch(() => undefined) }, [])
-  const isMentee = profile?.role === 'mentee'
-  const primary: { label: string; hint: string; value: number; icon: IconName; to: Destination }[] = journey ? [
-    { label: 'Devotions', hint: 'Last 30 days', value: journey.devotions_last_30_days, icon: 'book', to: 'devotion' },
-    { label: 'Goals active', hint: `${journey.completed_goals} completed`, value: journey.active_goals, icon: 'layers', to: 'growth' },
-    { label: 'Sessions completed', hint: profile?.role === 'mentor' ? 'With your mentees' : 'Mentorship sessions', value: journey.sessions_completed, icon: 'calendar', to: 'sessions' },
-    { label: 'Day streak', hint: `Longest ${journey.longest_streak_days} days`, value: journey.current_streak_days, icon: 'flame', to: 'devotion' },
+  const primary: { label: string; hint: string; value: number; icon: IconName }[] = journey ? [
+    { label: 'Devotions', hint: 'Last 30 days', value: journey.devotions_last_30_days, icon: 'book' },
+    { label: 'Goals active', hint: `${journey.completed_goals} completed`, value: journey.active_goals, icon: 'layers' },
+    { label: 'Sessions completed', hint: profile?.role === 'mentor' ? 'With your mentees' : 'Mentorship sessions', value: journey.sessions_completed, icon: 'calendar' },
+    { label: 'Day streak', hint: `Longest ${journey.longest_streak_days} days`, value: journey.current_streak_days, icon: 'flame' },
   ] : []
   return <section className="grid gap-5" aria-labelledby="profile-title">
     <PageHeader level={1} headingId="profile-title" title="My Profile" description="Your account, progress and growth journey." />
@@ -79,13 +77,12 @@ export function ProfilePage({ csrfToken, onNavigate, onProfileChanged }: { csrfT
     </Card>}
     {journey && <>
       <h2 className="section-title">My growth overview</h2>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{primary.map((item) => <button key={item.label} className="text-left" onClick={() => onNavigate(item.to)}><StatTile icon={item.icon} label={item.label} value={item.value} hint={item.hint} /></button>)}</div>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{primary.map((item) => <StatTile key={item.label} icon={item.icon} label={item.label} value={item.value} hint={item.hint} />)}</div>
       <SectionCard title="Along the way" description="Every step counts.">
         <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {[['Devotions completed', journey.devotions_total], ['Milestones completed', journey.milestones_completed], ['Prayers answered', journey.prayers_answered], ['Prayers in progress', journey.prayers_active]].map(([label, value]) => <div key={label} className="rounded-xl bg-canvas p-3"><dt className="text-sm text-muted">{label}</dt><dd className="mt-1 text-xl font-semibold text-brand">{value}</dd></div>)}
         </dl>
       </SectionCard>
-      {isMentee && <div className="flex flex-wrap gap-2"><Button variant="secondary" onClick={() => onNavigate('growth')}>Open Life Spheres</Button><Button variant="secondary" onClick={() => onNavigate('mentorship')}>Mentorship</Button><Button variant="tertiary" onClick={() => onNavigate('settings')}>Settings</Button></div>}
     </>}
   </section>
 }

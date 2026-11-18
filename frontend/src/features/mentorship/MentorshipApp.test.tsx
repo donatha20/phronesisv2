@@ -32,6 +32,7 @@ describe('mentee mentorship', () => {
     expect(await screen.findByText('No mentors in this sphere yet')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'All spheres' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Request mentorship' }))
+    expect(screen.getByRole('dialog', { name: /Request mentorship from/ })).toBeTruthy()
     fireEvent.change(screen.getByRole('textbox', { name: 'Message to Pastor James' }), { target: { value: 'Please guide me.' } })
     fireEvent.click(screen.getByRole('button', { name: 'Send request' }))
     expect(await screen.findByRole('heading', { name: 'Request sent' })).toBeTruthy()

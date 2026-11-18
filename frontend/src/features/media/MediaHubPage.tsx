@@ -10,6 +10,7 @@ import { PageHeader } from '../../components/PageHeader'
 import { SectionCard } from '../../components/SectionCard'
 import { PlayIcon, usePlayer, type Episode } from './player'
 import { LoadingCard } from '../../components/Skeleton'
+import { FormDialog } from '../../components/Mobile'
 
 type Series = { id: string; title: string; description: string; episode_count: number }
 type Filter = '' | 'podcast' | 'video' | 'sermon' | 'series' | 'saved'
@@ -77,7 +78,7 @@ function NewEpisode({ csrfToken, series, onSaved, onCancel }: { csrfToken: strin
       onSaved()
     } catch (cause) { setError(errorText(cause)) } finally { setBusy(false) }
   }
-  return <SectionCard title="Publish an episode" description="Link to an MP3 or MP4 file hosted on a secure https:// address. It is published straight away.">
+  return <FormDialog title="Publish an episode" description="Link to an MP3 or MP4 file on a secure https:// address. It is published straight away." onClose={onCancel}>
     <form className="grid gap-4" onSubmit={save}>
       <StepForm stepped onCancel={onCancel} label="New episode" steps={[
         { title: 'The recording', content: <>
@@ -109,7 +110,7 @@ function NewEpisode({ csrfToken, series, onSaved, onCancel }: { csrfToken: strin
       <div className="flex gap-2"><Button type="submit" disabled={busy}>{busy ? 'Publishing…' : 'Publish episode'}</Button><Button variant="secondary" onClick={onCancel}>Cancel</Button></div>
       </>} />
     </form>
-  </SectionCard>
+  </FormDialog>
 }
 
 /** FR-6: podcasts, video teachings and sermons, with series, study material and the shared mini-player. */
@@ -137,7 +138,7 @@ export function MediaHubPage({ role, csrfToken }: { role: Role; csrfToken: strin
 
   if (selected) return <EpisodeDetail episode={selected} csrfToken={csrfToken} onBack={() => { setSelected(null); void load() }} onChanged={setSelected} />
   return <section className="grid gap-5" aria-labelledby="media-title">
-    <PageHeader fab level={1} headingId="media-title" title={openSeries ? openSeries.title : 'Media Hub'} description={openSeries ? openSeries.description || `${openSeries.episode_count} episodes` : 'Podcasts, video teachings and sermons.'} action={canPublish && !adding ? <Button onClick={() => { setAdding(true); setNotice('') }}><Icon name="plus" className="mr-1.5 size-4" />New episode</Button> : undefined} />
+    <PageHeader fab level={1} headingId="media-title" title={openSeries ? openSeries.title : 'Media Hub'} description={openSeries ? openSeries.description || `${openSeries.episode_count} episodes` : 'Podcasts, video teachings and sermons.'} action={canPublish ? <Button onClick={() => { setAdding(true); setNotice('') }}><Icon name="plus" className="mr-1.5 size-4" />New episode</Button> : undefined} />
     {notice && <p role="status" className="rounded-xl bg-brand-soft p-3 text-sm text-brand">{notice}</p>}
     {adding && <NewEpisode csrfToken={csrfToken} series={series} onSaved={() => { setAdding(false); setNotice('Episode published to the Media Hub.'); void load(); loadSeries() }} onCancel={() => setAdding(false)} />}
     {openSeries ? <Button variant="secondary" className="justify-self-start" onClick={() => setOpenSeries(null)}>Back to all media</Button>

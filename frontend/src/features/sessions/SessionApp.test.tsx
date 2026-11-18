@@ -12,11 +12,12 @@ const session = { id: 'session-1', start_at: '2027-01-20T09:00:00+03:00', durati
 describe('mentorship sessions', () => {
   it('loads assigned participants and schedules a session without fabricated meetings', async () => {
     const calls: { url: string; init?: RequestInit }[] = []
+    let booked = false
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input); calls.push({ url, init })
       if (url.endsWith('/sessions/participants/')) return response({ results: [participant] })
-      if (url.endsWith('/sessions/?range=upcoming')) return response(page([]))
-      if (url.endsWith('/sessions/') && init?.method === 'POST') return response(session, 201)
+      if (url.endsWith('/sessions/?range=upcoming')) return response(page(booked ? [session] : []))
+      if (url.endsWith('/sessions/') && init?.method === 'POST') { booked = true; return response(session, 201) }
       if (url.endsWith('/sessions/session-1/')) return response(session)
       if (url.endsWith('/sessions/session-1/notes/')) return response({ private_text: 'Private journal', my_shared_text: 'Shared follow-up', shared_notes: [{ id: 'note-1', author_id: 'mentor-1', author_name: 'Mentor One', shared_text: 'Shared by mentor', updated_at: '' }] })
       if (url.endsWith('/sessions/session-1/action-items/')) return response([])
@@ -26,8 +27,15 @@ describe('mentorship sessions', () => {
     vi.stubGlobal('fetch', fetchMock)
     render(<SessionApp user={mentee} csrfToken="csrf" />)
     expect(await screen.findByText('No upcoming sessions are scheduled.')).toBeTruthy()
+    // The form opens over the page; booking closes it and leaves the member on the list.
+    expect(screen.queryByLabelText('Date and time (East Africa Time)')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'New session' }))
+    expect(screen.getByRole('dialog', { name: 'Schedule a session' })).toBeTruthy()
     fireEvent.change(screen.getByLabelText('Date and time (East Africa Time)'), { target: { value: '2027-01-20T12:00' } })
     fireEvent.click(screen.getByRole('button', { name: 'Schedule session' }))
+    expect((await screen.findByRole('status')).textContent).toContain('Session scheduled.')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.click(await screen.findByRole('button', { name: 'View Details' }))
     expect(await screen.findByRole('heading', { name: 'Session with Mentor One' })).toBeTruthy()
     expect(screen.getByRole('textbox', { name: 'Agenda' })).toBeTruthy()
     fireEvent.click(screen.getByRole('tab', { name: 'Notes' }))
@@ -129,6 +137,7 @@ describe('booking with mentor availability', () => {
     })
     vi.stubGlobal('fetch', fetchMock)
     render(<SessionApp user={mentee} csrfToken="csrf" />)
+    fireEvent.click(await screen.findByRole('button', { name: 'New session' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Wed 16:00–18:00' }))
     const start = (screen.getByLabelText('Date and time (East Africa Time)') as HTMLInputElement).value
     expect(start).toMatch(/T16:00$/)
@@ -180,22 +189,24 @@ describe('google calendar and instant meet', () => {
     expect(screen.getByText(/connect Calendar in Settings/)).toBeTruthy()
   })
 
-  it('starts an instant Meet and opens it with a Join Session link', async () => {
+  it('starts an instant Meet from a dialog and shows it, with its Join link, on the list', async () => {
     const instant = { ...session, id: 'instant-1', start_at: new Date().toISOString(), duration_minutes: 30, meeting_link: 'https://meet.google.com/now-now-now', calendar_sync: 'synced' }
+    let started = false
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input)
       if (url.endsWith('/sessions/participants/')) return response({ results: [participant] })
-      if (url.endsWith('/sessions/instant-meet/') && init?.method === 'POST') return response(instant, 201)
-      if (url.endsWith('/sessions/instant-1/')) return response(instant)
-      if (url.endsWith('/notes/')) return response({ private_text: '', my_shared_text: '', shared_notes: [] })
+      if (url.endsWith('/sessions/instant-meet/') && init?.method === 'POST') { started = true; return response(instant, 201) }
+      if (url.includes('range=upcoming')) return response(page(started ? [instant] : []))
       return response(page([]))
     })
     vi.stubGlobal('fetch', fetchMock)
     render(<SessionApp user={{ id: 'mentor-1', role: 'mentor' }} csrfToken="csrf" />)
     fireEvent.click(await screen.findByRole('button', { name: 'Instant Meet' }))
+    expect(screen.getByRole('dialog', { name: 'Start an instant Meet' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Start Meet now' }))
     expect((await screen.findByRole('status')).textContent).toContain('Meet room is ready')
-    expect(screen.getByRole('link', { name: 'Join Session' }).getAttribute('href')).toBe('https://meet.google.com/now-now-now')
+    expect((await screen.findByRole('link', { name: 'Join Session' })).getAttribute('href')).toBe('https://meet.google.com/now-now-now')
+    expect(screen.queryByRole('dialog')).toBeNull()
     const post = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/sessions/instant-meet/'))
     expect(JSON.parse(String(post?.[1]?.body))).toEqual({ other_participant_id: participant.id })
   })

@@ -10,6 +10,7 @@ import { Tabs, tabPanelProps } from '../../components/Tabs'
 import { LoadingCard } from '../../components/Skeleton'
 import { notify } from '../../components/Feedback'
 import { usePersistentState } from '../../lib/persist'
+import { FormDialog } from '../../components/Mobile'
 
 type Role = 'mentee' | 'mentor' | 'curator' | 'administrator'
 type Visibility = 'private' | 'mentor_only' | 'community'
@@ -48,9 +49,8 @@ function PrayerForm({ editing, isMentee, canCommunity, hasMentor, csrfToken, onS
       onSaved()
     } catch (cause) { setError(safeMessage(cause)) } finally { setBusy(false) }
   }
-  return <Card variant="featured" className="p-5 sm:p-7">
-    <h2 className="section-title">{editing ? 'Edit prayer request' : 'New prayer request'}</h2>
-    <form className="mt-4 grid gap-4" onSubmit={save}>
+  return <FormDialog title={editing ? 'Edit prayer request' : 'New prayer request'} description="Private by default. Share only what you choose." onClose={onCancel}>
+    <form className="grid gap-4" onSubmit={save}>
       <TextField id="prayer-title" label="Title" required maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} />
       <TextAreaField id="prayer-body" label="Prayer request" required rows={4} maxLength={5000} value={body} onChange={(e) => setBody(e.target.value)} />
       <fieldset className="grid gap-2"><legend className="mb-1 text-sm font-medium">Who can see this?</legend>
@@ -64,7 +64,7 @@ function PrayerForm({ editing, isMentee, canCommunity, hasMentor, csrfToken, onS
       {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
       <div className="flex gap-3"><Button type="submit" disabled={busy}>{busy ? 'Saving…' : editing ? 'Save changes' : 'Save prayer'}</Button><Button variant="secondary" disabled={busy} onClick={onCancel}>Cancel</Button></div>
     </form>
-  </Card>
+  </FormDialog>
 }
 
 function Encouragements({ items, heading }: { items: Encouragement[]; heading: string }) {
@@ -139,7 +139,7 @@ export function PrayerApp({ user, csrfToken, initialPrayer, onInitialPrayerOpene
   const empty = { mine: showArchived ? 'No archived prayer requests.' : 'No prayer requests match these filters.', answered: 'Answered prayers and praise reports will gather here.', shared: 'Requests you share with your mentor will appear here.', mentor: 'No requests have been shared with you by your assigned mentees.', community: 'No community prayer requests are currently shared.' }[view]
 
   return <section aria-labelledby="prayer-heading" className="grid gap-5">
-    <PageHeader fab level={1} headingId="prayer-heading" title="Prayer Vault" description="Private by default. Share only what you choose." action={!formOpen ? <Button onClick={() => { setComposing(true); setNotice('') }}><Icon name="plus" className="mr-1.5 size-4" />New Prayer</Button> : undefined} />
+    <PageHeader fab level={1} headingId="prayer-heading" title="Prayer Vault" description="Private by default. Share only what you choose." action={<Button onClick={() => { setComposing(true); setNotice('') }}><Icon name="plus" className="mr-1.5 size-4" />New Prayer</Button>} />
     {formOpen && <PrayerForm key={editing?.id ?? 'new'} editing={editing} isMentee={isMentee} canCommunity={canCommunity} hasMentor={hasMentor} csrfToken={csrfToken}
       onSaved={() => { setComposing(false); setEditing(null); setNotice('Prayer request saved.'); void load() }} onCancel={() => { setComposing(false); setEditing(null) }} />}
     <Tabs label="Prayer sections" idPrefix="prayers" options={views} value={view} onChange={(next) => { setView(next); setError(''); setNotice(''); setAnswering(null) }} />
@@ -166,7 +166,7 @@ export function PrayerApp({ user, csrfToken, initialPrayer, onInitialPrayerOpene
                 ? <form className="grid gap-3" onSubmit={(event) => { event.preventDefault(); void answer(item.id) }}><TextAreaField id={`testimony-${item.id}`} label="How did God answer?" hint="Optional. Your praise report stays with this request's privacy." rows={3} maxLength={5000} value={testimony} onChange={(e) => setTestimony(e.target.value)} /><div className="flex gap-2"><Button type="submit" disabled={busy}>Mark answered</Button><Button variant="secondary" onClick={() => setAnswering(null)}>Cancel</Button></div></form>
                 : <div className="flex flex-wrap gap-2">
                   {item.status === 'active' && <Button className="min-h-10 px-4 py-2 text-sm" disabled={busy} onClick={() => { setAnswering(item.id); setTestimony('') }}>Mark answered</Button>}
-                  <Button variant="secondary" className="min-h-10 px-4 py-2 text-sm" disabled={busy} onClick={() => { setEditing(item); setComposing(false); window.scrollTo?.({ top: 0, behavior: 'smooth' }) }}>Edit</Button>
+                  <Button variant="secondary" className="min-h-10 px-4 py-2 text-sm" disabled={busy} onClick={() => { setEditing(item); setComposing(false); undefined }}>Edit</Button>
                   <Button variant="tertiary" className="min-h-10 px-4 py-2 text-sm" disabled={busy} onClick={() => void archive(item.id)}>Archive</Button>
                 </div>)}
               {view === 'answered' && <Button variant="tertiary" className="min-h-10 px-4 py-2 text-sm" disabled={busy} onClick={() => void archive(item.id)}>Archive</Button>}

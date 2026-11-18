@@ -6,11 +6,10 @@ import { TextAreaField, TextField } from '../../components/FormFields'
 import { EmptyState } from '../../components/EmptyState'
 import { Icon } from '../../components/Icon'
 import { PageHeader } from '../../components/PageHeader'
-import { SectionCard } from '../../components/SectionCard'
 import { Tabs, tabPanelProps } from '../../components/Tabs'
 import { ActionMenu, type ActionMenuItem } from '../../components/ActionMenu'
 import { m } from 'motion/react'
-import { ResponsiveSheet } from '../../components/Mobile'
+import { FormDialog } from '../../components/Mobile'
 import { expand, pageEnter } from '../../lib/motion'
 import { ExportToDriveButton } from '../integrations/Drive'
 import { SessionRoom } from './SessionRoom'
@@ -101,6 +100,8 @@ export function SessionApp({ user, csrfToken, initialSessionId, onInitialSession
   const [scriptureFocus, setScriptureFocus] = useState('')
   const [composing, setComposing] = useState(false)
   const [instantOpen, setInstantOpen] = useState(false)
+  // Errors from a form shown in a dialog appear inside that dialog, not on the page behind it.
+  const [formError, setFormError] = useState('')
   const [roomOpen, setRoomOpen] = useState(false)
   const [mentorAvailability, setMentorAvailability] = useState<AvailabilitySlot[]>([])
   const [loading, setLoading] = useState(true)
@@ -137,19 +138,19 @@ export function SessionApp({ user, csrfToken, initialSessionId, onInitialSession
   }, [initialSessionId])
 
   async function schedule(event: FormEvent) {
-    event.preventDefault(); setBusy(true); setError(''); setNotice('')
+    event.preventDefault(); setBusy(true); setFormError(''); setNotice('')
     try {
-      const item = await apiRequest<MentorshipSession>('/sessions/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...form, scripture_focus: scriptureFocus, other_participant_id: scheduleParticipant }) }, csrfToken)
-      setSelected(item); setScriptureFocus(''); setComposing(false); setNotice('Session scheduled.'); notify('Session booked', { celebrate: true, announce: false }); await loadSessions()
-    } catch (cause) { setError(errorMessage(cause)) } finally { setBusy(false) }
+      await apiRequest<MentorshipSession>('/sessions/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...form, scripture_focus: scriptureFocus, other_participant_id: scheduleParticipant }) }, csrfToken)
+      setScriptureFocus(''); setComposing(false); setNotice('Session scheduled.'); notify('Session booked', { celebrate: true, announce: false }); await loadSessions()
+    } catch (cause) { setFormError(errorMessage(cause)) } finally { setBusy(false) }
   }
 
   async function startInstantMeet(event: FormEvent) {
-    event.preventDefault(); setBusy(true); setError(''); setNotice('')
+    event.preventDefault(); setBusy(true); setFormError(''); setNotice('')
     try {
-      const item = await apiRequest<MentorshipSession>('/sessions/instant-meet/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ other_participant_id: scheduleParticipant }) }, csrfToken)
-      setInstantOpen(false); setSelected(item); setNotice('Your Meet room is ready. Use Join Session to enter; the other participant has been notified.'); await loadSessions()
-    } catch (cause) { setError(cause instanceof ApiError && (cause.status === 409 || cause.status === 502) ? cause.message : errorMessage(cause)) } finally { setBusy(false) }
+      await apiRequest<MentorshipSession>('/sessions/instant-meet/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ other_participant_id: scheduleParticipant }) }, csrfToken)
+      setInstantOpen(false); setNotice('Your Meet room is ready. Use Join Session to enter; the other participant has been notified.'); await loadSessions()
+    } catch (cause) { setFormError(cause instanceof ApiError && (cause.status === 409 || cause.status === 502) ? cause.message : errorMessage(cause)) } finally { setBusy(false) }
   }
 
   async function refreshSelected() {
@@ -170,23 +171,27 @@ export function SessionApp({ user, csrfToken, initialSessionId, onInitialSession
 
   const views: { value: View; label: string }[] = [{ value: 'upcoming', label: 'Upcoming' }, { value: 'history', label: 'Past' }, { value: 'requests', label: 'Requests' }]
   const canSchedule = participants.length > 0
-  const showForm = !selected && view === 'upcoming' && canSchedule && (composing || (!loading && sessions.length === 0))
   const emptyText = view === 'history' ? 'Completed or cancelled sessions will appear here.' : view === 'requests' ? 'Reschedule proposals waiting for an answer will appear here.' : 'No upcoming sessions are scheduled.'
-  const scheduleCard = <SectionCard title="Schedule a session" description="Times are entered and displayed in East Africa Time (Africa/Dar_es_Salaam)."><form className="grid gap-4 sm:grid-cols-2" onSubmit={schedule}><label htmlFor="session-participant" className="grid gap-1.5 text-sm font-medium">Meet with<select id="session-participant" required className="min-h-11 rounded-lg border border-muted bg-white px-3" value={scheduleParticipant} onChange={(e) => setScheduleParticipant(e.target.value)}>{participants.map((person) => <option key={person.id} value={person.id}>{person.display_name} ({person.role})</option>)}</select></label>{mentorAvailability.length > 0 && <div className="grid gap-1.5 sm:col-span-2"><p className="text-sm font-medium">Your mentor is usually available</p><div className="flex flex-wrap gap-2">{mentorAvailability.map((slot) => <button type="button" key={`${slot.weekday}-${slot.start_time}`} className="min-h-9 rounded-full border border-ink/15 bg-white px-3.5 text-sm hover:bg-brand-soft" onClick={() => setForm({ ...form, start_at: nextSlotStart(slot) })}>{formatSlot(slot)}</button>)}</div></div>}<TextField id="session-start" label="Date and time (East Africa Time)" type="datetime-local" required value={form.start_at} onChange={(e) => setForm({ ...form, start_at: e.target.value })} /><label htmlFor="session-duration" className="grid gap-1.5 text-sm font-medium">Duration<select id="session-duration" className="min-h-11 rounded-lg border border-muted bg-white px-3" value={form.duration_minutes} onChange={(e) => setForm({ ...form, duration_minutes: Number(e.target.value) })}>{[30, 45, 60, 90, 120].map((minutes) => <option key={minutes} value={minutes}>{minutes} minutes</option>)}</select></label><label htmlFor="session-format" className="grid gap-1.5 text-sm font-medium">Meeting format<select id="session-format" className="min-h-11 rounded-lg border border-muted bg-white px-3" value={form.format} onChange={(e) => setForm({ ...form, format: e.target.value as MeetingFormat })}><option value="in_person">In person</option><option value="online">Online</option><option value="phone">Phone</option></select></label><TextField id="session-location" label="Location (optional)" maxLength={500} value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} /><TextField id="session-link" label="Meeting link (optional)" type="url" value={form.meeting_link} onChange={(e) => setForm({ ...form, meeting_link: e.target.value })} /><TextField id="session-scripture" label="Scripture focus (optional)" placeholder="e.g. Colossians 3:23" maxLength={255} value={scriptureFocus} onChange={(e) => setScriptureFocus(e.target.value)} /><div className="sm:col-span-2"><Button type="submit" disabled={busy || !scheduleParticipant}>{busy ? 'Scheduling…' : 'Schedule session'}</Button></div></form>{composing && <Button variant="tertiary" className="mt-2" onClick={() => setComposing(false)}>Cancel</Button>}</SectionCard>
+  const scheduleForm = <form className="grid gap-4 sm:grid-cols-2" onSubmit={schedule}><label htmlFor="session-participant" className="grid gap-1.5 text-sm font-medium">Meet with<select id="session-participant" required className="min-h-11 rounded-lg border border-muted bg-white px-3" value={scheduleParticipant} onChange={(e) => setScheduleParticipant(e.target.value)}>{participants.map((person) => <option key={person.id} value={person.id}>{person.display_name} ({person.role})</option>)}</select></label>{mentorAvailability.length > 0 && <div className="grid gap-1.5 sm:col-span-2"><p className="text-sm font-medium">Your mentor is usually available</p><div className="flex flex-wrap gap-2">{mentorAvailability.map((slot) => <button type="button" key={`${slot.weekday}-${slot.start_time}`} className="min-h-9 rounded-full border border-ink/15 bg-white px-3.5 text-sm hover:bg-brand-soft" onClick={() => setForm({ ...form, start_at: nextSlotStart(slot) })}>{formatSlot(slot)}</button>)}</div></div>}<TextField id="session-start" label="Date and time (East Africa Time)" type="datetime-local" required value={form.start_at} onChange={(e) => setForm({ ...form, start_at: e.target.value })} /><label htmlFor="session-duration" className="grid gap-1.5 text-sm font-medium">Duration<select id="session-duration" className="min-h-11 rounded-lg border border-muted bg-white px-3" value={form.duration_minutes} onChange={(e) => setForm({ ...form, duration_minutes: Number(e.target.value) })}>{[30, 45, 60, 90, 120].map((minutes) => <option key={minutes} value={minutes}>{minutes} minutes</option>)}</select></label><label htmlFor="session-format" className="grid gap-1.5 text-sm font-medium">Meeting format<select id="session-format" className="min-h-11 rounded-lg border border-muted bg-white px-3" value={form.format} onChange={(e) => setForm({ ...form, format: e.target.value as MeetingFormat })}><option value="in_person">In person</option><option value="online">Online</option><option value="phone">Phone</option></select></label><TextField id="session-location" label="Location (optional)" maxLength={500} value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} /><TextField id="session-link" label="Meeting link (optional)" type="url" value={form.meeting_link} onChange={(e) => setForm({ ...form, meeting_link: e.target.value })} /><TextField id="session-scripture" label="Scripture focus (optional)" placeholder="e.g. Colossians 3:23" maxLength={255} value={scriptureFocus} onChange={(e) => setScriptureFocus(e.target.value)} />{formError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-900 sm:col-span-2">{formError}</p>}<div className="flex flex-wrap gap-2 sm:col-span-2"><Button type="submit" disabled={busy || !scheduleParticipant}>{busy ? 'Scheduling…' : 'Schedule session'}</Button><Button variant="tertiary" onClick={() => { setComposing(false); setFormError('') }}>Cancel</Button></div></form>
   return <section className="grid gap-5" aria-labelledby="sessions-title">
-    <PageHeader fab level={1} headingId="sessions-title" title="My Sessions" description="Schedule, join and review your mentorship sessions." action={canSchedule && !selected ? <div className="flex flex-wrap gap-2"><Button variant="secondary" onClick={() => { setInstantOpen(!instantOpen); setNotice('') }}><Icon name="video" className="mr-1.5 size-4" />Instant Meet</Button>{!showForm && <Button onClick={() => { setView('upcoming'); setComposing(true); setNotice('') }}><Icon name="plus" className="mr-1.5 size-4" />New session</Button>}</div> : undefined} />
-    <ResponsiveSheet open={instantOpen && !selected} title="Instant Meet" onClose={() => setInstantOpen(false)}><SectionCard title="Start an instant Meet" description="Creates a 30-minute video call starting now on your Google Calendar and invites the other participant. For urgent prayer and counsel."><form className="flex flex-wrap items-end gap-3" onSubmit={(event) => void startInstantMeet(event)}><label htmlFor="instant-participant" className="grid gap-1.5 text-sm font-medium">Meet with<select id="instant-participant" className="min-h-11 rounded-lg border border-muted bg-white px-3" value={scheduleParticipant} onChange={(e) => setScheduleParticipant(e.target.value)}>{participants.map((person) => <option key={person.id} value={person.id}>{person.display_name}</option>)}</select></label><Button type="submit" disabled={busy || !scheduleParticipant}>{busy ? 'Creating…' : 'Start Meet now'}</Button><Button variant="tertiary" onClick={() => setInstantOpen(false)}>Cancel</Button></form></SectionCard></ResponsiveSheet>
+    <PageHeader fab level={1} headingId="sessions-title" title="My Sessions" description="Schedule, join and review your mentorship sessions." action={canSchedule && !selected ? <div className="flex flex-wrap gap-2"><Button variant="secondary" onClick={() => { setFormError(''); setInstantOpen(true); setNotice('') }}><Icon name="video" className="mr-1.5 size-4" />Instant Meet</Button><Button onClick={() => { setFormError(''); setView('upcoming'); setComposing(true); setNotice('') }}><Icon name="plus" className="mr-1.5 size-4" />New session</Button></div> : undefined} />
+    <FormDialog open={instantOpen && !selected} title="Start an instant Meet" description="Creates a 30-minute video call starting now on your Google Calendar and invites the other participant. For urgent prayer and counsel." onClose={() => { setInstantOpen(false); setFormError('') }}>
+      <form className="grid gap-4" onSubmit={(event) => void startInstantMeet(event)}>
+        <label htmlFor="instant-participant" className="grid gap-1.5 text-sm font-medium">Meet with<select id="instant-participant" className="min-h-11 rounded-lg border border-muted bg-white px-3" value={scheduleParticipant} onChange={(e) => setScheduleParticipant(e.target.value)}>{participants.map((person) => <option key={person.id} value={person.id}>{person.display_name}</option>)}</select></label>
+        {formError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-900">{formError}</p>}
+        <div className="flex flex-wrap gap-2"><Button type="submit" disabled={busy || !scheduleParticipant}>{busy ? 'Creating…' : 'Start Meet now'}</Button><Button variant="tertiary" onClick={() => { setInstantOpen(false); setFormError('') }}>Cancel</Button></div>
+      </form>
+    </FormDialog>
     <Tabs label="Session sections" idPrefix="sessions" options={views} value={view} onChange={(next) => { setSelected(null); setRoomOpen(false); setComposing(false); setView(next) }} />
     {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-red-900">{error}</p>}{notice && <p role="status" className="rounded-xl bg-brand-soft p-3 text-sm text-brand">{notice}</p>}
     <m.div key={`${view}-${selected?.id ?? 'list'}-${roomOpen ? 'room' : 'detail'}`} {...pageEnter} {...tabPanelProps('sessions', view)} className="grid gap-4 focus-visible:outline-none">
       {selected && roomOpen ? <SessionRoom sessionId={selected.id} otherName={selected.other_participant_name} csrfToken={csrfToken} onExit={() => { setRoomOpen(false); void refreshSelected() }} />
         : selected ? <SessionDetail session={selected} user={user} csrfToken={csrfToken} busy={busy} onAction={renderAction} onRefresh={refreshSelected} onBack={() => setSelected(null)} onError={setError} onOpenRoom={() => setRoomOpen(true)} onOpenSettings={onOpenSettings} />
         : <>
-          {showForm && !composing && scheduleCard}
-          <ResponsiveSheet open={showForm && composing} title="New session" onClose={() => setComposing(false)}>{scheduleCard}</ResponsiveSheet>
+          <FormDialog open={composing} title="Schedule a session" description="Times are entered and shown in East Africa Time." onClose={() => { setComposing(false); setFormError('') }}>{scheduleForm}</FormDialog>
           {loading ? <LoadingCard label="Loading sessions…" />
             : sessions.length ? <ul className="stagger grid gap-3">{sessions.map((item) => <li key={item.id}><SessionCard session={item} onOpenSettings={onOpenSettings} onOpen={() => { setSelected(item); setError(''); setNotice('') }} /></li>)}</ul>
-              : <EmptyState icon="calendar" title={emptyText} />}
+              : <EmptyState icon="calendar" title={emptyText} action={view === 'upcoming' && canSchedule ? <Button onClick={() => { setFormError(''); setComposing(true) }}>Schedule a session</Button> : undefined} />}
           {view === 'upcoming' && !canSchedule && !loading && <Card className="p-5 text-muted">Session scheduling becomes available once you are connected with a mentor. Mentees can find one under Mentorship.</Card>}
         </>}
     </m.div>
