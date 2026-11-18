@@ -279,3 +279,9 @@ Verification on 2026-11-18: type check, production build and all 118 frontend te
 Implemented: the splash, welcome, sign-in and About pages were redesigned to say less and look deliberate rather than generated. The mountain scene, glowing sun, walking figure, three swipeable marketing slides, feature bullets, "How it works" steps and six feature cards are gone. The look is flat deep green with two thin gold hairlines that cross off-centre (placed so they never touch text), one serif wordmark, and a single dictionary-style line explaining the name: "phronesis /frəˈniːsɪs/ Practical wisdom: knowing what is right, and how to do it." The welcome screen has two choices: Sign in, and Create an account (which now opens registration; before, both led to sign-in). Sign-in loses its taglines and paragraph (just the mark, "Sign in", Google, email and password). The About page is a hero with that line and one button, three plain rows (Devotions, Mentoring, Prayer), and a short Google note that keeps the explanation Google's review needs. Privacy and Terms are unchanged, placeholders included.
 
 Verification on 2026-11-18: type check, production build and all 119 frontend tests passed (tests updated to the new wording, plus one new for Create an account). Screenshots checked each screen at phone and desktop widths.
+
+## Landing screens: no lines, centred on small screens
+
+Implemented: the thin gold hairlines were removed from the splash, welcome and About screens. On screens below 1024 px the welcome screen and the About hero are centred (text and buttons); on large screens they stay left-aligned beside the sign-in side. Sign-in was already centred.
+
+Verification on 2026-11-18: type check, production build, all 119 frontend tests and all 202 backend tests passed.

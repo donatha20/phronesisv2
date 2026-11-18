@@ -39,7 +39,6 @@ const rows = [
 function AboutPage() {
   return <PublicShell>
     <section className="public-hero">
-      <span className="intro-lines" aria-hidden="true" />
       <div className="public-hero-copy">
         <p className="public-ipa"><span>phronesis</span> <i>/frəˈniːsɪs/</i></p>
         <h1>Practical wisdom: knowing what is right, and how to do it.</h1>

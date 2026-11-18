@@ -14,15 +14,9 @@ export function CrossMark({ className = '' }: { className?: string }) {
 const PRONUNCIATION = '/frəˈniːsɪs/'
 const MEANING = 'Practical wisdom: knowing what is right, and how to do it.'
 
-/** Two thin gold lines crossing off-centre; the only decoration on the intro screens. */
-function Lines() {
-  return <span className="intro-lines" aria-hidden="true" />
-}
-
-/** The brand side of the large-screen layout; on phones it is only the lines behind the welcome screen. */
+/** The brand side of the large-screen layout (hidden on phones, where the welcome screen is centred on its own). */
 export function BrandPanel({ className = '' }: { className?: string }) {
   return <aside className={`brand-panel ${className}`} aria-label="About Phronesis">
-    <Lines />
     <a href="/about" className="brand-panel-mark"><CrossMark className="h-7 w-5 text-[#e5ce86]" /><span>Phronesis</span></a>
     <p className="brand-panel-quote"><span className="quote-word">phronesis</span><i>{PRONUNCIATION}</i><span className="quote-text">{MEANING}</span></p>
     <nav aria-label="About" className="brand-panel-links"><a href="/about">About</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
@@ -31,7 +25,6 @@ export function BrandPanel({ className = '' }: { className?: string }) {
 
 export function SplashScreen() {
   return <section aria-label="Phronesis splash screen" className="welcome-screen splash-screen">
-    <Lines />
     <div className="splash-center">
       <CrossMark className="splash-cross h-12 w-9 text-[#e5ce86]" />
       <h1 className="wordmark">Phronesis</h1>
