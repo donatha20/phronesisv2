@@ -261,3 +261,9 @@ Verification on 2026-11-18: type check, production build and all 117 frontend te
 Implemented: one shared back link (`BackLink`, an arrow and the name of the place you return to, with an accessible name "Back to …") replaces the differently styled back buttons. It is used for a sphere's own page and a goal (Life Spheres), a devotion reading (Devotionals), a media episode and an opened series (Media Hub), a session and its room (Sessions), and for Profile, Settings and Notifications, which open from the header and now return to the page the member came from. Master-detail screens that show both panes together (administrator content review, the mentor's mentee goals) and the in-place forms and pop-ups have no drill-down to go back from, so they keep their existing close and cancel controls.
 
 Verification on 2026-11-18: type check, production build and all 118 frontend tests passed (1 new, 1 extended). Screenshots checked a sphere's page and a session on a 360 px phone, and Settings on desktop.
+
+## Phone edges
+
+Implemented: on phones (below 640 px) the page margin is 12 px instead of 16 px, the avatar is pulled in line with it, the bottom bar's first and last buttons start and end at the same margin, and cards use 16 px of side padding instead of 20 to 28 px. Measured at 360 px and 390 px: the title, the cards and the first bottom bar button all start at 12 px, and the avatar, the cards and the last bottom bar button all end 12 px from the right edge, with no sideways overflow. Larger screens and the public pages are unchanged (the margin is set only inside the dashboard). The Home ring labels were reduced slightly so two long names do not touch.
+
+Verification on 2026-11-18: type check, production build and all 118 frontend tests passed. Screenshots checked Progress, Life Spheres, Settings and Home at 360 px.

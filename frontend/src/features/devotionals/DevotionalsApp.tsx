@@ -135,7 +135,7 @@ function MenteeDashboard({ user, daily, onRead, onNavigate }: {
     <SectionCard title="Your 5 Life Spheres Progress" headingId="spheres-heading" action={<TextAction onClick={() => onNavigate('growth')}>View goals</TextAction>}>
       <div className="grid grid-cols-5 gap-1 sm:gap-3">{dashboardSpheres.map(({ key, label, color }) => <button key={key} className="flex min-w-0 flex-col items-center gap-2 rounded-xl py-2 text-center hover:bg-canvas" onClick={() => onNavigate('growth')}>
         <ProgressRing value={sphereProgress.find((item) => item.life_sphere === key)?.percent ?? 0} label={label} size={56} className={color} />
-        <span className="text-[.65rem] font-medium leading-tight text-ink sm:text-xs">{label}</span>
+        <span className="text-[.6rem] font-medium leading-tight text-ink sm:text-xs">{label}</span>
       </button>)}</div>
     </SectionCard>
 

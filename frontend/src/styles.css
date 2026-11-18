@@ -513,6 +513,16 @@ input[type="checkbox"]:checked { animation: check-pop .32s var(--ease-out); }
 .back-link { display: inline-flex; align-items: center; justify-self: start; gap: .1rem; min-height: 2.75rem; margin-left: -.6rem; margin-bottom: -.35rem; border-radius: 9999px; padding: 0 .9rem 0 .4rem; color: var(--color-brand); font-size: .95rem; font-weight: 600; transition: background-color 150ms ease; }
 .back-link:hover { background: var(--color-brand-soft); }
 .back-link:active { background: var(--color-brand-soft); transform: scale(.98); }
+/* Phones: content, top bar and bottom bar share one narrow side margin, so cards run close to the edges. */
+@media (max-width: 639px) {
+  .dashboard-app { --page-gutter: .75rem; }
+  .sidebar-dashboard-content { padding-inline: var(--page-gutter); }
+  /* The avatar's own padding would push it in from the margin; pull it back so its edge matches the cards'. */
+  .account-menu-trigger { margin-right: -.15rem; }
+  .dashboard-bottom-nav > div.grid { padding-inline: var(--page-gutter); }
+  /* Less space inside cards on the sides, so more of the width is content. */
+  article.rounded-card { padding-inline: 1rem; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
