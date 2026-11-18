@@ -250,7 +250,7 @@ function App() {
       </header>}
 
       <main>
-        {showIntro && welcomeStage === 'splash' ? <SplashScreen /> : showIntro && welcomeStage === 'onboarding' ? <m.div key="onboarding" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6 }}><OnboardingScreen onGetStarted={() => { changeAuthMode('login'); setWelcomeStage('auth') }} onSignIn={() => { changeAuthMode('login'); setWelcomeStage('auth') }} /></m.div> : <PageContainer className={`${showAuthPage ? 'auth-page-container' : approvedUser?.display_name.trim() ? 'dashboard-root min-h-screen max-w-none px-0 py-0' : 'grid grid-cols-1 min-h-[calc(100svh-5rem)] place-items-center py-4 sm:py-14 lg:py-16'}`}>
+        {showIntro && welcomeStage === 'splash' ? <SplashScreen /> : showIntro && welcomeStage === 'onboarding' ? <m.div key="onboarding" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6 }}><OnboardingScreen onGetStarted={() => { changeAuthMode('register'); setWelcomeStage('auth') }} onSignIn={() => { changeAuthMode('login'); setWelcomeStage('auth') }} /></m.div> : <PageContainer className={`${showAuthPage ? 'auth-page-container' : approvedUser?.display_name.trim() ? 'dashboard-root min-h-screen max-w-none px-0 py-0' : 'grid grid-cols-1 min-h-[calc(100svh-5rem)] place-items-center py-4 sm:py-14 lg:py-16'}`}>
           <div className="w-full min-w-0">
             {loading ? (
               <Card className="p-8 text-center" aria-live="polite">

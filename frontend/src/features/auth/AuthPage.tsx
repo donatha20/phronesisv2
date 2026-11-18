@@ -36,18 +36,12 @@ export function AuthPage({
 
   // Large screens: the brand panel on the left, the form on the right. Phones: the form alone.
   return <div className="auth-split"><BrandPanel className="auth-brand" /><section className="auth-entry-screen mx-auto flex min-h-[calc(100svh-2rem)] w-full max-w-sm flex-col justify-center px-2 py-8 text-center" aria-labelledby="auth-page-title">
-    <div className="auth-logo mb-8 flex flex-col items-center">
-      <CrossMark className="mb-2 h-12 w-9 text-brand" />
-      <p className="font-serif text-2xl tracking-[.13em] text-brand">PHRONESIS</p>
-      <p className="mt-1 text-xs leading-5 text-muted">Christian Mentorship &amp;<br />Discipleship Platform</p>
-    </div>
+    <div className="auth-logo mb-9 flex items-center justify-center gap-2.5 text-brand"><CrossMark className="h-7 w-5" /><span className="font-serif text-2xl">Phronesis</span></div>
 
-    <h1 id="auth-page-title" className="text-[1.7rem] font-semibold tracking-tight">
-      {isLogin ? 'Sign in to Phronesis' : isRegister ? 'Create your account' : 'Forgot password?'}
+    <h1 id="auth-page-title" className="text-[1.6rem] font-semibold tracking-tight">
+      {isLogin ? 'Sign in' : isRegister ? 'Create an account' : 'Reset your password'}
     </h1>
-    <p className="mt-1 text-sm text-muted">
-      {isLogin ? 'Continue your journey of faith, growth, and mentorship.' : isRegister ? 'Begin your journey of faith, growth, and mentorship.' : 'Enter your email and we’ll send a link to reset your password.'}
-    </p>
+    {mode === 'forgot' && <p className="mt-1 text-sm text-muted">We’ll email you a link to reset it.</p>}
 
     {error && <p role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 p-3 text-left text-sm text-red-800">{error}</p>}
     {notice && <p role="status" className="mt-5 rounded-xl border border-brand/20 bg-brand-soft p-3 text-left text-sm text-ink">{notice}</p>}
@@ -56,7 +50,7 @@ export function AuthPage({
       {googleSignInAvailable
         ? <a className="inline-flex min-h-12 items-center justify-center gap-3 rounded-full border border-[#d9dfdb] bg-white px-5 py-3 text-sm font-semibold text-ink shadow-sm transition hover:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" href={googleStartUrl}><span aria-hidden="true" className="font-bold text-[#4285f4]">G</span>Continue with Google</a>
         : <><button type="button" disabled className="inline-flex min-h-12 items-center justify-center gap-3 rounded-full border border-[#d9dfdb] bg-white px-5 py-3 text-sm font-semibold text-muted opacity-75"><span aria-hidden="true" className="font-bold text-[#4285f4]">G</span>Continue with Google</button><p className="-mt-1 text-center text-xs text-muted">Google sign-in is not configured yet. Email sign-in is available.</p></>}
-      <div className="auth-divider flex items-center gap-3 text-xs text-muted"><span className="h-px flex-1 bg-[#e5eae4]" />or continue with email<span className="h-px flex-1 bg-[#e5eae4]" /></div>
+      <div className="auth-divider flex items-center gap-3 text-xs text-muted"><span className="h-px flex-1 bg-[#e5eae4]" />or<span className="h-px flex-1 bg-[#e5eae4]" /></div>
     </div>}
 
     <form className={`${isLogin ? 'mt-4' : 'mt-7'} grid gap-4 text-left`} onSubmit={onSubmit}>
@@ -78,6 +72,6 @@ export function AuthPage({
     {isLogin && <p className="mt-5 text-sm text-muted">Don&apos;t have an account? <button className="font-semibold text-brand underline decoration-brand/40 underline-offset-4 hover:text-brand-bright" onClick={() => onModeChange('register')}>Sign Up</button></p>}
     {isRegister && <p className="mt-4 text-sm text-muted">Already have an account? <button className="font-semibold text-brand underline underline-offset-4" onClick={() => onModeChange('login')}>Sign In</button></p>}
     {mode === 'forgot' && <button className="mt-5 min-h-10 text-sm font-medium text-brand underline underline-offset-4" onClick={() => onModeChange('login')}>Back to sign in</button>}
-    <nav aria-label="Legal" className="auth-legal"><a href="/about">About Phronesis</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
+    <nav aria-label="Legal" className="auth-legal"><a href="/about">About</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
   </section></div>
 }

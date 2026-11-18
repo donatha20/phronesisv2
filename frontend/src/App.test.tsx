@@ -26,12 +26,20 @@ function mockSession(session: Record<string, unknown>, profileResponse?: Record<
 
 describe('authentication and onboarding screens', () => {
   async function continueFromOnboarding() {
-    fireEvent.click(await screen.findByRole('button', { name: 'Get Started' }, { timeout: 3000 }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign in' }, { timeout: 3000 }))
   }
 
   async function enterSignIn() {
-    fireEvent.click(await screen.findByRole('button', { name: 'I already have an account' }, { timeout: 3000 }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign in' }, { timeout: 3000 }))
   }
+
+  it('opens registration from the welcome screen’s Create an account', async () => {
+    mockSession({ authenticated: false, accountStatus: null, googleSignInAvailable: false })
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Create an account' }, { timeout: 3000 }))
+    expect(await screen.findByRole('heading', { name: 'Create an account' })).toBeTruthy()
+    expect(screen.getByRole('textbox', { name: 'Full name' })).toBeTruthy()
+  })
 
   it('offers email registration when Google is not configured without inventing a signed-in user', async () => {
     mockSession({ authenticated: false, accountStatus: null, googleSignInAvailable: false })
@@ -39,7 +47,7 @@ describe('authentication and onboarding screens', () => {
     render(<App />)
 
     await continueFromOnboarding()
-    expect(await screen.findByRole('heading', { name: 'Sign in to Phronesis' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeTruthy()
     expect(screen.getByRole('textbox', { name: 'Email address' })).toBeTruthy()
     expect(screen.getByLabelText('Remember me')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Sign Up' })).toBeTruthy()
@@ -153,7 +161,7 @@ describe('production readiness', () => {
       return jsonResponse({}, 404)
     }))
     render(<App />)
-    fireEvent.click(await screen.findByRole('button', { name: 'Get Started' }, { timeout: 3000 }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign in' }, { timeout: 3000 }))
     fireEvent.change(await screen.findByRole('textbox', { name: 'Email address' }), { target: { value: 'person@example.org' } })
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'not the password' } })
     fireEvent.click(screen.getAllByRole('button', { name: 'Sign In' }).at(-1)!)

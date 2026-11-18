@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { CrossMark, IntroScene } from '../auth/WelcomeScreens'
+import { CrossMark } from '../auth/WelcomeScreens'
 
 export type PublicPath = '/about' | '/privacy' | '/terms'
 export const publicPaths: PublicPath[] = ['/about', '/privacy', '/terms']
@@ -15,7 +15,7 @@ const EFFECTIVE_DATE = '[effective date]'
 function PublicShell({ children }: { children: ReactNode }) {
   return <div className="public-page">
     <header className="public-header">
-      <a href="/about" className="flex min-w-0 items-center gap-2.5 text-brand"><CrossMark className="h-8 w-6 shrink-0" /><span className="font-serif text-lg tracking-[.14em]">PHRONESIS</span></a>
+      <a href="/about" className="public-brand flex min-w-0 items-center gap-2.5"><CrossMark className="h-7 w-5 shrink-0" /><span className="font-serif text-xl">Phronesis</span></a>
       <nav aria-label="Public" className="flex items-center gap-1 text-sm font-medium sm:gap-3">
         <a className="public-link" href="/about">About</a>
         <a className="public-link public-link-wide" href="/privacy">Privacy</a>
@@ -30,42 +30,29 @@ function PublicShell({ children }: { children: ReactNode }) {
   </div>
 }
 
-const steps = [
-  { title: 'Join your church community', text: 'Create an account with your email or Google. An administrator approves new members.' },
-  { title: 'Grow every day', text: 'Read the daily devotion, keep a private journal and set goals in five spheres of life.' },
-  { title: 'Walk with a mentor', text: 'Request a verified mentor, book sessions, pray together and meet on Google Meet.' },
-]
-const offers = [
-  { title: 'Daily devotions', text: 'Scripture, reflection and practical application, written and reviewed by your church.' },
-  { title: 'Five life spheres', text: 'Faith, calling, relationships, stewardship and wellbeing, with milestones and progress.' },
-  { title: 'Mentorship sessions', text: 'Agendas, shared and private notes, action items and calendar invites with Meet links.' },
-  { title: 'Prayer Vault', text: 'Keep prayers private, share them with your mentor, and record answered prayers.' },
-  { title: 'Media and library', text: 'Sermons, teaching series and study resources in one place.' },
-  { title: 'Privacy first', text: 'Prayers, reflections and notes are encrypted, and each role sees only what it needs.' },
+const rows = [
+  { title: 'Devotions', text: 'A short reading each day, and a private place to reflect.' },
+  { title: 'Mentoring', text: 'Meet with a mentor, plan sessions, keep notes together.' },
+  { title: 'Prayer', text: 'Private by default. Share only what you choose.' },
 ]
 
 function AboutPage() {
   return <PublicShell>
     <section className="public-hero">
-      <IntroScene />
+      <span className="intro-lines" aria-hidden="true" />
       <div className="public-hero-copy">
-        <CrossMark className="h-12 w-9 text-[#e5ce86]" />
-        <h1 className="mt-5 font-serif text-4xl leading-tight sm:text-5xl">Christian mentorship and discipleship for your church</h1>
-        <p className="mt-4 max-w-xl text-base leading-7 text-white/85 sm:text-lg">Phronesis helps members grow in wisdom, walk in purpose and live in Christ, with daily devotions, growth goals and mentors who walk alongside them.</p>
-        <div className="mt-7 flex flex-wrap gap-3"><a className="intro-primary public-hero-button" href="/">Get started <span aria-hidden="true">→</span></a><a className="public-hero-secondary" href="/">I already have an account</a></div>
+        <p className="public-ipa"><span>phronesis</span> <i>/frəˈniːsɪs/</i></p>
+        <h1>Practical wisdom: knowing what is right, and how to do it.</h1>
+        <p className="public-lede">One quiet place for your church’s devotions, mentoring and prayer.</p>
+        <a className="intro-primary public-open" href="/">Open Phronesis</a>
       </div>
     </section>
-    <section className="public-section" aria-labelledby="how-title">
-      <h2 id="how-title" className="public-h2">How it works</h2>
-      <ol className="mt-6 grid gap-4 sm:grid-cols-3">{steps.map((step, index) => <li key={step.title} className="public-card"><span className="public-step">{index + 1}</span><h3 className="mt-3 font-semibold">{step.title}</h3><p className="mt-1 text-sm leading-6 text-muted">{step.text}</p></li>)}</ol>
+    <section className="public-section" aria-label="What is inside">
+      <ul className="public-rows">{rows.map((row) => <li key={row.title}><h2>{row.title}</h2><p>{row.text}</p></li>)}</ul>
     </section>
-    <section className="public-section" aria-labelledby="offer-title">
-      <h2 id="offer-title" className="public-h2">What Phronesis offers</h2>
-      <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{offers.map((offer) => <li key={offer.title} className="public-card"><h3 className="font-semibold">{offer.title}</h3><p className="mt-1 text-sm leading-6 text-muted">{offer.text}</p></li>)}</ul>
-    </section>
-    <section className="public-section" aria-labelledby="google-title">
-      <h2 id="google-title" className="public-h2">How Phronesis uses Google</h2>
-      <p className="public-p">Signing in with Google is optional. If you connect Google Calendar, Phronesis adds your mentorship sessions to your calendar with a Google Meet link. If you connect Google Drive, Phronesis can only see files it creates for you or files you choose. See the <a href="/privacy">privacy policy</a> for details.</p>
+    <section className="public-section public-note" aria-labelledby="google-title">
+      <h2 id="google-title">Google</h2>
+      <p>Signing in with Google is optional. If you connect Calendar, Phronesis adds your sessions to it with a Meet link. If you connect Drive, Phronesis only touches files it creates or you choose. Details are in the <a href="/privacy">privacy policy</a>.</p>
     </section>
   </PublicShell>
 }

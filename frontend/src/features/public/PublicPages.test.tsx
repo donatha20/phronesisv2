@@ -8,8 +8,9 @@ afterEach(cleanup)
 describe('public pages', () => {
   it('describes Phronesis and how it uses Google on the about page', () => {
     render(<PublicPage path="/about" />)
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('Christian mentorship')
-    expect(screen.getByRole('heading', { name: 'How Phronesis uses Google' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('Practical wisdom')
+    expect(screen.getByRole('heading', { name: 'Google' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Open Phronesis' }).getAttribute('href')).toBe('/')
     expect(screen.getAllByRole('link', { name: 'Privacy' })[0].getAttribute('href')).toBe('/privacy')
   })
 
@@ -29,14 +30,13 @@ describe('public pages', () => {
 })
 
 describe('onboarding', () => {
-  it('offers three slides, skip and both entry buttons', () => {
+  it('has one screen with two clear choices and almost no text', () => {
     const onSignIn = vi.fn()
     const onGetStarted = vi.fn()
     render(<OnboardingScreen onGetStarted={onGetStarted} onSignIn={onSignIn} />)
-    expect(screen.getAllByRole('group', { name: /of 3/ })).toHaveLength(3)
-    expect(screen.getByRole('button', { name: 'Show slide 1' }).getAttribute('aria-current')).toBe('true')
-    fireEvent.click(screen.getByRole('button', { name: 'Skip' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Get Started' }))
+    expect(screen.getAllByRole('button')).toHaveLength(2)
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create an account' }))
     expect(onSignIn).toHaveBeenCalledOnce()
     expect(onGetStarted).toHaveBeenCalledOnce()
   })
