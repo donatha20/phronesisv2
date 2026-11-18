@@ -10,6 +10,8 @@ import { PageHeader } from '../../components/PageHeader'
 import { SectionCard } from '../../components/SectionCard'
 import { StatTile } from '../../components/StatTile'
 import { DriveFiles } from '../integrations/Drive'
+import { StatGrid } from '../../components/StatGrid'
+import { plural } from '../../lib/format'
 
 export type Profile = { id: string; email: string; display_name: string; role: Role; date_joined: string; google_linked: boolean; has_password: boolean }
 type Journey = {
@@ -62,7 +64,7 @@ export function ProfilePage({ csrfToken, onProfileChanged }: { csrfToken: string
     { label: 'Devotions', hint: 'Last 30 days', value: journey.devotions_last_30_days, icon: 'book' },
     { label: 'Goals active', hint: `${journey.completed_goals} completed`, value: journey.active_goals, icon: 'layers' },
     { label: 'Sessions completed', hint: profile?.role === 'mentor' ? 'With your mentees' : 'Mentorship sessions', value: journey.sessions_completed, icon: 'calendar' },
-    { label: 'Day streak', hint: `Longest ${journey.longest_streak_days} days`, value: journey.current_streak_days, icon: 'flame' },
+    { label: 'Day streak', hint: `Longest ${plural(journey.longest_streak_days, 'day')}`, value: journey.current_streak_days, icon: 'flame' },
   ] : []
   return <section className="grid gap-5" aria-labelledby="profile-title">
     <PageHeader level={1} headingId="profile-title" title="My Profile" description="Your account, progress and growth journey." />
@@ -70,16 +72,16 @@ export function ProfilePage({ csrfToken, onProfileChanged }: { csrfToken: string
     {profile && <Card className="p-5 sm:p-6">
       <div className="flex flex-wrap items-center gap-4">
         <span className="grid size-16 shrink-0 place-items-center rounded-full bg-accent text-xl font-bold text-brand-dark" aria-hidden="true">{initialsOf(profile.display_name)}</span>
-        <div className="min-w-0 flex-1"><h2 className="text-xl font-semibold">{profile.display_name}</h2><p className="text-sm text-muted">{roleLabels[profile.role]} · Member since {longDate(profile.date_joined)}</p></div>
+        <div className="min-w-[11rem] flex-1"><h2 className="text-xl font-semibold">{profile.display_name}</h2><p className="text-sm text-muted">{roleLabels[profile.role]} · Member since {longDate(profile.date_joined)}</p></div>
         {!editing && <Button variant="secondary" onClick={() => setEditing(true)}>Edit profile</Button>}
       </div>
       {editing && <div className="mt-5 border-t border-ink/10 pt-5"><NameEditor profile={profile} csrfToken={csrfToken} onSaved={(saved) => { setProfile(saved); setEditing(false); onProfileChanged?.() }} onCancel={() => setEditing(false)} /></div>}
     </Card>}
     {journey && <>
       <h2 className="section-title">My growth overview</h2>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{primary.map((item) => <StatTile key={item.label} icon={item.icon} label={item.label} value={item.value} hint={item.hint} />)}</div>
+      <StatGrid count={4}>{primary.map((item) => <StatTile key={item.label} icon={item.icon} label={item.label} value={item.value} hint={item.hint} />)}</StatGrid>
       <SectionCard title="Along the way" description="Every step counts.">
-        <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {[['Devotions completed', journey.devotions_total], ['Milestones completed', journey.milestones_completed], ['Prayers answered', journey.prayers_answered], ['Prayers in progress', journey.prayers_active]].map(([label, value]) => <div key={label} className="rounded-xl bg-canvas p-3"><dt className="text-sm text-muted">{label}</dt><dd className="mt-1 text-xl font-semibold text-brand">{value}</dd></div>)}
         </dl>
       </SectionCard>

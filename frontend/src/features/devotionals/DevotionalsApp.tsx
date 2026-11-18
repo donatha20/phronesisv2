@@ -3,11 +3,10 @@ import { m, useReducedMotion, useScroll, useTransform } from 'motion/react'
 import { pageEnter, slide } from '../../lib/motion'
 import { BottomSheet } from '../../components/Mobile'
 import { Toaster } from '../../components/Feedback'
-import { ApiError, apiRequest, formatPublicationDate, type Completion, type Devotional, type InAppNotification, type MentorshipSession, type Page, type ReadingProgress } from '../../lib/api'
+import { ApiError, apiRequest, type Devotional, type InAppNotification, type MentorshipSession, type Page, type ReadingProgress } from '../../lib/api'
 import { groupLabels, navItemFor, navigationFor, roleLabels, type Role, type Tab } from '../../lib/navigation'
 import { AccountMenu } from '../../components/AccountMenu'
 import { Button } from '../../components/Button'
-import { Card } from '../../components/Card'
 import { Icon } from '../../components/Icon'
 import { PageContainer } from '../../components/PageContainer'
 import { PageHeader } from '../../components/PageHeader'
@@ -32,8 +31,8 @@ import { MediaHubPage } from '../media/MediaHubPage'
 import { PlayerProvider } from '../media/player'
 import { SecurityPage } from '../administration/SecurityPage'
 import { AdminMentorVerification, MenteeMentorship, MentorMentorship } from '../mentorship/MentorshipApp'
-import { LoadingCard } from '../../components/Skeleton'
 import { usePersistentState } from '../../lib/persist'
+import { ProgressPage } from './ProgressPage'
 
 type User = { id: string; display_name: string; role: Role }
 type Props = { user: User; csrfToken: string; onSignOut?: () => void; onProfileChanged?: () => void }
@@ -274,7 +273,7 @@ export function DevotionalsApp({ user, csrfToken, onSignOut, onProfileChanged }:
     {tab === 'today' && user.role === 'administrator' && <AdminDashboard onNavigate={selectTab} />}
     {tab === 'today' && user.role === 'curator' && <CuratorDashboard onNavigate={selectTab} onOpenContent={(itemId) => { setLinkedDevotionalId(itemId ?? null); selectTab('manage') }} />}
     {tab === 'devotion' && <DevotionPage csrfToken={csrfToken} onCompleted={() => void refresh()} />}
-    {tab === 'progress' && <section aria-labelledby="progress-title"><h2 id="progress-title" className="sr-only">My reading progress</h2>{!progress ? <LoadingCard label="Loading your progress…" /> : <><div className="grid gap-4 sm:grid-cols-3"><Card className="p-5"><p className="text-sm text-muted">Completed readings</p><p className="mt-2 text-3xl font-semibold">{progress.stats.totalCompletions}</p></Card><Card className="p-5"><p className="text-sm text-muted">Current streak</p><p className="mt-2 text-3xl font-semibold">{progress.stats.currentStreakDays} days</p></Card><Card className="p-5"><p className="text-sm text-muted">Longest streak</p><p className="mt-2 text-3xl font-semibold">{progress.stats.longestStreakDays} days</p></Card></div><p className="mt-4 text-sm text-muted">A current streak continues when you have completed a reading today or yesterday. A missed full day resets it.</p><Card className="mt-5 p-5"><h3 className="text-lg font-semibold">Reading history</h3>{progress.results.length ? <ul className="mt-3 divide-y divide-ink/10">{progress.results.map((entry: Completion) => <li key={entry.id} className="flex flex-wrap justify-between gap-2 py-3"><span>{entry.devotional.title}</span><span className="text-sm text-muted">{formatPublicationDate(entry.devotional.publication_date)}</span></li>)}</ul> : <p className="mt-3 text-muted">Completed readings will appear here.</p>}</Card></>}</section>}
+    {tab === 'progress' && <ProgressPage progress={progress} />}
     {tab === 'manage' && (user.role === 'curator' || user.role === 'mentor') && <CuratorStudio csrfToken={csrfToken} initialItemId={linkedDevotionalId} onInitialItemOpened={() => setLinkedDevotionalId(null)} />}
     {tab === 'manage' && user.role === 'administrator' && <AdminContentReview csrfToken={csrfToken} />}
     {tab === 'growth' && user.role !== 'curator' && <GrowthApp user={user} csrfToken={csrfToken} onNavigate={selectTab} />}

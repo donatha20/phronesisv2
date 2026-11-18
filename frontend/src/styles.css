@@ -43,7 +43,7 @@ a { color: inherit; }
 :focus-visible { outline: 3px solid #a88932; outline-offset: 3px; }
 ::selection { color: var(--color-ink); background: var(--color-selection); }
 .scripture { font-family: var(--font-serif); }
-.app-surface { min-height: 100svh; background: radial-gradient(ellipse at 8% 0%, #eaf2ed 0, transparent 34rem), var(--color-canvas); }
+.app-surface { min-height: 100svh; background: var(--color-canvas); }
 .brand-mark { background: linear-gradient(145deg, #e5ce86, var(--color-brand-highlight)); box-shadow: 0 6px 16px rgb(7 59 53 / 15%); color: #073b35; }
 .eyebrow { color: var(--color-brand-ink); letter-spacing: .12em; }
 .page-title { font-size: 1.5rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; text-wrap: balance; }
@@ -269,13 +269,13 @@ input[type="checkbox"]:checked { animation: check-pop .32s var(--ease-out); }
   .session-actions .action-menu-list { top: auto; bottom: 100%; margin: 0 0 .5rem; }
 }
 @media (max-width: 639px) {
-  /* Three small figures in one row instead of three tall boxes. */
-  .stat-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
-  .stat-row .stat-tile { flex-direction: column; gap: .15rem; padding: .7rem .75rem; }
-  .stat-row .stat-tile-icon, .stat-row .stat-tile > svg:last-child { display: none; }
-  .stat-row .stat-tile .text-2xl { font-size: 1.35rem; }
-  .stat-row .stat-tile .text-sm { font-size: .72rem; line-height: 1.2; }
-  .stat-row .stat-tile .text-xs { display: none; }
+  /* Stat tiles: compact and text-only on phones, two across (or three for a row of three) instead of tall boxes. */
+  .stat-grid { gap: .5rem; }
+  .stat-grid .stat-tile { flex-direction: column; gap: .15rem; padding: .8rem .85rem; }
+  .stat-grid .stat-tile-icon, .stat-grid .stat-tile > svg:last-child { display: none; }
+  .stat-grid .stat-tile .text-2xl { font-size: 1.4rem; }
+  .stat-grid .stat-tile .text-sm { font-size: .78rem; line-height: 1.25; }
+  .stat-grid[data-count="3"] .stat-tile .text-xs { display: none; }
   /* Session list: compact rows; tapping the row opens it, Join becomes an icon. */
   .session-card { position: relative; flex-wrap: nowrap; align-items: center; gap: .75rem; padding: .75rem; }
   .session-card .scripture, .session-card h3, .session-card p.inline-flex { display: none; }
@@ -491,6 +491,20 @@ input[type="checkbox"]:checked { animation: check-pop .32s var(--ease-out); }
   .bottom-sheet[data-size="form"] { width: min(100% - 2rem, 42rem); }
   .bottom-sheet-handle { display: none; }
 }
+/* Stat tiles in a grid; phones are handled in the phone block above. */
+.stat-grid { display: grid; gap: .75rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.stat-grid[data-count="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (min-width: 1024px) { .stat-grid[data-count="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* Bottom bar labels: a global `button { font: inherit }` outranks the size class, so size them here. */
+.dashboard-bottom-nav button { font-size: .7rem; line-height: 1.15; }
+/* Reading progress: the streak first. */
+.progress-top { display: grid; gap: .75rem; }
+@media (min-width: 1024px) { .progress-top { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: stretch; } .progress-top .stat-grid { height: 100%; } }
+.streak-card { display: flex; align-items: center; gap: 1rem; border-radius: 1.1rem; padding: 1.15rem 1.25rem; background: linear-gradient(120deg, #073b35 0%, #0b6b50 100%); color: #fff; box-shadow: 0 10px 24px rgb(7 59 53 / 16%); }
+.streak-flame { display: grid; width: 3.1rem; height: 3.1rem; flex: none; place-items: center; border-radius: 9999px; background: rgb(229 206 134 / 18%); color: #e5ce86; }
+.streak-label { color: #e5ce86; font-size: .72rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+.streak-number { margin-top: .1rem; font-size: 1.9rem; font-weight: 700; line-height: 1.1; letter-spacing: -.02em; }
+.streak-hint { margin-top: .25rem; color: rgb(255 255 255 / 78%); font-size: .85rem; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }

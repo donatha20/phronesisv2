@@ -83,7 +83,7 @@ describe('personal growth', () => {
     expect(await screen.findByText('Plan the week')).toBeTruthy()
     fireEvent.click(screen.getByRole('checkbox', { name: 'Plan the week' }))
     await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Plan the week' }) as HTMLInputElement).checked).toBe(true))
-    expect(screen.getByText('1 of 1 milestones')).toBeTruthy()
+    expect(screen.getByText('1 of 1 milestone')).toBeTruthy()
 
     fireEvent.change(screen.getByRole('textbox', { name: 'Progress note' }), { target: { value: 'I planned the first week.' } })
     fireEvent.click(screen.getByRole('button', { name: 'Record update' }))

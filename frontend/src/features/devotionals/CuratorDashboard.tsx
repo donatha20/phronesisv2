@@ -7,6 +7,7 @@ import { Icon } from '../../components/Icon'
 import { SectionCard, TextAction } from '../../components/SectionCard'
 import { StatTile } from '../../components/StatTile'
 import { LoadingCard } from '../../components/Skeleton'
+import { StatGrid } from '../../components/StatGrid'
 
 type Counts = { inReview: number; episodes: number; resources: number }
 const statusLabels: Record<ManagedDevotional['status'], string> = {
@@ -46,11 +47,11 @@ export function CuratorDashboard({ onOpenContent, onNavigate }: { onOpenContent:
         <div className="min-w-0"><p className="font-semibold">No devotional is published for today</p><p className="text-sm text-muted">Members see an empty Today page until one is published for this date.</p></div>
         <Button className="min-h-10 px-4 py-2 text-sm" onClick={() => onOpenContent()}>Schedule one</Button>
       </Card>}
-      <div className="stat-row stagger grid gap-3 sm:grid-cols-3">
+      <StatGrid count={3}>
         <StatTile icon="bell" label="In review" value={counts.inReview} hint="Waiting for an administrator" onClick={() => onOpenContent()} />
         <StatTile icon="video" label="Media episodes" value={counts.episodes} onClick={() => onNavigate('media')} />
         <StatTile icon="library" label="Library resources" value={counts.resources} onClick={() => onNavigate('library')} />
-      </div>
+      </StatGrid>
       <SectionCard title="Recent Uploads" description="Your five latest devotionals." action={<span className="flex items-center gap-3"><TextAction onClick={() => onOpenContent()}>View all</TextAction><Button variant="secondary" className="min-h-10 px-4 py-2 text-sm" onClick={() => onOpenContent()}>New draft</Button></span>}>
         {recent.length ? <ul className="grid gap-3 lg:grid-cols-2">{recent.map((item) => <li key={item.id}><article className="flex min-h-20 items-center gap-3 rounded-xl border border-ink/10 bg-white p-3"><span className="grid size-12 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand"><Icon name="book" /></span><div className="min-w-0 flex-1"><h3 className="truncate font-semibold">{item.title || 'Untitled devotional'}</h3><p className="mt-1 truncate text-sm text-muted">{item.scripture_reference || 'Scripture reference not added'} · {item.publication_date}</p></div>{item.status === 'approved' ? <Button className="shrink-0 px-3 py-2 text-sm" onClick={() => onOpenContent(item.id)}>Publish</Button> : <span className="shrink-0 rounded-full bg-accent-soft px-2.5 py-1 text-xs font-medium text-accent-ink">{statusLabels[item.status]}</span>}</article></li>)}</ul>
           : <EmptyState icon="edit" title="No devotional content yet" message="Create a draft to get started." />}

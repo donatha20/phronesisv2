@@ -12,6 +12,8 @@ import { ExportToDriveButton } from '../integrations/Drive'
 import { LoadingCard } from '../../components/Skeleton'
 import { notify } from '../../components/Feedback'
 import { FormDialog } from '../../components/Mobile'
+import { StatGrid } from '../../components/StatGrid'
+import { plural } from '../../lib/format'
 
 type Role = 'mentee' | 'mentor' | 'curator' | 'administrator'
 type Props = { user: { id: string; display_name: string; role: Role }; csrfToken: string; onNavigate?: (tab: 'mentorship' | 'sessions') => void }
@@ -128,7 +130,7 @@ function GoalDetail({ goal, csrfToken, onChanged, mentorMode = false, menteeId }
         {!mentorMode && <Button variant="secondary" onClick={() => setEditing(!editing)}>{editing ? 'Close editor' : 'Edit goal'}</Button>}
       </div>
       {goal.description && <p className="mt-4 whitespace-pre-wrap leading-7">{goal.description}</p>}
-      <div className="mt-5 grid gap-2"><div className="flex items-center justify-between text-sm"><span className="text-muted">{done} of {milestones.length} milestones</span><span className="font-semibold">{percent}%</span></div><ProgressBar value={percent} tone={sphere.bar} label={`${goal.title} progress`} /></div>
+      <div className="mt-5 grid gap-2"><div className="flex items-center justify-between text-sm"><span className="text-muted">{done} of {plural(milestones.length, 'milestone')}</span><span className="font-semibold">{percent}%</span></div><ProgressBar value={percent} tone={sphere.bar} label={`${goal.title} progress`} /></div>
       <dl className="mt-5 grid gap-3 text-sm sm:grid-cols-3">
         <div className="rounded-xl bg-canvas p-3"><dt className="text-muted">Status</dt><dd className="font-medium">{statusLabels[goal.status] ?? goal.status}</dd></div>
         <div className="rounded-xl bg-canvas p-3"><dt className="text-muted">Target date</dt><dd className="font-medium">{goal.target_date ? dateOnly(goal.target_date) : 'Not set'}{isOverdue(goal) && <span className="ml-2 font-semibold text-red-800">Overdue</span>}</dd></div>
@@ -209,18 +211,18 @@ function MenteeArea({ csrfToken, onNavigate }: { csrfToken: string; onNavigate?:
       {goals.length ? <ul className="grid gap-4 md:grid-cols-2">{goals.map((goal) => { const value = goalPercent(goal); return <li key={goal.id}>
         <button className="goal-card" aria-label={`Open: ${goal.title}`} onClick={() => openGoal(goal.id)}>
           <span className="flex items-start justify-between gap-3"><span className="min-w-0"><span className="block font-semibold">{goal.title}</span>{goal.scripture_reference && <span className="scripture block text-sm text-muted">{goal.scripture_reference}</span>}</span><span className="shrink-0 rounded-full bg-canvas px-2.5 py-0.5 text-xs font-medium">{statusLabels[goal.status] ?? goal.status}</span></span>
-          <span className="mt-3 grid gap-1.5"><span className="flex justify-between text-xs text-muted"><span>{goal.completed_milestone_count ?? 0} of {goal.milestone_count ?? 0} milestones</span><span>{value}%</span></span><ProgressBar value={value} tone={current.bar} label={`${goal.title} progress`} /></span>
+          <span className="mt-3 grid gap-1.5"><span className="flex justify-between text-xs text-muted"><span>{goal.completed_milestone_count ?? 0} of {plural(goal.milestone_count ?? 0, 'milestone')}</span><span>{value}%</span></span><ProgressBar value={value} tone={current.bar} label={`${goal.title} progress`} /></span>
           {goal.target_date && <span className={`mt-2 block text-xs ${isOverdue(goal) ? 'font-semibold text-red-800' : 'text-muted'}`}>{isOverdue(goal) ? 'Overdue · ' : 'Target · '}{dateOnly(goal.target_date)}</span>}
         </button></li> })}</ul>
         : <EmptyState icon={current.icon} title="No goals here yet" message="Create a goal for this sphere when you are ready." action={<Button onClick={() => setCreating(true)}>New goal</Button>} />}
     </> : <>
       <ExportToDriveButton path="/integrations/google/drive/export/growth-plan/" csrfToken={csrfToken} label="Export growth plan to Drive" />
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <StatGrid count={4}>
         <StatTile icon="layers" label="All goals" value={overview?.total_goals ?? 0} />
         <StatTile icon="activity" label="Active" value={overview?.active_goals ?? 0} />
         <StatTile icon="check" label="Completed" value={overview?.completed_goals ?? 0} />
         <StatTile icon="calendar" label="Overdue" value={overview?.overdue_goals ?? 0} />
-      </div>
+      </StatGrid>
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(18rem,.6fr)]">
         <SectionCard title="Five life spheres" description="Choose a sphere to see and add its goals.">
           <ul className="grid gap-2.5">{spheres.map((item) => { const value = percentFor(item.value); return <li key={item.value}>

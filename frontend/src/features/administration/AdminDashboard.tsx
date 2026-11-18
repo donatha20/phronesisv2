@@ -6,6 +6,7 @@ import { PageHeader } from '../../components/PageHeader'
 import { SectionCard, TextAction } from '../../components/SectionCard'
 import { StatTile } from '../../components/StatTile'
 import { LoadingCard } from '../../components/Skeleton'
+import { StatGrid } from '../../components/StatGrid'
 
 type Role = 'mentee' | 'mentor' | 'curator' | 'administrator'
 type EncryptionStatus = { algorithm: string; active_key_id: string; key_ids: string[]; development_key: boolean; fields: { field: string; plaintext_rows: number; active_key_rows: number; older_key_rows: number }[] }
@@ -32,11 +33,11 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (key: 'manage' | 'a
     <PageHeader level={1} headingId="admin-dashboard-title" title="Admin Dashboard" description="What needs your attention across the platform." />
     {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">{error}</p>}
     {loading && !overview ? <LoadingCard label="Loading system overview…" /> : overview && <>
-      <div className="stat-row stagger grid gap-3 sm:grid-cols-3">
+      <StatGrid count={3}>
         <StatTile icon="shield" label="Pending approvals" value={overview.pending_approvals} hint={overview.pending_approvals ? 'Review accounts' : 'No one is waiting'} onClick={() => onNavigate('administration')} />
         <StatTile icon="check" label="Content awaiting review" value={overview.content_awaiting_review} hint={overview.content_awaiting_review ? 'Review submitted content' : 'Nothing to review'} onClick={() => onNavigate('manage')} />
         <StatTile icon="link" label="Active mentor assignments" value={overview.active_mentor_assignments} onClick={() => onNavigate('growth')} />
-      </div>
+      </StatGrid>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(18rem,.8fr)]">
         <SectionCard title="Recent activity" description="The latest approvals, role changes, reviews and anything that failed." action={<TextAction onClick={() => onNavigate('security')}>View all</TextAction>}>
           {overview.recent_actions.length ? <ActivityFeed rows={overview.recent_actions.slice(0, 5)} />
