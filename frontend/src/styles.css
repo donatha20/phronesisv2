@@ -513,6 +513,9 @@ input[type="checkbox"]:checked { animation: check-pop .32s var(--ease-out); }
 .back-link { display: inline-flex; align-items: center; justify-self: start; gap: .1rem; min-height: 2.75rem; margin-left: -.6rem; margin-bottom: -.35rem; border-radius: 9999px; padding: 0 .9rem 0 .4rem; color: var(--color-brand); font-size: .95rem; font-weight: 600; transition: background-color 150ms ease; }
 .back-link:hover { background: var(--color-brand-soft); }
 .back-link:active { background: var(--color-brand-soft); transform: scale(.98); }
+/* The signed-in app's outer wrapper must add no padding or width limit of its own: the dashboard sets its own
+   margins and maximum width. (Utility classes lose to this unlayered rule; before, they added 16-40 px each side.) */
+.dashboard-root { max-width: none; padding: 0; }
 /* Phones: content, top bar and bottom bar share one narrow side margin, so cards run close to the edges. */
 @media (max-width: 639px) {
   .dashboard-app { --page-gutter: .75rem; }
