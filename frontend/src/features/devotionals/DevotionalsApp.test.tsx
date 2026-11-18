@@ -316,6 +316,18 @@ describe('design shell', () => {
     expect(await screen.findByRole('heading', { name: 'Create devotional draft' })).toBeTruthy()
   })
 
+  it('gives tables more width and reading pages less', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => response(emptyPage)))
+    render(<DevotionalsApp user={{ ...user, role: 'administrator' }} csrfToken="csrf-value" />)
+    const main = () => document.getElementById('main-content')
+    expect(main()?.getAttribute('data-width')).toBe('standard')
+    fireEvent.click(screen.getByRole('button', { name: 'Security & Audit' }))
+    expect(main()?.getAttribute('data-width')).toBe('wide')
+    fireEvent.click(screen.getByRole('button', { name: 'Member view' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Devotionals' }))
+    expect(main()?.getAttribute('data-width')).toBe('reading')
+  })
+
   it('signs out from the account menu', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => response(emptyPage)))
     const onSignOut = vi.fn()

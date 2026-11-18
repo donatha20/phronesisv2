@@ -288,6 +288,14 @@ input[type="checkbox"]:checked { animation: check-pop .32s var(--ease-out); }
   .mentee-today-card { padding: .95rem; }
   .page-header { gap: .75rem; }
 }
+/* Content width per page: wide for tables, narrow for reading. Only matters on large screens. */
+@media (min-width: 1024px) {
+  .sidebar-dashboard-content[data-width="wide"] { max-width: 90rem; }
+  .sidebar-dashboard-content[data-width="reading"] { max-width: 52rem; }
+  /* On wide pages the top bar widens with the content so the bell and avatar line up with the cards' right edge. */
+  .dashboard-app:has(.sidebar-dashboard-content[data-width="wide"]) .mobile-dashboard-header-inner { width: min(100%, 88.5rem); }
+  .dashboard-app:has(.sidebar-dashboard-content[data-width="wide"]) .mobile-dashboard-header:has(.mobile-dashboard-header-inner[data-scrolled="true"]) .mobile-dashboard-header-inner { width: min(calc(100% - 4rem), 88.5rem); }
+}
 /* Phone and tablet header: same colour as the page, no green frame. It turns into a frosted bar with a
    compact title once the page scrolls; colour is kept for the Today card and the main buttons. */
 .nav-pill-soft { background: var(--color-brand-soft); box-shadow: none; }

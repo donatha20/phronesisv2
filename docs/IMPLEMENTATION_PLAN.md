@@ -231,3 +231,9 @@ Verification on 2026-11-05: type check, production build and all frontend tests 
 Implemented: page titles reduced from 36 px to 28 px on larger screens and 24 px on phones, with normal letter spacing; one-line page descriptions at 15 px; card titles 17–18 px; the small capitals labels above titles removed, since the sidebar already shows the location; in-page headings brought below the page title (assignment lists, content review, session detail). Page titles now match the sidebar: Admin Dashboard and Content Moderation. Page headers are not sticky; once a page scrolls, the top bar shows a compact page title on desktop as it already did on phones. Security & Audit filters sit two to a row on phones under a one-line note.
 
 Verification on 2026-11-05: type check, production build and all frontend tests passed. Screenshots checked Security & Audit (desktop top and scrolled, phone) and the admin dashboard.
+
+## Content widths
+
+Implemented: the page container takes a per-page width (`data-width`). Standard pages stay at 1280 px. For administrators, the table pages (Users & Roles, Security & Audit, Content Moderation, Mentor Verification, Assignments) widen to 1440 px, and the top bar widens with them so the bell and avatar stay aligned with the right edge of the cards. Devotionals, My progress, Profile and Settings narrow to 832 px for a comfortable line length. Only screens of 1024 px and wider are affected, and the side gutters are unchanged.
+
+Verification on 2026-11-18: type check, production build and all 115 frontend tests passed (1 new). Measured container widths at 1920 px: 1440 (wide), 1280 (standard), 832 (reading).
