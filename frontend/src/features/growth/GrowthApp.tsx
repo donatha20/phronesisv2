@@ -14,10 +14,11 @@ import { notify } from '../../components/Feedback'
 import { FormDialog } from '../../components/Mobile'
 import { StatGrid } from '../../components/StatGrid'
 import { plural } from '../../lib/format'
+import { ProgressRing } from '../../components/ProgressRing'
 
 type Role = 'mentee' | 'mentor' | 'curator' | 'administrator'
 type Props = { user: { id: string; display_name: string; role: Role }; csrfToken: string; onNavigate?: (tab: 'mentorship' | 'sessions') => void }
-type Sphere = { value: string; label: string; description: string; icon: IconName; tone: string; bar: string }
+type Sphere = { value: string; label: string; short: string; description: string; icon: IconName; tone: string; bar: string; ring: string }
 type Signoff = { id: string; mentor_name: string; decision: 'approved' | 'needs_work'; note: string; created_at: string }
 type Milestone = { id: string; title: string; description: string; due_date: string | null; is_completed: boolean; completed_at: string | null; signoffs: Signoff[] }
 type Goal = { id: string; title: string; description: string; life_sphere: string; life_sphere_label: string; scripture_reference: string; target_date: string | null; status: string; milestones?: Milestone[]; progress_updates?: { id: string; author_name: string; note: string; created_at: string }[]; mentor_feedback?: { id: string; mentor_name: string; note: string; created_at: string }[]; milestone_count?: number; completed_milestone_count?: number }
@@ -26,11 +27,11 @@ type Overview = { total_goals: number; active_goals: number; completed_goals: nu
 type Assignment = { id: string; mentor_id: string; mentor_name: string; mentee_id: string; mentee_name: string; status: 'active' | 'revoked'; created_at: string; revoked_at: string | null }
 type AssignmentAccount = { id: string; display_name: string; email: string; role: Role }
 const spheres: Sphere[] = [
-  { value: 'personal_spiritual', label: 'Personal Growth & Spiritual Disciplines', description: 'Grow in your walk with God.', icon: 'sprout', tone: 'bg-emerald-50 text-emerald-700', bar: 'bg-emerald-600' },
-  { value: 'academia_career', label: 'Academia, Career & Calling', description: 'Excel in study, work and your calling.', icon: 'briefcase', tone: 'bg-amber-50 text-amber-700', bar: 'bg-amber-500' },
-  { value: 'relationships_family', label: 'Relationships, Marriage & Family', description: 'Build healthy and godly relationships.', icon: 'heart', tone: 'bg-rose-50 text-rose-600', bar: 'bg-rose-500' },
-  { value: 'finances_stewardship', label: 'Finances & Biblical Stewardship', description: 'Manage resources with wisdom.', icon: 'wallet', tone: 'bg-lime-50 text-lime-700', bar: 'bg-lime-600' },
-  { value: 'physical_wellbeing', label: 'Physical Wellbeing & Temple Health', description: 'Care for your body as God’s temple.', icon: 'activity', tone: 'bg-violet-50 text-violet-600', bar: 'bg-violet-500' },
+  { value: 'personal_spiritual', label: 'Personal Growth & Spiritual Disciplines', short: 'Spiritual Growth', description: 'Grow in your walk with God.', icon: 'sprout', tone: 'bg-emerald-50 text-emerald-700', bar: 'bg-emerald-600', ring: 'text-emerald-600' },
+  { value: 'academia_career', label: 'Academia, Career & Calling', short: 'Academia & Calling', description: 'Excel in study, work and your calling.', icon: 'briefcase', tone: 'bg-amber-50 text-amber-700', bar: 'bg-amber-500', ring: 'text-amber-500' },
+  { value: 'relationships_family', label: 'Relationships, Marriage & Family', short: 'Relationships & Family', description: 'Build healthy and godly relationships.', icon: 'heart', tone: 'bg-rose-50 text-rose-600', bar: 'bg-rose-500', ring: 'text-rose-500' },
+  { value: 'finances_stewardship', label: 'Finances & Biblical Stewardship', short: 'Finances & Stewardship', description: 'Manage resources with wisdom.', icon: 'wallet', tone: 'bg-lime-50 text-lime-700', bar: 'bg-lime-600', ring: 'text-lime-600' },
+  { value: 'physical_wellbeing', label: 'Physical Wellbeing & Temple Health', short: 'Physical Wellbeing', description: 'Care for your body as God’s temple.', icon: 'activity', tone: 'bg-violet-50 text-violet-600', bar: 'bg-violet-500', ring: 'text-violet-500' },
 ]
 const sphereFor = (value: string) => spheres.find((item) => item.value === value) ?? spheres[0]
 const statusLabels: Record<string, string> = { active: 'Active', completed: 'Completed', paused: 'Paused', archived: 'Archived' }
@@ -225,12 +226,12 @@ function MenteeArea({ csrfToken, onNavigate }: { csrfToken: string; onNavigate?:
       </StatGrid>
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(18rem,.6fr)]">
         <SectionCard title="Five life spheres" description="Choose a sphere to see and add its goals.">
-          <ul className="grid gap-2.5">{spheres.map((item) => { const value = percentFor(item.value); return <li key={item.value}>
-            <button className="dashboard-link-card" onClick={() => setSphere(item.value)}>
-              <span className={`dashboard-link-card-icon ${item.tone}`}><Icon name={item.icon} /></span>
-              <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{item.label}</span><span className="block text-xs text-muted">{item.description} · {countFor(item.value)} {countFor(item.value) === 1 ? 'goal' : 'goals'}</span><span className="mt-2 block"><ProgressBar value={value} tone={item.bar} label={`${item.label} progress`} /></span></span>
-              <span className="w-10 shrink-0 text-right text-sm font-semibold">{value}%</span>
-              <Icon name="chevron-right" className="size-4 shrink-0 text-muted" />
+          <ul className="grid gap-2.5">{spheres.map((item) => { const value = percentFor(item.value); return <li key={item.value} className="min-w-0">
+            <button className="sphere-row" aria-label={`${item.label}, ${plural(countFor(item.value), 'goal')}`} onClick={() => setSphere(item.value)}>
+              <span className={`sphere-row-icon ${item.tone}`}><Icon name={item.icon} /></span>
+              <span className="min-w-0 flex-1"><span className="block font-semibold leading-snug">{item.short}</span><span className="block text-sm text-muted">{plural(countFor(item.value), 'goal')}</span></span>
+              <ProgressRing value={value} label={item.label} size={46} stroke={5} className={item.ring} />
+              <Icon name="chevron-right" className="sphere-row-arrow size-4 shrink-0 text-muted" />
             </button></li> })}</ul>
         </SectionCard>
         <div className="grid content-start gap-5">
