@@ -120,13 +120,12 @@ function MenteeDashboard({ user, daily, onRead, onNavigate }: {
       </div>
       <article className="mentee-today-card">
         <div className="min-w-0">
-          <p className="eyebrow text-xs font-semibold uppercase">Today’s Devotion</p>
+          <p className="hero-eyebrow">Today’s Devotion<span aria-hidden="true"> · </span><time>{dayTile.weekday} {dayTile.date}</time></p>
           {daily
-            ? <><h2 className="mt-1.5 text-xl font-semibold leading-snug">{daily.title}</h2><p className="mt-1 text-sm text-muted">{daily.scripture_reference || 'A moment to reflect on Scripture'}</p></>
-            : <><h2 className="mt-1.5 text-xl font-semibold">Make room for the Word</h2><p className="mt-1 text-sm text-muted">Today’s devotional will appear here once it is published.</p></>}
-          <Button className="mt-4 min-h-10 px-4 py-2 text-sm" onClick={onRead}>{daily ? 'Read Devotion' : 'Browse past devotions'} <Icon name="chevron-right" className="ml-1 size-4" /></Button>
+            ? <><h2>{daily.title}</h2><p className="hero-sub">{daily.scripture_reference || 'A moment to reflect on Scripture'}</p></>
+            : <><h2>Make room for the Word</h2><p className="hero-sub">Today’s devotional will appear here once it is published.</p></>}
+          <Button className="hero-cta" onClick={onRead}>{daily ? 'Read Devotion' : 'Browse past devotions'} <Icon name="chevron-right" className="ml-1 size-4" /></Button>
         </div>
-        <div className="mentee-date-tile" aria-hidden="true"><span>{dayTile.weekday}</span><strong>{dayTile.date}</strong></div>
       </article>
     </div>
 
