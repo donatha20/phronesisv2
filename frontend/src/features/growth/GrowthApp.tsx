@@ -15,6 +15,7 @@ import { FormDialog } from '../../components/Mobile'
 import { StatGrid } from '../../components/StatGrid'
 import { plural } from '../../lib/format'
 import { ProgressRing } from '../../components/ProgressRing'
+import { BackLink } from '../../components/BackLink'
 
 type Role = 'mentee' | 'mentor' | 'curator' | 'administrator'
 type Props = { user: { id: string; display_name: string; role: Role }; csrfToken: string; onNavigate?: (tab: 'mentorship' | 'sessions') => void }
@@ -199,16 +200,16 @@ function MenteeArea({ csrfToken, onNavigate }: { csrfToken: string; onNavigate?:
   useEffect(() => { void load() }, [load])
   const openGoal = (id: string) => void apiRequest<Goal>(`/growth/goals/${id}/`).then(setSelected).catch((cause) => setError(errorText(cause)))
 
-  if (selected) return <div className="grid gap-4"><Button variant="secondary" className="justify-self-start" onClick={() => { setSelected(null); void load() }}>{sphere ? `Back to ${sphereFor(sphere).label}` : 'Back to Life Spheres'}</Button><GoalDetail goal={selected} csrfToken={csrfToken} onChanged={setSelected} /></div>
+  if (selected) return <div className="grid gap-4"><BackLink to={sphere ? sphereFor(sphere).short : 'Life Spheres'} onClick={() => { setSelected(null); void load() }} /><GoalDetail goal={selected} csrfToken={csrfToken} onChanged={setSelected} /></div>
   const percentFor = (value: string) => overview?.by_sphere.find((entry) => entry.life_sphere === value)?.percent ?? 0
   const countFor = (value: string) => overview?.by_sphere.find((entry) => entry.life_sphere === value)?.goal_count ?? 0
   const current = sphere ? sphereFor(sphere) : null
   return <div className="grid gap-5">
+    {current && <BackLink to="Life Spheres" onClick={() => setSphere('')} />}
     {creating && <GoalEditor initialSphere={sphere || undefined} csrfToken={csrfToken} onSaved={() => { setCreating(false); setNotice('Goal created. Open it to add milestones.'); void load() }} onCancel={() => setCreating(false)} />}
     <PageHeader fab level={1} headingId="growth-title" title={current ? current.label : 'My 5 Life Spheres'} description={current ? current.description : 'Set goals, track progress and grow in every area of life.'} action={<Button onClick={() => setCreating(true)}><Icon name="plus" className="mr-1.5 size-4" />{current ? 'New goal' : 'Create goal'}</Button>} />
     {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-red-900">{error}</p>}{notice && <p role="status" className="rounded-xl bg-brand-soft p-3 text-sm text-brand">{notice}</p>}
     {loading ? <LoadingCard label="Loading your growth goals…" /> : current ? <>
-      <Button variant="secondary" className="justify-self-start" onClick={() => setSphere('')}>Back to all spheres</Button>
       {goals.length ? <ul className="grid gap-4 md:grid-cols-2">{goals.map((goal) => { const value = goalPercent(goal); return <li key={goal.id}>
         <button className="goal-card" aria-label={`Open: ${goal.title}`} onClick={() => openGoal(goal.id)}>
           <span className="flex items-start justify-between gap-3"><span className="min-w-0"><span className="block font-semibold">{goal.title}</span>{goal.scripture_reference && <span className="scripture block text-sm text-muted">{goal.scripture_reference}</span>}</span><span className="shrink-0 rounded-full bg-canvas px-2.5 py-0.5 text-xs font-medium">{statusLabels[goal.status] ?? goal.status}</span></span>

@@ -509,6 +509,10 @@ input[type="checkbox"]:checked { animation: check-pop .32s var(--ease-out); }
 .streak-label { color: #e5ce86; font-size: .72rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
 .streak-number { margin-top: .1rem; font-size: 1.9rem; font-weight: 700; line-height: 1.1; letter-spacing: -.02em; }
 .streak-hint { margin-top: .25rem; color: rgb(255 255 255 / 78%); font-size: .85rem; }
+/* The back arrow shared by every detail view. */
+.back-link { display: inline-flex; align-items: center; justify-self: start; gap: .1rem; min-height: 2.75rem; margin-left: -.6rem; margin-bottom: -.35rem; border-radius: 9999px; padding: 0 .9rem 0 .4rem; color: var(--color-brand); font-size: .95rem; font-weight: 600; transition: background-color 150ms ease; }
+.back-link:hover { background: var(--color-brand-soft); }
+.back-link:active { background: var(--color-brand-soft); transform: scale(.98); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }

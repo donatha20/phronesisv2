@@ -2,7 +2,7 @@ import type { ReactElement, SVGProps } from 'react'
 
 export type IconName =
   | 'home' | 'book' | 'layers' | 'heart' | 'calendar' | 'chart' | 'bell' | 'users' | 'edit'
-  | 'shield' | 'check' | 'link' | 'user' | 'logout' | 'chevron-down' | 'chevron-right' | 'more' | 'flame' | 'video'
+  | 'shield' | 'check' | 'link' | 'user' | 'logout' | 'chevron-down' | 'chevron-left' | 'chevron-right' | 'more' | 'flame' | 'video'
   | 'sprout' | 'briefcase' | 'wallet' | 'activity' | 'plus' | 'library' | 'lock' | 'settings' | 'search'
 
 const paths: Record<IconName, ReactElement> = {
@@ -21,6 +21,7 @@ const paths: Record<IconName, ReactElement> = {
   user: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
   logout: <><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" /><path d="m10 16-4-4 4-4M6 12h10" /></>,
   'chevron-down': <path d="m6 9 6 6 6-6" />,
+  'chevron-left': <path d="m15 18-6-6 6-6" />,
   'chevron-right': <path d="m9 6 6 6-6 6" />,
   more: <><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></>,
   flame: <path d="M12 22c4 0 7-2.7 7-6.8 0-3.9-2.6-6.3-4.4-8.4-.5 2-1.7 3.3-3 3.6.4-3.3-1.1-6.2-3.6-8.4C8 6 5 9 5 15.2 5 19.3 8 22 12 22Z" />,

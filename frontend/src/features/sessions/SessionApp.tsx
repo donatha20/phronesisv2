@@ -16,6 +16,7 @@ import { SessionRoom } from './SessionRoom'
 import { LoadingCard } from '../../components/Skeleton'
 import { notify } from '../../components/Feedback'
 import { usePersistentState } from '../../lib/persist'
+import { BackLink } from '../../components/BackLink'
 
 type Props = { user: { id: string; role: 'mentee' | 'mentor' }; csrfToken: string; initialSessionId?: string | null; onInitialSessionOpened?: () => void; onOpenSettings?: () => void }
 type DetailTab = 'agenda' | 'notes' | 'actions'
@@ -246,7 +247,7 @@ function SessionDetail({ session, user, csrfToken, busy, onAction, onRefresh, on
     ...(active ? [{ label: 'Cancel session', danger: true, disabled: busy, onSelect: () => void onAction('cancel') }] : []),
   ]
   const tabs: { value: DetailTab; label: string }[] = [{ value: 'agenda', label: 'Agenda' }, { value: 'notes', label: 'Notes' }, { value: 'actions', label: items.length ? `Action items (${items.length})` : 'Action items' }]
-  return <div className="grid gap-5"><Button variant="tertiary" className="justify-self-start" onClick={onBack}><Icon name="chevron-right" className="mr-1 size-4 rotate-180" />Back to sessions</Button>
+  return <div className="grid gap-5"><BackLink to="Sessions" onClick={onBack} />
     <Card className="p-5 sm:p-7"><div className="flex flex-wrap items-start gap-4"><SessionDateTile session={session} /><div className="min-w-0 flex-1"><p className="text-xs font-semibold uppercase tracking-wide text-accent-ink">{statusLabels[session.status]}</p><h3 className="mt-1 text-xl font-semibold sm:text-[1.375rem]">Session with {session.other_participant_name}</h3><p className="mt-1 text-muted">{displayDate(session.start_at)} · {session.duration_minutes} minutes · {formatLabels[session.format]}</p><CalendarStatus session={session} onOpenSettings={onOpenSettings} /></div>
       <div className="session-actions flex flex-wrap items-center gap-2">
         {link

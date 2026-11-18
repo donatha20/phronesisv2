@@ -10,6 +10,7 @@ import { Tabs, tabPanelProps } from '../../components/Tabs'
 import { LoadingCard } from '../../components/Skeleton'
 import { notify } from '../../components/Feedback'
 import { usePersistentState } from '../../lib/persist'
+import { BackLink } from '../../components/BackLink'
 
 export const lifeSpheres = [
   ['personal_growth', 'Personal Growth & Spiritual Disciplines'], ['calling', 'Academia, Career & Calling'],
@@ -92,7 +93,7 @@ function DevotionalReader({ devotional, csrfToken, streak, onCompleted, onBack }
 
   const details = [devotional.life_sphere && sphereLabel(devotional.life_sphere), devotional.theme, devotional.estimated_reading_minutes && `${devotional.estimated_reading_minutes} min read`].filter(Boolean).join(' · ')
   return <div className="grid gap-5">
-    {onBack && <Button variant="secondary" className="justify-self-start" onClick={onBack}>Back to list</Button>}
+    {onBack && <BackLink to="Devotionals" onClick={onBack} />}
     <section className="devotion-hero" aria-labelledby={`devotion-${devotional.id}`}>
       <div className="devotion-art absolute inset-0" aria-hidden="true"><span className="devotion-art-cross">✝</span><span className="devotion-art-hill devotion-art-hill-one" /><span className="devotion-art-hill devotion-art-hill-two" /></div>
       <p className="pr-24 text-xs font-semibold uppercase tracking-[.12em] text-[#f2d985]">{formatPublicationDate(devotional.publication_date)}</p>

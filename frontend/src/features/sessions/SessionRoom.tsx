@@ -4,6 +4,7 @@ import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
 import { TextAreaField, TextField } from '../../components/FormFields'
 import { Icon } from '../../components/Icon'
+import { BackLink } from '../../components/BackLink'
 
 type RoomState = {
   id: string; status: string; start_at: string; duration_minutes: number; meeting_link: string; scripture_focus: string; room_scripture: string
@@ -70,7 +71,7 @@ export function SessionRoom({ sessionId, otherName, csrfToken, onExit }: { sessi
   const link = /^https:\/\//i.test(room.meeting_link) ? room.meeting_link : ''
   return <div className="grid gap-4">
     <div className="flex flex-wrap items-center gap-3">
-      <Button variant="secondary" onClick={onExit}>Leave room</Button>
+      <BackLink to="Session" onClick={onExit} />
       <h2 className="text-xl font-semibold">Session room with {otherName}</h2>
       <span className="ml-auto text-xs text-muted" aria-live="polite">{saving || 'Updates every few seconds'}</span>
     </div>

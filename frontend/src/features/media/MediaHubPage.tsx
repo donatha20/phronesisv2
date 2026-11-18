@@ -11,6 +11,7 @@ import { SectionCard } from '../../components/SectionCard'
 import { PlayIcon, usePlayer, type Episode } from './player'
 import { LoadingCard } from '../../components/Skeleton'
 import { FormDialog } from '../../components/Mobile'
+import { BackLink } from '../../components/BackLink'
 
 type Series = { id: string; title: string; description: string; episode_count: number }
 type Filter = '' | 'podcast' | 'video' | 'sermon' | 'series' | 'saved'
@@ -37,7 +38,7 @@ function EpisodeDetail({ episode, csrfToken, onBack, onChanged }: { episode: Epi
   }
   const playing = nowPlaying?.id === episode.id
   return <div className="grid gap-5">
-    <Button variant="secondary" className="justify-self-start" onClick={onBack}>Back to Media Hub</Button>
+    <BackLink to="Media Hub" onClick={onBack} />
     <section className="devotion-hero" aria-labelledby={`episode-${episode.id}`}>
       <div className="devotion-art absolute inset-0" aria-hidden="true"><span className="devotion-art-hill devotion-art-hill-one" /><span className="devotion-art-hill devotion-art-hill-two" /></div>
       <p className="text-xs font-semibold uppercase tracking-[.12em] text-[#f2d985]">{episode.series_title ? `${episode.series_title}${episode.episode_number ? ` · Episode ${episode.episode_number}` : ''}` : episode.category_label}</p>
@@ -138,11 +139,11 @@ export function MediaHubPage({ role, csrfToken }: { role: Role; csrfToken: strin
 
   if (selected) return <EpisodeDetail episode={selected} csrfToken={csrfToken} onBack={() => { setSelected(null); void load() }} onChanged={setSelected} />
   return <section className="grid gap-5" aria-labelledby="media-title">
+    {openSeries && <BackLink to="Media Hub" onClick={() => setOpenSeries(null)} />}
     <PageHeader fab level={1} headingId="media-title" title={openSeries ? openSeries.title : 'Media Hub'} description={openSeries ? openSeries.description || `${openSeries.episode_count} episodes` : 'Podcasts, video teachings and sermons.'} action={canPublish ? <Button onClick={() => { setAdding(true); setNotice('') }}><Icon name="plus" className="mr-1.5 size-4" />New episode</Button> : undefined} />
     {notice && <p role="status" className="rounded-xl bg-brand-soft p-3 text-sm text-brand">{notice}</p>}
     {adding && <NewEpisode csrfToken={csrfToken} series={series} onSaved={() => { setAdding(false); setNotice('Episode published to the Media Hub.'); void load(); loadSeries() }} onCancel={() => setAdding(false)} />}
-    {openSeries ? <Button variant="secondary" className="justify-self-start" onClick={() => setOpenSeries(null)}>Back to all media</Button>
-      : <div role="group" aria-label="Filter media" className="flex flex-wrap gap-2">{filters.map(([value, label]) => <button key={value} aria-pressed={filter === value} className={`min-h-9 rounded-full border px-3.5 text-sm font-medium ${filter === value ? 'border-brand bg-brand text-white' : 'border-ink/15 bg-white hover:bg-brand-soft'}`} onClick={() => setFilter(value)}>{label}</button>)}</div>}
+    {!openSeries && <div role="group" aria-label="Filter media" className="flex flex-wrap gap-2">{filters.map(([value, label]) => <button key={value} aria-pressed={filter === value} className={`min-h-9 rounded-full border px-3.5 text-sm font-medium ${filter === value ? 'border-brand bg-brand text-white' : 'border-ink/15 bg-white hover:bg-brand-soft'}`} onClick={() => setFilter(value)}>{label}</button>)}</div>}
     {filter === 'series' && !openSeries
       ? series.length ? <ul className="swipe-row grid gap-3 sm:grid-cols-2">{series.map((item) => <li key={item.id}><button className="dashboard-link-card" onClick={() => setOpenSeries(item)}><span className="dashboard-link-card-icon bg-accent-soft text-accent-ink"><Icon name="layers" /></span><span className="min-w-0 flex-1"><span className="block font-semibold">{item.title}</span><span className="block text-xs text-muted">{item.episode_count} {item.episode_count === 1 ? 'episode' : 'episodes'}</span></span><Icon name="chevron-right" className="size-4 text-muted" /></button></li>)}</ul> : <EmptyState icon="layers" title="No series yet" />
       : episodes === null ? <LoadingCard label="Loading media…" />

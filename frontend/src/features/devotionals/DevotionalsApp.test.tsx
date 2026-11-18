@@ -316,6 +316,20 @@ describe('design shell', () => {
     expect(await screen.findByRole('heading', { name: 'Create devotional draft' })).toBeTruthy()
   })
 
+  it('offers a way back from Settings to the page you came from', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => String(input).endsWith('/profile/')
+      ? response({ id: 'reader-id', email: 'reader@example.org', display_name: 'A Reader', role: 'mentee', date_joined: '2026-01-01T00:00:00Z', google_linked: false, has_password: true })
+      : response(emptyPage)))
+    render(<DevotionalsApp user={user} csrfToken="csrf-value" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Prayer Vault' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Account menu for A Reader' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Settings' }))
+    expect(await screen.findByRole('heading', { name: 'Settings' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Prayer Vault' }))
+    expect(await screen.findByRole('heading', { name: 'Prayer Vault' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^Back to/ })).toBeNull()
+  })
+
   it('signs out from the account menu', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => response(emptyPage)))
     const onSignOut = vi.fn()

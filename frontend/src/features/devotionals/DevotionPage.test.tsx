@@ -73,7 +73,7 @@ describe('devotion page', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'My Reflections' }))
     expect(await screen.findByText('A private thought.')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /An Older Reading/ }))
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Back to list' })).toBeTruthy())
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Back to Devotionals' })).toBeTruthy())
   })
 
   it('shows an empty state when nothing is saved', async () => {

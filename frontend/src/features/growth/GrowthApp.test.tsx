@@ -35,6 +35,11 @@ describe('personal growth', () => {
     expect(screen.getByText('Academia & Calling')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /Academia, Career & Calling/ }))
     expect(await screen.findByText('No goals here yet')).toBeTruthy()
+    // A sphere's page has an arrow back to all the spheres.
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Life Spheres' }))
+    expect(await screen.findByText('Five life spheres')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Academia, Career & Calling/ }))
+    expect(await screen.findByText('No goals here yet')).toBeTruthy()
     fireEvent.click(screen.getAllByRole('button', { name: /New goal/ })[0])
     expect((screen.getByLabelText('Life sphere') as HTMLSelectElement).value).toBe('academia_career')
     fireEvent.change(screen.getByRole('textbox', { name: 'Goal title' }), { target: { value: 'Build a study routine' } })

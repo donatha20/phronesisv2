@@ -33,6 +33,7 @@ import { SecurityPage } from '../administration/SecurityPage'
 import { AdminMentorVerification, MenteeMentorship, MentorMentorship } from '../mentorship/MentorshipApp'
 import { usePersistentState } from '../../lib/persist'
 import { ProgressPage } from './ProgressPage'
+import { BackLink } from '../../components/BackLink'
 
 type User = { id: string; display_name: string; role: Role }
 type Props = { user: User; csrfToken: string; onSignOut?: () => void; onProfileChanged?: () => void }
@@ -216,7 +217,12 @@ export function DevotionalsApp({ user, csrfToken, onSignOut, onProfileChanged }:
   const ownerItem = navItemFor(user.role, tab)
   const headerTitle = ({ today: 'Home', profile: 'My profile', settings: 'Settings', notifications: 'Notifications' } as Partial<Record<Tab, string>>)[tab]
     ?? ownerItem?.sections?.find((section) => section.key === tab && section.key !== ownerItem.key)?.label ?? ownerItem?.label ?? ''
+  // Profile, Settings and Notifications open from the header, so they offer a way back to the page you were on.
+  const utilityTabs: Tab[] = ['profile', 'settings', 'notifications']
+  const [returnTab, setReturnTab] = useState<Tab>('today')
+  const returnLabel = navItemFor(user.role, returnTab)?.label ?? 'Dashboard'
   function selectTab(key: Tab) {
+    if (!utilityTabs.includes(tab)) setReturnTab(tab)
     if (key !== tab) { try { window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior }) } catch { /* Not available in every environment. */ } }
     setTab(key); setError(''); setMoreOpen(false); void refreshUnreadCount()
   }
@@ -268,6 +274,7 @@ export function DevotionalsApp({ user, csrfToken, onSignOut, onProfileChanged }:
     </nav>
     {error && <p role="alert" className="mb-5 rounded-2xl border border-red-200 bg-red-50 p-4 text-red-900">{error}</p>}
     <m.div key={tab} {...pageEnter}>
+    {utilityTabs.includes(tab) && <BackLink to={returnLabel} onClick={() => selectTab(returnTab)} />}
     {tab === 'today' && user.role === 'mentee' && <MenteeDashboard user={user} daily={daily} onRead={() => selectTab('devotion')} onNavigate={selectTab} />}
     {tab === 'today' && user.role === 'mentor' && <MentorDashboard onNavigate={selectTab} onOpenSession={(id) => { setLinkedSessionId(id); selectTab('sessions') }} />}
     {tab === 'today' && user.role === 'administrator' && <AdminDashboard onNavigate={selectTab} />}
