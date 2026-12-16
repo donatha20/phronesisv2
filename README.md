@@ -145,4 +145,4 @@ The frontend and backend run as separate applications during development. Start 
 - Sensitive credentials and environment variables should not be committed to version control.
 - Access to platform resources is governed by user roles and permissions.
 
-## License
+
